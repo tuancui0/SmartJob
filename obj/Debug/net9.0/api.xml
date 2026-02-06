@@ -1,0 +1,112 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>api</name>
+    </assembly>
+    <members>
+        <member name="M:api.Controllers.AccountController.RegisterCandidate(api.DTOs.Accounts.RegisterCandidateRequest)">
+            <summary>
+            Đăng ký tài khoản ứng viên
+            </summary>
+        </member>
+        <member name="M:api.Controllers.AccountController.RegisterEmployer(api.DTOs.Accounts.RegisterEmployerRequest)">
+            <summary>
+            Đăng ký tài khoản nhà tuyển dụng
+            </summary>
+        </member>
+        <member name="M:api.Controllers.AccountController.Login(api.DTOs.Accounts.LoginRequest)">
+            <summary>
+            Đăng nhập vào hệ thống
+            </summary>
+        </member>
+        <member name="M:api.Controllers.AccountController.RefreshToken">
+            <summary>
+            Làm mới access token bằng refresh token
+            </summary>
+        </member>
+        <member name="M:api.Controllers.AccountController.Logout">
+            <summary>
+            Đăng xuất khỏi hệ thống
+            </summary>
+        </member>
+        <member name="M:api.Controllers.AccountController.ForgotPassword(api.DTOs.Accounts.ForgotPasswordRequest)">
+            <summary>
+            Quên mật khẩu - Gửi email reset password
+            </summary>
+        </member>
+        <member name="M:api.Controllers.AccountController.ResetPassword(api.DTOs.Accounts.ResetPasswordRequest)">
+            <summary>
+            Đặt lại mật khẩu bằng token
+            </summary>
+        </member>
+        <member name="M:api.Controllers.AccountController.ChangePassword(api.DTOs.Accounts.ChangePasswordRequest)">
+            <summary>
+            Thay đổi mật khẩu (đã đăng nhập)
+            </summary>
+        </member>
+        <member name="M:api.Controllers.AccountController.GetCurrentUser">
+            <summary>
+            Lấy thông tin người dùng hiện tại
+            </summary>
+        </member>
+        <member name="M:api.Controllers.AccountController.UpdateProfile(api.DTOs.Accounts.UpdateProfileRequest)">
+            <summary>
+            Cập nhật thông tin cá nhân
+            </summary>
+        </member>
+        <member name="M:api.Controllers.AccountController.GetAllUsers(api.DTOs.Accounts.UserQueryParams)">
+            <summary>
+            Lấy danh sách người dùng (Chỉ Admin)
+            </summary>
+        </member>
+        <member name="M:api.Controllers.AccountController.GetUserById(System.String)">
+            <summary>
+            Lấy thông tin chi tiết user (Chỉ Admin)
+            </summary>
+        </member>
+        <member name="M:api.Controllers.AccountController.UpdateUserRole(System.String,api.DTOs.Accounts.UpdateRoleRequest)">
+            <summary>
+            Cập nhật role của user (Chỉ Admin)
+            </summary>
+        </member>
+        <member name="M:api.Controllers.AccountController.DeleteUser(System.String)">
+            <summary>
+            Xóa user (Chỉ Admin)
+            </summary>
+        </member>
+        <member name="M:api.Controllers.AccountController.VerifyEmail(api.DTOs.Accounts.VerifyEmailRequest)">
+            <summary>
+            Xác thực email bằng token
+            </summary>
+        </member>
+        <member name="M:api.Controllers.AccountController.ResendVerificationEmail">
+            <summary>
+            Gửi lại email xác thực
+            </summary>
+        </member>
+        <member name="T:api.Migrations.FixSavedJobsCascadePaths">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.FixSavedJobsCascadePaths.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.FixSavedJobsCascadePaths.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.FixSavedJobsCascadePaths.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:api.Migrations.UpdateDB">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.UpdateDB.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.UpdateDB.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.UpdateDB.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+    </members>
+</doc>
