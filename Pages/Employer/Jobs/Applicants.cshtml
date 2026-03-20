@@ -1,0 +1,222 @@
+@page "{id}"
+@model api.Pages.Employer.Jobs.ApplicantsModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = $"Ứng viên - {Model.JobTitle}";
+}
+
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">Ứng viên: @Model.JobTitle</h2>
+            <p class="text-muted">Quản lý tất cả ứng viên đã ứng tuyển</p>
+        </div>
+        <a asp-page="./Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Quay lại
+        </a>
+    </div>
+
+    <!-- Messages -->
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="alert alert-success">@Model.SuccessMessage</div>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger">@Model.ErrorMessage</div>
+    }
+
+    <!-- Filter và Sort -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <input type="hidden" name="id" value="@Model.JobId" />
+                
+                <div class="col-md-4">
+                    <label class="form-label">Trạng thái</label>
+                    <select name="status" class="form-select" onchange="this.form.submit()">
+                        <option value="">Tất cả</option>
+                        <option value="Pending" selected="@(Model.Status == "Pending")">Đang chờ</option>
+                        <option value="Reviewed" selected="@(Model.Status == "Reviewed")">Đã xem</option>
+                        <option value="Interviewed" selected="@(Model.Status == "Interviewed")">Phỏng vấn</option>
+                        <option value="Accepted" selected="@(Model.Status == "Accepted")">Được nhận</option>
+                        <option value="Rejected" selected="@(Model.Status == "Rejected")">Từ chối</option>
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Sắp xếp</label>
+                    <select name="sort" class="form-select" onchange="this.form.submit()">
+                        <option value="applied_date_desc" selected="@(Model.Sort == "applied_date_desc")">Mới nhất</option>
+                        <option value="applied_date_asc" selected="@(Model.Sort == "applied_date_asc")">Cũ nhất</option>
+                        <option value="match_score_desc" selected="@(Model.Sort == "match_score_desc")">Độ phù hợp cao nhất</option>
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">&nbsp;</label>
+                    <div>
+                        <a asp-page="./Applicants" asp-route-id="@Model.JobId" class="btn btn-secondary d-block">
+                            Xóa bộ lọc
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Applicants List -->
+    @if (Model.Applicants.Items != null && Model.Applicants.Items.Any())
+    {
+        <div class="row">
+            @foreach (var applicant in Model.Applicants.Items)
+            {
+                <div class="col-12 mb-3">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-md-6">
+                                    <h5 class="card-title mb-1">@applicant.JobTitle</h5>
+                                    <p class="text-muted mb-2">
+                                        <i class="bi bi-building"></i> @applicant.CompanyName
+                                    </p>
+                                    <p class="mb-2">
+                                        <span class="badge bg-@Model.StatusColors.GetValueOrDefault(applicant.Status, "secondary")">
+                                            @applicant.Status
+                                        </span>
+                                        <small class="text-muted ms-2">
+                                            Ứng tuyển: @applicant.AppliedDate.ToString("dd/MM/yyyy HH:mm")
+                                        </small>
+                                    </p>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <div class="d-flex justify-content-end gap-2">
+                                        <!-- Quick status update -->
+                                        <div class="btn-group me-2">
+                                            <button type="button" class="btn btn-outline-secondary dropdown-toggle" 
+                                                    data-bs-toggle="dropdown">
+                                                Cập nhật trạng thái
+                                            </button>
+                                            <ul class="dropdown-menu">
+                                                <li>
+                                                    <form method="post" asp-page-handler="UpdateStatus" asp-route-id="@Model.JobId">
+                                                        <input type="hidden" name="ApplicationId" value="@applicant.Id" />
+                                                        <input type="hidden" name="NewStatus" value="Reviewed" />
+                                                        <button type="submit" class="dropdown-item">Đã xem</button>
+                                                    </form>
+                                                </li>
+                                                <li>
+                                                    <form method="post" asp-page-handler="UpdateStatus" asp-route-id="@Model.JobId">
+                                                        <input type="hidden" name="ApplicationId" value="@applicant.Id" />
+                                                        <input type="hidden" name="NewStatus" value="Interviewed" />
+                                                        <button type="submit" class="dropdown-item">Phỏng vấn</button>
+                                                    </form>
+                                                </li>
+                                                <li>
+                                                    <form method="post" asp-page-handler="UpdateStatus" asp-route-id="@Model.JobId">
+                                                        <input type="hidden" name="ApplicationId" value="@applicant.Id" />
+                                                        <input type="hidden" name="NewStatus" value="Accepted" />
+                                                        <button type="submit" class="dropdown-item text-success">Chấp nhận</button>
+                                                    </form>
+                                                </li>
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li>
+                                                    <form method="post" asp-page-handler="UpdateStatus" asp-route-id="@Model.JobId">
+                                                        <input type="hidden" name="ApplicationId" value="@applicant.Id" />
+                                                        <input type="hidden" name="NewStatus" value="Rejected" />
+                                                        <button type="submit" class="dropdown-item text-danger">Từ chối</button>
+                                                    </form>
+                                                </li>
+                                            </ul>
+                                        </div>
+
+                                        <a asp-page="./ApplicationDetail" asp-route-id="@applicant.Id" 
+                                           class="btn btn-primary">
+                                            <i class="bi bi-eye"></i> Chi tiết
+                                        </a>
+                                    </div>
+
+                                    @if (!string.IsNullOrEmpty(applicant.Feedback))
+                                    {
+                                        <div class="mt-2 p-2 bg-light rounded">
+                                            <small><strong>Phản hồi:</strong> @applicant.Feedback</small>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Pagination -->
+        @if (Model.Applicants.TotalPages > 1)
+        {
+            <nav class="mt-4">
+                <ul class="pagination justify-content-center">
+                    @for (int i = 1; i <= Model.Applicants.TotalPages; i++)
+                    {
+                        <li class="page-item @(i == Model.Applicants.Page ? "active" : "")">
+                            <a class="page-link" asp-page="./Applicants" 
+                               asp-route-id="@Model.JobId"
+                               asp-route-status="@Model.Status"
+                               asp-route-sort="@Model.Sort"
+                               asp-route-page="@i">
+                                @i
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    }
+    else
+    {
+        <div class="text-center py-5">
+            <div class="mb-4">
+                <i class="bi bi-people fs-1 text-muted"></i>
+            </div>
+            <h4 class="text-muted mb-3">Chưa có ứng viên nào</h4>
+            <p class="mb-4">Hiện chưa có ứng viên ứng tuyển vị trí này</p>
+        </div>
+    }
+</div>
+
+<!-- Modal Feedback -->
+<div class="modal fade" id="feedbackModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="UpdateStatus" asp-route-id="@Model.JobId">
+                <div class="modal-header">
+                    <h5 class="modal-title">Phản hồi ứng viên</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="ApplicationId" id="modalApplicationId" />
+                    <input type="hidden" name="NewStatus" id="modalNewStatus" />
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Phản hồi</label>
+                        <textarea name="Feedback" class="form-control" rows="4"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Gửi phản hồi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openFeedbackModal(applicationId, status) {
+        document.getElementById('modalApplicationId').value = applicationId;
+        document.getElementById('modalNewStatus').value = status;
+        new bootstrap.Modal(document.getElementById('feedbackModal')).show();
+    }
+</script>

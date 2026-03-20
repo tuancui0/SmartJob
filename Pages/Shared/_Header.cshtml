@@ -1,0 +1,440 @@
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Http
+@using api.Services.Frontend
+@using System.Text.Json
+@inject IHttpContextAccessor HttpContextAccessor
+
+@{
+    // Lấy thông tin user từ Session
+    var userJson = HttpContextAccessor.HttpContext?.Session.GetString("CurrentUser");
+    UserResponse? currentUser = null;
+    if (!string.IsNullOrEmpty(userJson))
+    {
+        currentUser = JsonSerializer.Deserialize<UserResponse>(userJson);
+    }
+
+    var isAuthenticated = currentUser != null;
+    var userRole = currentUser?.PrimaryRole ?? "";
+    var userEmail = currentUser?.Email ?? "";
+    var userName = !string.IsNullOrEmpty(currentUser?.FullName) && currentUser.FullName != "string"
+        ? currentUser.FullName
+        : currentUser?.Email?.Split('@')[0] ?? "User";
+}
+
+<!-- Header Area Start -->
+<header class="header-area">
+    <div class="main-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <!-- Logo - Bên trái -->
+                <div class="col-lg-2 col-md-3">
+                    <div class="logo">
+                        <a href="/">
+                            <img src="/assets/img/logo/logo.png" alt="SmartJob" style="max-height: 50px;">
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Menu - Ở giữa -->
+                <div class="col-lg-8 col-md-6">
+                    <div class="main-menu text-center">
+                        <nav class="d-none d-lg-block">
+                            <ul class="navigation">
+                                <li><a href="/">Home</a></li>
+                                <li><a href="/jobs">Find a Jobs</a></li>
+
+                                @if (isAuthenticated)
+                                {
+                                    @if (userRole == "Candidate")
+                                    {
+                                        <li><a href="/candidate/applications">Đã ứng tuyển</a></li>
+                                        <li><a href="/candidate/saved-jobs">Đã lưu</a></li>
+                                        <li><a href="/CV/Index">Quản lý CV</a></li>
+                                    }
+                                    else if (userRole == "Employer")
+                                    {
+                                        <li class="dropdown">
+                                            <a href="#">Manage <i class="fas fa-chevron-down"></i></a>
+                                            <ul class="submenu">
+                                                <li><a href="/employer/jobs">Recruitment news</a></li>
+                                                <li><a href="/employer/jobs/create">Post new job</a></li>
+                                                <li><a href="/employer/profile">Company profile</a></li>
+                                            </ul>
+                                        </li>
+                                    }
+                                }
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+
+                <!-- User Menu - Bên phải -->
+                <div class="col-lg-2 col-md-3">
+                    <div class="user-menu text-end">
+                        @if (isAuthenticated)
+                        {
+                            <div class="user-dropdown">
+                                <a href="#" class="user-btn" id="userDropdown">
+                                    <div class="user-avatar">
+                                        <i class="fas fa-user-circle"></i>
+                                    </div>
+                                    <span class="user-name">@userName</span>
+                                    <i class="fas fa-chevron-down arrow"></i>
+                                </a>
+                                <div class="dropdown-menu" id="userDropdownMenu">
+                                    <div class="dropdown-header">
+                                        <div class="user-info">
+                                            <span class="user-fullname">@userName</span>
+                                            <span class="user-email">@userEmail</span>
+                                            <span class="user-role">@userRole</span>
+                                        </div>
+                                    </div>
+                                    <div class="dropdown-body">
+                                        @if (userRole == "Candidate")
+                                        {
+                                            <a class="dropdown-item" href="/candidate/profile">
+                                                <i class="fas fa-user me-2"></i> Trang cá nhân
+                                            </a>
+                                            <a class="dropdown-item" href="/candidate/applications">
+                                                <i class="fas fa-paper-plane me-2"></i> Việc đã ứng tuyển
+                                            </a>
+                                            <a class="dropdown-item" href="/candidate/saved-jobs">
+                                                <i class="fas fa-bookmark me-2"></i> Việc đã lưu
+                                            </a>
+                                        }
+                                        else if (userRole == "Employer")
+                                        {
+                                            <a class="dropdown-item" href="/employer/profile">
+                                                <i class="fas fa-building me-2"></i> Hồ sơ công ty
+                                            </a>
+                                            <a class="dropdown-item" href="/employer/jobs">
+                                                <i class="fas fa-briefcase me-2"></i> Quản lý tin
+                                            </a>
+                                            <a class="dropdown-item" href="/employer/jobs/create">
+                                                <i class="fas fa-plus-circle me-2"></i> Đăng tin mới
+                                            </a>
+                                        }
+                                        else if (userRole == "Admin")
+                                        {
+                                            <a class="dropdown-item" href="/admin/users">
+                                                <i class="fas fa-users-cog me-2"></i> Quản lý người dùng
+                                            </a>
+                                            <a class="dropdown-item" href="/admin/jobs">
+                                                <i class="fas fa-briefcase me-2"></i> Quản lý việc làm
+                                            </a>
+                                        }
+                                    </div>
+                                    <div class="dropdown-footer">
+                                        <a class="dropdown-item text-danger" href="/account/logout"
+                                               onclick="return confirm('Bạn có chắc muốn đăng xuất?')">
+                                            <i class="fas fa-sign-out-alt me-2"></i> Đăng xuất
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="auth-links">
+                                <a href="/Account/Login" class="auth-link">Đăng nhập</a>
+                                <span class="auth-separator">|</span>
+                                <a href="/Account/Register" class="auth-link">Đăng ký</a>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Mobile Menu -->
+                <div class="col-12">
+                    <div class="mobile_menu d-block d-lg-none"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+<!-- Header Area End -->
+
+<style>
+    /* Header Styling */
+    .header-area {
+        background: #fff;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        position: sticky;
+        top: 0;
+        z-index: 1000;
+    }
+
+    .main-header {
+        padding: 15px 0;
+    }
+
+    /* Navigation Styling */
+    .navigation {
+        display: flex;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .navigation>li {
+        margin: 0 15px;
+        position: relative;
+    }
+
+    .navigation>li>a {
+        color: #333;
+        font-weight: 500;
+        text-decoration: none;
+        padding: 10px 0;
+        display: inline-block;
+        transition: color 0.3s;
+        font-size: 16px;
+    }
+
+    .navigation>li>a:hover {
+        color: #667eea;
+    }
+
+    /* Submenu Styling */
+    .submenu {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        background: #fff;
+        min-width: 200px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        border-radius: 5px;
+        padding: 10px 0;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(10px);
+        transition: all 0.3s;
+        list-style: none;
+        z-index: 1001;
+        text-align: left;
+    }
+
+    .dropdown:hover .submenu {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+    }
+
+    .submenu li a {
+        display: block;
+        padding: 8px 20px;
+        color: #333;
+        text-decoration: none;
+        transition: all 0.3s;
+    }
+
+    .submenu li a:hover {
+        background: #f8f9fa;
+        color: #667eea;
+        padding-left: 25px;
+    }
+
+    /* User Menu Styling */
+    .user-menu {
+        text-align: right;
+    }
+
+    .user-dropdown {
+        position: relative;
+        display: inline-block;
+    }
+
+    .user-btn {
+        display: flex;
+        align-items: center;
+        color: #333;
+        font-weight: 500;
+        text-decoration: none;
+        padding: 10px 0;
+        transition: color 0.3s;
+        cursor: pointer;
+    }
+
+    .user-btn:hover {
+        color: #667eea;
+    }
+
+    .user-avatar {
+        margin-right: 5px;
+        font-size: 20px;
+    }
+
+    .user-name {
+        margin-right: 5px;
+        max-width: 100px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .arrow {
+        font-size: 12px;
+    }
+
+    #userDropdownMenu {
+        position: absolute;
+        right: 0;
+        top: 100%;
+        margin-top: 10px;
+        background: white;
+        min-width: 280px;
+        border-radius: 10px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        display: none;
+        z-index: 1002;
+        text-align: left;
+    }
+
+    #userDropdownMenu.show {
+        display: block;
+    }
+
+    .dropdown-header {
+        padding: 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 10px 10px 0 0;
+    }
+
+    .user-info {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .user-fullname {
+        font-size: 16px;
+        font-weight: 600;
+        margin-bottom: 5px;
+    }
+
+    .user-email {
+        font-size: 13px;
+        opacity: 0.9;
+        margin-bottom: 5px;
+    }
+
+    .user-role {
+        font-size: 12px;
+        background: rgba(255, 255, 255, 0.2);
+        padding: 3px 10px;
+        border-radius: 15px;
+        display: inline-block;
+    }
+
+    .dropdown-body {
+        padding: 10px 0;
+    }
+
+    .dropdown-footer {
+        border-top: 1px solid #e9ecef;
+        padding: 10px 0;
+    }
+
+    .dropdown-item {
+        display: flex;
+        align-items: center;
+        padding: 10px 20px;
+        color: #333;
+        text-decoration: none;
+        transition: all 0.3s;
+    }
+
+    .dropdown-item:hover {
+        background: #f8f9fa;
+        color: #667eea;
+        padding-left: 25px;
+    }
+
+    .dropdown-item i {
+        width: 20px;
+        text-align: center;
+    }
+
+    .dropdown-item.text-danger:hover {
+        background: #dc3545;
+        color: white !important;
+    }
+
+    /* Auth Buttons */
+    .auth-buttons {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+    }
+
+    /* Auth Links - Style giống menu items */
+    .auth-links {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .auth-link {
+        color: #333;
+        font-weight: 500;
+        text-decoration: none;
+        padding: 10px 0;
+        display: inline-block;
+        transition: color 0.3s;
+        font-size: 16px;
+    }
+
+    .auth-link:hover {
+        color: #667eea;
+    }
+
+    .auth-separator {
+        color: #ddd;
+        font-weight: 300;
+        margin: 0 2px;
+    }
+
+    /* Responsive */
+    @@media (max-width: 991px) {
+        .main-menu {
+            display: none;
+        }
+
+        .user-menu {
+            text-align: center;
+        }
+
+        .auth-buttons {
+            justify-content: center;
+        }
+    }
+</style>
+
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+<script>
+    // Toggle user dropdown
+    document.addEventListener('DOMContentLoaded', function () {
+        var userDropdown = document.getElementById('userDropdown');
+        var dropdownMenu = document.getElementById('userDropdownMenu');
+
+        if (userDropdown) {
+            userDropdown.addEventListener('click', function (e) {
+                e.preventDefault();
+                dropdownMenu.classList.toggle('show');
+            });
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function (event) {
+            if (userDropdown && dropdownMenu &&
+                !userDropdown.contains(event.target) &&
+                !dropdownMenu.contains(event.target)) {
+                dropdownMenu.classList.remove('show');
+            }
+        });
+    });
+</script>

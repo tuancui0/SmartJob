@@ -1,0 +1,220 @@
+@page
+@model api.Pages.Jobs.IndexModel
+@{
+    ViewData["Title"] = "Việc làm";
+}
+
+<main>
+    <!-- Hero Area Start-->
+    <div class="slider-area">
+        <div class="single-slider slider-height2 d-flex align-items-center">
+            <div class="container">
+                <div class="row">
+                    <div class="col-xl-12">
+                        <div class="hero-cap text-center">
+                            <h2>Tìm việc làm phù hợp</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Hero Area End-->
+
+    <!-- Job List Area Start -->
+    <div class="job-listing-area pt-5 pb-5">
+        <div class="container">
+            <div class="row">
+                <!-- Left Sidebar -->
+                <div class="col-xl-3 col-lg-3 col-md-4">
+                    <div class="job-category-listing mb-50">
+                        <!-- Form tìm kiếm và filter -->
+                        <form method="get" id="filterForm">
+                            <div class="single-listing">
+                                <div class="small-section-tittle">
+                                    <h4>Tìm kiếm</h4>
+                                </div>
+                                <div class="select-job-items2">
+                                    <input type="text" class="form-control" asp-for="Keyword" 
+                                           placeholder="Vị trí, kỹ năng...">
+                                </div>
+                            </div>
+
+                            <div class="single-listing">
+                                <div class="small-section-tittle">
+                                    <h4>Địa điểm</h4>
+                                </div>
+                                <div class="select-job-items2">
+                                    <input type="text" class="form-control" asp-for="Location" 
+                                           placeholder="Hà Nội, TP.HCM...">
+                                </div>
+                            </div>
+
+                            <!-- Job Type -->
+                            <div class="single-listing">
+                                <div class="small-section-tittle">
+                                    <h4>Loại hình</h4>
+                                </div>
+                                <div class="select-job-items2">
+                                    <select asp-for="JobType" asp-items="Model.JobTypes">
+                                        <option value="">Tất cả</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Experience Level -->
+                            <div class="single-listing">
+                                <div class="small-section-tittle">
+                                    <h4>Kinh nghiệm</h4>
+                                </div>
+                                <div class="select-job-items2">
+                                    <select asp-for="ExperienceLevel" asp-items="Model.ExperienceLevels">
+                                        <option value="">Tất cả</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Salary Range -->
+                            <div class="single-listing">
+                                <div class="small-section-tittle">
+                                    <h4>Mức lương</h4>
+                                </div>
+                                <div class="price_rangs">
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <input type="number" class="form-control" asp-for="SalaryMin" 
+                                                   placeholder="Tối thiểu">
+                                        </div>
+                                        <div class="col-6">
+                                            <input type="number" class="form-control" asp-for="SalaryMax" 
+                                                   placeholder="Tối đa">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 mt-3">
+                                Tìm kiếm
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Right Content -->
+                <div class="col-xl-9 col-lg-9 col-md-8">
+                    <!-- Featured Job -->
+                    <section class="featured-job-area">
+                        <div class="container">
+                            <!-- Sort by -->
+                            <div class="row">
+                                <div class="col-12">
+                                    <div class="count-job mb-35 d-flex justify-content-between align-items-center">
+                                        <span>@Model.Jobs.TotalCount việc làm được tìm thấy</span>
+                                        <div class="select-job-items">
+                                            <span>Sắp xếp</span>
+                                            <select asp-for="Sort" asp-items="Model.SortOptions" 
+                                                    onchange="document.getElementById('filterForm').submit()">
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Error Message -->
+                            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                            {
+                                <div class="alert alert-danger">@Model.ErrorMessage</div>
+                            }
+
+                            <!-- Job List -->
+                            @if (Model.Jobs.Items != null && Model.Jobs.Items.Any())
+                            {
+                                @foreach (var job in Model.Jobs.Items)
+                                {
+                                    <div class="single-job-items mb-30">
+                                        <div class="job-items">
+                                            <div class="company-img">
+                                                <a asp-page="./Detail" asp-route-id="@job.Id">
+                                                    <img src="~/assets/img/icon/job-list1.png" alt="">
+                                                </a>
+                                            </div>
+                                            <div class="job-tittle">
+                                                <a asp-page="./Detail" asp-route-id="@job.Id">
+                                                    <h4>@job.Title</h4>
+                                                </a>
+                                                <ul>
+                                                    <li>@job.CompanyName</li>
+                                                    <li>
+                                                        <i class="fas fa-map-marker-alt"></i> @job.Location
+                                                    </li>
+                                                    @if (job.SalaryFrom.HasValue && job.SalaryTo.HasValue && job.SalaryFrom > 0 && job.SalaryTo > 0)
+                                                    {
+                                                        <li>
+                                                            <i class="fas fa-money-bill-alt"></i>
+                                                            @job.SalaryFrom.Value.ToString("N0") - @job.SalaryTo.Value.ToString("N0") VNĐ
+                                                        </li>
+                                                    }
+                                                </ul>
+                                            </div>
+                                        </div>
+                                        <div class="items-link">
+                                            <span>@job.JobType</span>
+                                            <span class="badge bg-secondary">@job.ExperienceLevel</span>
+                                            <div class="mt-2">
+                                                <a asp-page="./Detail" asp-route-id="@job.Id" class="btn btn-sm btn-primary">
+                                                    <i class="fas fa-eye"></i> Xem chi tiết
+                                                </a>
+                                            </div>
+                                            <p class="mt-2">
+                                                <i class="fas fa-clock"></i> 
+                                                @((DateTime.UtcNow - job.CreatedAt).Days) ngày trước
+                                            </p>
+                                        </div>
+                                    </div>
+                                }
+
+                                <!-- Pagination -->
+                                @if (Model.Jobs.TotalPages > 1)
+                                {
+                                    <div class="row">
+                                        <div class="col-12">
+                                            <div class="pagination justify-content-center">
+                                                <ul class="pagination-list">
+                                                    @for (int i = 1; i <= Model.Jobs.TotalPages; i++)
+                                                    {
+                                                        <li class="@(i == Model.Jobs.Page ? "active" : "")">
+                                                            <a asp-page="./Index"
+                                                               asp-route-page="@i"
+                                                               asp-route-keyword="@Model.Keyword"
+                                                               asp-route-location="@Model.Location"
+                                                               asp-route-jobType="@Model.JobType"
+                                                               asp-route-experienceLevel="@Model.ExperienceLevel"
+                                                               asp-route-salaryMin="@Model.SalaryMin"
+                                                               asp-route-salaryMax="@Model.SalaryMax"
+                                                               asp-route-sort="@Model.Sort">
+                                                                @i
+                                                            </a>
+                                                        </li>
+                                                    }
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <div class="alert alert-info text-center">
+                                    Không tìm thấy việc làm phù hợp
+                                </div>
+                            }
+                        </div>
+                    </section>
+                    <!-- Featured Job End-->
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Job List Area End -->
+</main>
+

@@ -1,0 +1,201 @@
+@page
+@model api.Pages.Employer.Jobs.CreateModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Đăng tin tuyển dụng mới";
+}
+
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-plus-circle"></i> Đăng tin tuyển dụng mới
+                    </h4>
+                </div>
+
+                <div class="card-body">
+                    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                    {
+                        <div class="alert alert-danger">@Model.ErrorMessage</div>
+                    }
+
+                    <form method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                        <!-- Thông tin cơ bản -->
+                        <h5 class="border-bottom pb-2 mb-3">Thông tin cơ bản</h5>
+
+                        <div class="mb-3">
+                            <label asp-for="Job.Title" class="form-label fw-bold">Tiêu đề công việc <span
+                                class="text-danger">*</span></label>
+                                <input asp-for="Job.Title" name="Job.Title" id="Job_Title" class="form-control"
+                                       placeholder="VD: Nhân viên kinh doanh, Lập trình viên Java..." />
+                                <span asp-validation-for="Job.Title" class="text-danger"></span>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="Job.Location" class="form-label fw-bold">Địa điểm làm việc <span
+                                        class="text-danger">*</span></label>
+                                        <input asp-for="Job.Location" name="Job.Location" id="Job_Location" class="form-control"
+                                               placeholder="VD: Hà Nội, TP.HCM..." />
+                                        <span asp-validation-for="Job.Location" class="text-danger"></span>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label asp-for="Job.JobType" class="form-label fw-bold">Loại hình công việc <span
+                                            class="text-danger">*</span></label>
+                                            <select asp-for="Job.JobType" name="Job.JobType" id="Job_JobType" class="form-select">
+                                                <option value="">-- Chọn loại hình --</option>
+                                                <option value="Full-time">Toàn thời gian (Full-time)</option>
+                                                <option value="Part-time">Bán thời gian (Part-time)</option>
+                                                <option value="Contract">Hợp đồng (Contract)</option>
+                                                <option value="Internship">Thực tập (Internship)</option>
+                                                <option value="Remote">Làm việc từ xa (Remote)</option>
+                                                <option value="Hybrid">Kết hợp (Hybrid)</option>
+                                                <option value="Freelance">Tự do (Freelance)</option>
+                                            </select>
+                                            <span asp-validation-for="Job.JobType" class="text-danger"></span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Mức lương -->
+                                    <h5 class="border-bottom pb-2 mb-3">Mức lương</h5>
+
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label asp-for="Job.SalaryFrom" class="form-label fw-bold">Lương tối thiểu (VNĐ)</label>
+                                            <div class="input-group">
+                                                <input asp-for="Job.SalaryFrom" name="Job.SalaryFrom" id="Job_SalaryFrom" 
+                                                       class="form-control" type="number" min="0" step="100000" />
+                                                <span class="input-group-text">VNĐ</span>
+                                            </div>
+                                            <span asp-validation-for="Job.SalaryFrom" class="text-danger"></span>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label asp-for="Job.SalaryTo" class="form-label fw-bold">Lương tối đa (VNĐ)</label>
+                                            <div class="input-group">
+                                                <input asp-for="Job.SalaryTo" name="Job.SalaryTo" id="Job_SalaryTo" 
+                                                       class="form-control" type="number" min="0" step="100000" />
+                                                <span class="input-group-text">VNĐ</span>
+                                            </div>
+                                            <span asp-validation-for="Job.SalaryTo" class="text-danger"></span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Cấp bậc kinh nghiệm và hạn nộp -->
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label asp-for="Job.ExperienceLevel" class="form-label fw-bold">Cấp bậc kinh nghiệm
+                                                <span class="text-danger">*</span></label>
+                                                <select asp-for="Job.ExperienceLevel" name="Job.ExperienceLevel" 
+                                                        id="Job_ExperienceLevel" class="form-select">
+                                                    <option value="">-- Chọn cấp bậc --</option>
+                                                    <option value="Entry">Mới tốt nghiệp (Entry)</option>
+                                                    <option value="Junior">Dưới 2 năm (Junior)</option>
+                                                    <option value="Mid-level">2-4 năm (Mid-level)</option>
+                                                    <option value="Senior">4-6 năm (Senior)</option>
+                                                    <option value="Lead">6-8 năm (Lead)</option>
+                                                    <option value="Manager">Trên 8 năm (Manager)</option>
+                                                    <option value="Director">Giám đốc (Director)</option>
+                                                </select>
+                                                <span asp-validation-for="Job.ExperienceLevel" class="text-danger"></span>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label asp-for="Job.Deadline" class="form-label fw-bold">Hạn nộp hồ sơ <span
+                                                    class="text-danger">*</span></label>
+                                                    <input asp-for="Job.Deadline" name="Job.Deadline" id="Job_Deadline" 
+                                                           class="form-control" type="date"
+                                                           min="@DateTime.UtcNow.ToString("yyyy-MM-dd")" />
+                                                    <span asp-validation-for="Job.Deadline" class="text-danger"></span>
+                                                </div>
+                                            </div>
+
+                                            <!-- Mô tả chi tiết -->
+                                            <h5 class="border-bottom pb-2 mb-3">Mô tả chi tiết</h5>
+
+                                            <div class="mb-3">
+                                                <label asp-for="Job.Description" class="form-label fw-bold">Mô tả công việc <span
+                                                    class="text-danger">*</span></label>
+                                                    <textarea asp-for="Job.Description" name="Job.Description" 
+                                                              id="Job_Description" class="form-control" rows="6"
+                                                              placeholder="Mô tả chi tiết về công việc, trách nhiệm, nhiệm vụ..."></textarea>
+                                                    <span asp-validation-for="Job.Description" class="text-danger"></span>
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <label asp-for="Job.Requirements" class="form-label fw-bold">Yêu cầu ứng viên <span
+                                                        class="text-danger">*</span></label>
+                                                        <textarea asp-for="Job.Requirements" name="Job.Requirements" 
+                                                                  id="Job_Requirements" class="form-control" rows="6"
+                                                                  placeholder="Kỹ năng, kinh nghiệm, bằng cấp yêu cầu..."></textarea>
+                                                        <span asp-validation-for="Job.Requirements" class="text-danger"></span>
+                                                    </div>
+
+                                                    <div class="mb-3">
+                                                        <label asp-for="Job.Benefits" class="form-label fw-bold">Quyền lợi</label>
+                                                        <textarea asp-for="Job.Benefits" name="Job.Benefits" 
+                                                                  id="Job_Benefits" class="form-control" rows="4"
+                                                                  placeholder="Lương thưởng, bảo hiểm, phúc lợi..."></textarea>
+                                                        <span asp-validation-for="Job.Benefits" class="text-danger"></span>
+                                                    </div>
+                                                    <hr />
+
+                                                    <!-- Buttons -->
+                                                    <div class="d-flex justify-content-between">
+                                                        <a asp-page="./Index" class="btn btn-secondary">
+                                                            <i class="bi bi-arrow-left"></i> Hủy
+                                                        </a>
+                                                        <button type="submit" class="btn btn-primary">
+                                                            <i class="bi bi-check-circle"></i> Đăng tin
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            @section Scripts {
+                                <partial name="_ValidationScriptsPartial" />
+
+                                <script>
+                                        $(document).ready(function () {
+                                            // Tự động điều chỉnh salary min/max
+                                            $('#Job_SalaryFrom, #Job_SalaryTo').on('change', function () {
+                                                var from = parseFloat($('#Job_SalaryFrom').val()) || 0;
+                                                var to = parseFloat($('#Job_SalaryTo').val()) || 0;
+
+                                                if (from > to && to > 0) {
+                                                    $('#Job_SalaryTo').val(from);
+                                                    alert('Lương tối đa phải lớn hơn hoặc bằng lương tối thiểu');
+                                                }
+                                            });
+
+                                            // Hiển thị gợi ý khi chọn loại hình
+                                            $('#Job_JobType').on('change', function () {
+                                                var selected = $(this).val();
+                                                if (selected === 'Internship') {
+                                                    $('#Job_ExperienceLevel').val('Entry');
+                                                }
+                                            });
+                                        });
+
+                                        // Thêm debug để kiểm tra form data
+                                        document.querySelector('form').addEventListener('submit', function(e) {
+                                            console.log('Form submitted!');
+                                            
+                                            var formData = new FormData(this);
+                                            console.log('Form data:');
+                                            for (var pair of formData.entries()) {
+                                                if (pair[0] !== '__RequestVerificationToken') {
+                                                    console.log(pair[0] + ': ' + pair[1]);
+                                                }
+                                            }
+                                        });
+                                </script>
+                            }

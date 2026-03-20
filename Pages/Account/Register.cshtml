@@ -1,0 +1,145 @@
+@page
+@model api.Pages.Account.RegisterModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Đăng ký tài khoản";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-lg border-0 rounded-lg">
+                <div class="card-header bg-white border-0 pt-4">
+                    <h3 class="text-center font-weight-bold" style="color: #667eea;">SmartJob</h3>
+                    <p class="text-center text-muted">Đăng ký tài khoản để bắt đầu</p>
+                </div>
+                <div class="card-body p-4">
+                    
+                    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="fas fa-exclamation-circle me-2"></i> @Model.ErrorMessage
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <div class="text-center mb-4">
+                        <h5 class="text-secondary">Bạn là ai?</h5>
+                    </div>
+                    
+                    <div class="row">
+                        <!-- Candidate Card -->
+                        <div class="col-md-6 mb-3">
+                            <a href="/Account/RegisterCandidate" class="text-decoration-none">
+                                <div class="card register-card">
+                                    <div class="card-body text-center p-4">
+                                        <div class="register-icon mb-3">
+                                            <div class="icon-circle bg-primary-light">
+                                                <i class="fas fa-user-graduate fa-3x text-primary"></i>
+                                            </div>
+                                        </div>
+                                        <h5 class="card-title fw-bold text-dark">Ứng viên</h5>
+                                        <p class="card-text text-muted small">Tìm kiếm việc làm phù hợp với kỹ năng của bạn</p>
+                                        <div class="mt-3">
+                                            <span class="badge bg-primary-light text-primary px-3 py-2">Đăng ký ứng viên</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                        
+                        <!-- Employer Card -->
+                        <div class="col-md-6 mb-3">
+                            <a href="/Account/RegisterEmployer" class="text-decoration-none">
+                                <div class="card register-card">
+                                    <div class="card-body text-center p-4">
+                                        <div class="register-icon mb-3">
+                                            <div class="icon-circle bg-success-light">
+                                                <i class="fas fa-building fa-3x text-success"></i>
+                                            </div>
+                                        </div>
+                                        <h5 class="card-title fw-bold text-dark">Nhà tuyển dụng</h5>
+                                        <p class="card-text text-muted small">Đăng tin tuyển dụng và tìm kiếm ứng viên</p>
+                                        <div class="mt-3">
+                                            <span class="badge bg-success-light text-success px-3 py-2">Đăng ký nhà tuyển dụng</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <hr class="my-4">
+                    
+                    <div class="text-center">
+                        <p class="text-muted mb-2">
+                            Đã có tài khoản? <a href="/Account/Login" class="text-primary fw-bold text-decoration-none">Đăng nhập</a>
+                        </p>
+                        <p class="text-muted small">
+                            Bằng việc đăng ký, bạn đồng ý với 
+                            <a href="#" class="text-decoration-none">Điều khoản dịch vụ</a> và 
+                            <a href="#" class="text-decoration-none">Chính sách bảo mật</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .register-card {
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: 2px solid #e9ecef;
+        border-radius: 15px;
+        height: 100%;
+        background: white;
+    }
+    
+    .register-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        border-color: #667eea;
+    }
+    
+    .icon-circle {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto;
+    }
+    
+    .bg-primary-light {
+        background: linear-gradient(135deg, #e6e9ff 0%, #d1d9ff 100%);
+    }
+    
+    .bg-success-light {
+        background: linear-gradient(135deg, #e3f3e9 0%, #c8e6d9 100%);
+    }
+    
+    .badge {
+        font-weight: 500;
+        padding: 8px 20px;
+        border-radius: 30px;
+    }
+    
+    .bg-primary-light.text-primary {
+        background: #e6e9ff;
+    }
+    
+    .bg-success-light.text-success {
+        background: #e3f3e9;
+    }
+    
+    .card {
+        overflow: hidden;
+    }
+    
+    a:hover .register-card {
+        border-color: #667eea;
+    }
+</style>

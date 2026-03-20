@@ -1,22 +1,24 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Http;
-using System.Text.Json;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Hosting;
+using System;
+using System.Text.Json;
+using System.Threading.Tasks;
+using api.Helpers;
+
 namespace api.Helpers.MiddleWare
 {
     public class GlobalException
     {
         private readonly RequestDelegate _next;
         private readonly ILogger<GlobalException> _logger;
+        private readonly IHostEnvironment _env;  // Dùng IHostEnvironment thay vì IWebHostEnvironment
 
-        public GlobalException(RequestDelegate next, ILogger<GlobalException> logger)
+        public GlobalException(RequestDelegate next, ILogger<GlobalException> logger, IHostEnvironment env)
         {
             _next = next;
             _logger = logger;
+            _env = env;
         }
 
         public async Task InvokeAsync(HttpContext context)
@@ -33,55 +35,39 @@ namespace api.Helpers.MiddleWare
 
         private async Task HandleExceptionAsync(HttpContext context, Exception exception)
         {
-            context.Response.ContentType = "application/json";
+            _logger.LogError(exception, "Lỗi: {Message}", exception.Message);
 
-            var (statusCode, message) = exception switch
+            var response = context.Response;
+            response.ContentType = "application/json";
+            response.StatusCode = 500;
+
+            var apiResponse = new ApiResponse<object>
             {
-                // 1. Lỗi nghiệp vụ (tự ném)
-                ErrorException err => (err.StatusCode, err.Message),
-
-                // 2. Lỗi cấu hình JWT
-                InvalidOperationException ioe when ioe.Message.Contains("JWT", StringComparison.OrdinalIgnoreCase)
-                    => (StatusCodes.Status500InternalServerError, "Lỗi cấu hình JWT. Vui lòng kiểm tra appsettings.json."),
-
-                // 3. Token lỗi
-                SecurityTokenExpiredException => (StatusCodes.Status401Unauthorized, "Token đã hết hạn."),
-                SecurityTokenInvalidSignatureException => (StatusCodes.Status401Unauthorized, "Chữ ký token không hợp lệ."),
-                SecurityTokenInvalidAudienceException => (StatusCodes.Status401Unauthorized, "Audience không hợp lệ."),
-                SecurityTokenInvalidIssuerException => (StatusCodes.Status401Unauthorized, "Issuer không hợp lệ."),
-                SecurityTokenException => (StatusCodes.Status401Unauthorized, "Token không hợp lệ."),
-
-                // 4. Lỗi xác thực
-                UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Yêu cầu xác thực."),
-
-                // 5. Lỗi hệ thống (không lộ chi tiết)
-                _ => (StatusCodes.Status500InternalServerError, "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.")
+                StatusCode = 500,
+                Success = false
             };
 
-            // Ghi log
-            if (statusCode >= 500)
-                _logger.LogError(exception, "Server error: {Message}", exception.Message);
-            else if (statusCode == 401)
-                _logger.LogWarning(exception, "Authentication error: {Message}", exception.Message);
+            if (_env.IsDevelopment())  // IHostEnvironment cũng có IsDevelopment()
+            {
+                apiResponse.Message = exception.Message;
+                apiResponse.Data = new
+                {
+                    exception.StackTrace,
+                    InnerException = exception.InnerException?.Message
+                };
+                apiResponse.Errors = new List<string> { exception.Message };
+            }
             else
-                _logger.LogInformation(exception, "Handled exception: {Message}", exception.Message);
-
-            // Trả về response
-            var response = new ApiResponse
             {
-                StatusCode = statusCode,
-                Message = message,
-                Data = null
-            };
+                apiResponse.Message = "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.";
+            }
 
-            context.Response.StatusCode = statusCode;
-
-            var json = JsonSerializer.Serialize(response, new JsonSerializerOptions
+            var jsonResponse = JsonSerializer.Serialize(apiResponse, new JsonSerializerOptions
             {
                 PropertyNamingPolicy = JsonNamingPolicy.CamelCase
             });
 
-            await context.Response.WriteAsync(json);
+            await response.WriteAsync(jsonResponse);
         }
     }
 }
