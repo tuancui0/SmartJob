@@ -1,0 +1,270 @@
+@page
+@model api.Pages.Jobs.IndexModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Việc làm";
+}
+
+<main>
+
+    <!-- Job List Area Start -->
+    <div class="job-listing-area pt-5 pb-5">
+        <div class="container">
+            <div class="row">
+                <!-- Left Sidebar - Tìm kiếm nâng cao -->
+                <div class="col-xl-3 col-lg-3 col-md-4">
+                    <div class="job-category-listing mb-50">
+                        <!-- Form tìm kiếm và filter -->
+                        <form method="get" id="filterForm" action="/jobs">
+                            <div class="single-listing">
+                                <div class="small-section-tittle">
+                                    <h4>Tìm kiếm</h4>
+                                </div>
+                                <div class="select-job-items2">
+                                    <input type="text" class="form-control" name="keyword" value="@Model.Keyword"
+                                           placeholder="Vị trí, kỹ năng...">
+                                </div>
+                            </div>
+
+                            <div class="single-listing">
+                                <div class="small-section-tittle">
+                                    <h4>Địa điểm</h4>
+                                </div>
+                                <div class="select-job-items2">
+                                    <input type="text" class="form-control" name="location" value="@Model.Location"
+                                           placeholder="Hà Nội, TP.HCM...">
+                                </div>
+                            </div>
+
+                            <!-- Job Type -->
+                            <div class="single-listing">
+                                <div class="small-section-tittle">
+                                    <h4>Loại hình</h4>
+                                </div>
+                                <div class="select-job-items2">
+                                    <select name="jobType" class="form-control" onchange="this.form.submit()">
+                                        <option value="">Tất cả</option>
+                                        @foreach (var type in Model.JobTypes)
+                                        {
+                                            <option value="@type.Value" selected="@(type.Value == Model.JobType)">
+                                                @type.Text
+                                            </option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Experience Level -->
+                            <div class="single-listing">
+                                <div class="small-section-tittle">
+                                    <h4>Kinh nghiệm</h4>
+                                </div>
+                                <div class="select-job-items2">
+                                    <select name="experienceLevel" class="form-control" onchange="this.form.submit()">
+                                        <option value="">Tất cả</option>
+                                        @foreach (var level in Model.ExperienceLevels)
+                                        {
+                                            <option value="@level.Value" selected="@(level.Value == Model.ExperienceLevel)">
+                                                @level.Text
+                                            </option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Salary Range -->
+                            <div class="single-listing">
+                                <div class="small-section-tittle">
+                                    <h4>Mức lương</h4>
+                                </div>
+                                <div class="price_rangs">
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <input type="number" class="form-control" name="salaryMin"
+                                                   value="@Model.SalaryMin" placeholder="Tối thiểu">
+                                        </div>
+                                        <div class="col-6">
+                                            <input type="number" class="form-control" name="salaryMax"
+                                                   value="@Model.SalaryMax" placeholder="Tối đa">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <input type="hidden" name="sort" value="@Model.Sort" />
+                            <input type="hidden" name="page" value="1" />
+
+                            <button type="submit" class="btn btn-primary w-100 mt-3">
+                                <i class="fas fa-search"></i> Tìm Kiếm
+                            </button>
+
+                            <a href="/jobs" class="btn btn-outline-secondary w-100 mt-2">
+                                <i class="fas fa-redo"></i> Đặt lại
+                            </a>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Right Content - Danh sách việc làm -->
+                <div class="col-xl-9 col-lg-9 col-md-8">
+                    <!-- Featured Job -->
+                    <section class="featured-job-area">
+                        <div class="container">
+                            <!-- Sort by và thống kê - ĐÃ SỬA ĐỘ RỘNG -->
+                            <div class="row">
+                                <div class="col-12">
+                                    <div class="count-job mb-35 d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <span class="text-primary fw-bold">@Model.Jobs.TotalCount</span> việc làm
+                                            được tìm thấy
+                                        </div>
+                                        <div class="select-job-items d-flex align-items-center">
+                                            <span class="me-2">Sắp xếp:</span>
+                                            <select name="sort" class="form-control" style="min-width: 180px;"
+                                                    onchange="window.location.href = updateSortParameter(this.value)">
+                                                @foreach (var option in Model.SortOptions)
+                                                {
+                                                    <option value="@option.Value" selected="@(option.Value == Model.Sort)">
+                                                        @option.Text
+                                                    </option>
+                                                }
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Error Message -->
+                            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                            {
+                                <div class="alert alert-danger">@Model.ErrorMessage</div>
+                            }
+
+                            <!-- Job List -->
+                            @if (Model.Jobs.Items != null && Model.Jobs.Items.Any())
+                            {
+                                @foreach (var job in Model.Jobs.Items)
+                                {
+                                    <div class="single-job-items mb-30">
+                                        <div class="job-items">
+                                            <div class="company-img">
+                                                <a href="/jobs/detail/@job.Id">
+                                                    <img src="~/assets/img/icon/job-list1.png" alt="@job.CompanyName">
+                                                </a>
+                                            </div>
+                                            <div class="job-tittle">
+                                                <a href="/jobs/detail/@job.Id">
+                                                    <h4>@job.Title</h4>
+                                                </a>
+                                                <ul>
+                                                    <li>
+                                                        <i class="fas fa-building"></i>
+                                                        @(string.IsNullOrEmpty(job.CompanyName) ? "Đang cập nhật" :
+                                                        job.CompanyName)
+                                                    </li>
+                                                    <li>
+                                                        <i class="fas fa-map-marker-alt"></i>
+                                                        @(string.IsNullOrEmpty(job.Location) ? "Đang cập nhật" : job.Location)
+                                                    </li>
+                                                    @if (job.SalaryFrom.HasValue && job.SalaryTo.HasValue && job.SalaryFrom > 0
+                                                                                                && job.SalaryTo > 0)
+                                                    {
+                                                        <li>
+                                                            <i class="fas fa-money-bill-alt"></i>
+                                                            @job.SalaryFrom.Value.ToString("N0") -
+                                                            @job.SalaryTo.Value.ToString("N0") VNĐ
+                                                        </li>
+                                                    }
+                                                    else
+                                                    {
+                                                        <li>
+                                                            <i class="fas fa-money-bill-alt"></i>
+                                                            Thỏa thuận
+                                                        </li>
+                                                    }
+                                                </ul>
+                                            </div>
+                                        </div>
+                                        <div class="items-link">
+                                            <span class="badge bg-primary">@job.JobType</span>
+                                            <span class="badge bg-secondary">@job.ExperienceLevel</span>
+                                            <div class="mt-3">
+                                                <a href="/jobs/detail/@job.Id" class="btn btn-sm btn-outline-primary">
+                                                    <i class="fas fa-eye"></i> Xem Chi Tiết
+                                                </a>
+                                            </div>
+                                            <p class="mt-2 text-muted small">
+                                                <i class="fas fa-clock"></i>
+                                                @{
+                                                    var daysAgo = (DateTime.UtcNow - job.CreatedAt).Days;
+                                                }
+                                                @(daysAgo == 0 ? "Hôm nay" : daysAgo + " ngày trước")
+                                            </p>
+                                        </div>
+                                    </div>
+                                }
+
+                                <!-- Pagination -->
+                                @if (Model.Jobs.TotalPages > 1)
+                                {
+                                    <div class="row">
+                                        <div class="col-12">
+                                            <div class="pagination justify-content-center">
+                                                <ul class="pagination-list">
+                                                    @{
+                                                        var baseUrl =
+                                                        $"/jobs?keyword={Model.Keyword}&location={Model.Location}&jobType={Model.JobType}&experienceLevel={Model.ExperienceLevel}&salaryMin={Model.SalaryMin}&salaryMax={Model.SalaryMax}&sort={Model.Sort}";
+                                                    }
+
+                                                    @for (int i = 1; i <= Model.Jobs.TotalPages; i++)
+                                                    {
+                                                        <li class="@(i == Model.Jobs.Page ? "active" : "")">
+                                                            <a href="@baseUrl&page=@i">@i</a>
+                                                        </li>
+                                                    }
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <div class="text-center py-5">
+                                    <img src="~/assets/img/icon/no-data.svg" alt="No jobs" style="max-width: 200px;">
+                                    <h4 class="mt-4">Không tìm thấy việc làm phù hợp</h4>
+                                    <p class="text-muted">Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc</p>
+                                    <a href="/jobs" class="btn btn-primary mt-3">
+                                        <i class="fas fa-redo"></i> Xem tất cả việc làm
+                                    </a>
+                                </div>
+                            }
+                        </div>
+                    </section>
+                    <!-- Featured Job End-->
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Job List Area End -->
+</main>
+
+<script>
+    // Hàm cập nhật tham số sort trong URL
+    function updateSortParameter(sortValue) {
+        var url = new URL(window.location.href);
+        url.searchParams.set('sort', sortValue);
+        url.searchParams.set('page', '1');
+        return url.toString();
+    }
+
+    // Tự động submit form khi thay đổi các select
+    document.addEventListener('DOMContentLoaded', function () {
+        var selects = document.querySelectorAll('select[name="jobType"], select[name="experienceLevel"]');
+        selects.forEach(function (select) {
+            select.addEventListener('change', function () {
+                document.getElementById('filterForm').submit();
+            });
+        });
+    });
+</script>

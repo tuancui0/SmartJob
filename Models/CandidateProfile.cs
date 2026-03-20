@@ -10,7 +10,9 @@ namespace api.Models
 
         [ForeignKey("User")]
         public string UserId { get; set; }
-
+        public string? FullName { get; set; }              
+        public string? PreferredLocation { get; set; }       
+        public string? PreferredJobType { get; set; }
         public DateTime? DateOfBirth { get; set; }
         public string? Gender { get; set; }
         public string? Address { get; set; }
@@ -20,7 +22,6 @@ namespace api.Models
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; set; }
 
-        // Navigation properties - ĐẢM BẢO CÓ 4 PROPERTIES NÀY
         public User User { get; set; }
         public ICollection<CV> CVs { get; set; } = new List<CV>();
         public ICollection<JobApplication> JobApplications { get; set; } = new List<JobApplication>();

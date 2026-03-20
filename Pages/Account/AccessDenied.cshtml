@@ -1,0 +1,72 @@
+@page
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Truy cập bị từ chối";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow border-0 rounded-lg">
+                <div class="card-body text-center p-5">
+                    <!-- Icon -->
+                    <div class="mb-4">
+                        <div class="icon-circle bg-danger bg-opacity-10 d-inline-flex align-items-center justify-content-center" 
+                             style="width: 100px; height: 100px; border-radius: 50%;">
+                            <i class="fas fa-lock fa-4x text-danger"></i>
+                        </div>
+                    </div>
+
+                    <!-- Title -->
+                    <h1 class="display-4 fw-bold text-danger mb-3">403</h1>
+                    <h2 class="fw-bold mb-3">Truy cập bị từ chối</h2>
+                    
+                    <!-- Message -->
+                    <p class="text-muted mb-4">
+                        Rất tiếc, bạn không có quyền truy cập vào trang này.
+                        Vui lòng liên hệ quản trị viên nếu bạn cho rằng đây là lỗi.
+                    </p>
+
+                    <!-- User info -->
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <div class="alert alert-info mb-4">
+                            <i class="fas fa-info-circle me-2"></i>
+                            Bạn đang đăng nhập với tài khoản: 
+                            <strong>@User.Identity.Name</strong>
+                            <br>
+                            <small>Vai trò hiện tại: 
+                                @{
+                                    var roles = User.FindAll(System.Security.Claims.ClaimTypes.Role).Select(c => c.Value);
+                                }
+                                @string.Join(", ", roles)
+                            </small>
+                        </div>
+                    }
+
+                    <!-- Buttons -->
+                    <div class="d-flex justify-content-center gap-3">
+                        <a href="/" class="btn btn-primary px-4 py-2">
+                            <i class="fas fa-home me-2"></i> Về trang chủ
+                        </a>
+                        <a href="javascript:history.back()" class="btn btn-outline-secondary px-4 py-2">
+                            <i class="fas fa-arrow-left me-2"></i> Quay lại
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .icon-circle {
+        transition: transform 0.3s ease;
+    }
+    .icon-circle:hover {
+        transform: scale(1.1);
+    }
+    .btn {
+        border-radius: 30px;
+    }
+</style>

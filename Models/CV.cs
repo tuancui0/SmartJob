@@ -18,7 +18,6 @@ namespace api.Models
         [ForeignKey("CandidateProfile")]
         public int CandidateProfileId { get; set; }
 
-        // Navigation properties - ĐẢM BẢO CÓ PROPERTY NÀY
         public CandidateProfile CandidateProfile { get; set; }
         public ICollection<JobApplication> JobApplications { get; set; } = new List<JobApplication>();
     }

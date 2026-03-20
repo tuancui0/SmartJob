@@ -1,0 +1,144 @@
+@page "{id}"
+@model api.Pages.Employer.Jobs.ApplicationDetailModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = $"Chi tiết ứng viên - {Model.Application.JobTitle}";
+}
+
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">Chi tiết ứng viên</h2>
+            <p class="text-muted">@Model.Application.JobTitle - @Model.Application.CompanyName</p>
+        </div>
+        <div>
+            <a asp-page="./Applicants" asp-route-id="@Model.Application.JobId" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Quay lại
+            </a>
+        </div>
+    </div>
+
+    <!-- Messages -->
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="alert alert-success">@Model.SuccessMessage</div>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger">@Model.ErrorMessage</div>
+    }
+
+    <div class="row">
+        <div class="col-md-8">
+            <!-- Thông tin ứng viên -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Thông tin ứng viên</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-4 fw-bold">Họ tên:</div>
+                        <div class="col-md-8">@Model.Application.CandidateName</div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-4 fw-bold">Email:</div>
+                        <div class="col-md-8">@Model.Application.CandidateEmail</div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-4 fw-bold">Ngày ứng tuyển:</div>
+                        <div class="col-md-8">@Model.Application.AppliedDate.ToString("dd/MM/yyyy HH:mm")</div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-4 fw-bold">Trạng thái:</div>
+                        <div class="col-md-8">
+                            <span class="badge bg-@Model.StatusColors.GetValueOrDefault(Model.Application.Status, "secondary") fs-6">
+                                @Model.Application.Status
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CV và Cover Letter -->
+            @if (!string.IsNullOrEmpty(Model.Application.CoverLetter))
+            {
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Thư xin việc</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">@Html.Raw(Model.Application.CoverLetter?.Replace("\n", "<br>"))</p>
+                    </div>
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.Application.CVFileUrl))
+            {
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">CV</h5>
+                    </div>
+                    <div class="card-body">
+                        <a href="@Model.Application.CVFileUrl" target="_blank" class="btn btn-outline-primary">
+                            <i class="bi bi-file-pdf"></i> Xem CV
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="col-md-4">
+            <!-- Cập nhật trạng thái -->
+            <div class="card mb-4">
+                <div class="card-header bg-warning">
+                    <h5 class="mb-0">Cập nhật trạng thái</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" asp-page-handler="UpdateStatus" asp-route-id="@Model.ApplicationId">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Trạng thái mới</label>
+                            <select name="NewStatus" class="form-select" required>
+                                <option value="">-- Chọn trạng thái --</option>
+                                <option value="Reviewed">Đã xem</option>
+                                <option value="Interviewed">Phỏng vấn</option>
+                                <option value="Accepted">Chấp nhận</option>
+                                <option value="Rejected">Từ chối</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Phản hồi</label>
+                            <textarea name="Feedback" class="form-control" rows="4" 
+                                      placeholder="Nhập phản hồi cho ứng viên..."></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">
+                            Cập nhật
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Lịch sử phản hồi -->
+            @if (!string.IsNullOrEmpty(Model.Application.Feedback))
+            {
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Phản hồi gần nhất</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">@Model.Application.Feedback</p>
+                        @if (Model.Application.ReviewedDate.HasValue)
+                        {
+                            <small class="text-muted">
+                                Cập nhật: @Model.Application.ReviewedDate.Value.ToString("dd/MM/yyyy HH:mm")
+                            </small>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

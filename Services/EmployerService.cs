@@ -1,0 +1,247 @@
+using api.Data;
+using api.DTOs.Employer;
+using api.Helpers;
+using api.Models;
+using Microsoft.EntityFrameworkCore;
+using api.Interfaces;
+using Microsoft.Extensions.Logging;
+namespace api.Services
+{
+    public class EmployerService : IEmployerService
+    {
+        private readonly ApplicationDBContext _context;
+        private readonly ILogger<EmployerService> _logger;
+        public EmployerService(ApplicationDBContext context, ILogger<EmployerService> logger)
+        {
+            _context = context;
+            _logger = logger;
+        }
+
+        public async Task<ApiResponse<EmployerDto>> GetByIdAsync(int id)
+        {
+            var employer = await _context.Employers.FirstOrDefaultAsync(e => e.Id == id);
+
+            if (employer == null)
+            {
+                return new ApiResponse<EmployerDto>
+                {
+                    StatusCode = 404,
+                    Success = false,
+                    Message = "Không tìm thấy thông tin nhà tuyển dụng",
+                    Data = null!
+                };
+            }
+
+            return new ApiResponse<EmployerDto>
+            {
+                StatusCode = 200,
+                Success = true,
+                Message = "Lấy thông tin thành công",
+                Data = MapToDto(employer)
+            };
+        }
+        public async Task<List<EmployerDto>> GetTopEmployersAsync(int count)
+        {
+            try
+            {
+                var employers = await _context.Employers
+                    .Include(e => e.Jobs)
+                    .Where(e => e.Jobs.Any(j => j.IsActive))
+                    .OrderByDescending(e => e.Jobs.Count(j => j.IsActive))
+                    .Take(count)
+                    .Select(e => new EmployerDto
+                    {
+                        Id = e.Id,
+                        UserId = e.UserId,
+                        CompanyName = e.CompanyName,
+                        CompanyLogo = e.CompanyLogo,
+                        CompanyAddress = e.CompanyAddress,
+                        Website = e.Website,
+                        Description = e.Description,
+                        TaxCode = e.TaxCode,
+                        CreatedAt = e.CreatedAt,
+                        UpdatedAt = e.UpdatedAt,
+                        TotalJobs = e.Jobs.Count(j => j.IsActive)    // Sửa lỗi này
+                    })
+                    .ToListAsync();
+
+                return employers;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting top employers");
+                return new List<EmployerDto>();
+            }
+        }
+        public async Task<ApiResponse<EmployerDto>> GetByUserIdAsync(string userId)
+        {
+            var employer = await _context.Employers.FirstOrDefaultAsync(e => e.UserId == userId);
+
+            if (employer == null)
+            {
+                return new ApiResponse<EmployerDto>
+                {
+                    StatusCode = 404,
+                    Success = false,
+                    Message = "Không tìm thấy thông tin nhà tuyển dụng cho user này",
+                    Data = null!
+                };
+            }
+
+            return new ApiResponse<EmployerDto>
+            {
+                StatusCode = 200,
+                Success = true,
+                Message = "Lấy thông tin thành công",
+                Data = MapToDto(employer)
+            };
+        }
+
+        public async Task<ApiResponse<IEnumerable<EmployerDto>>> GetAllAsync()
+        {
+            var employers = await _context.Employers.ToListAsync();
+            var dtos = employers.Select(MapToDto);
+
+            return new ApiResponse<IEnumerable<EmployerDto>>
+            {
+                StatusCode = 200,
+                Success = true,
+                Message = "Lấy danh sách nhà tuyển dụng thành công",
+                Data = dtos
+            };
+        }
+
+        public async Task<ApiResponse<EmployerDto>> CreateAsync(CreateEmployerDto dto)
+        {
+            // Kiểm tra user tồn tại
+            var userExists = await _context.Users.AnyAsync(u => u.Id == dto.UserId);
+            if (!userExists)
+            {
+                return new ApiResponse<EmployerDto>
+                {
+                    StatusCode = 400,
+                    Success = false,
+                    Message = "User không tồn tại",
+                    Data = null!
+                };
+            }
+
+            // Kiểm tra đã có profile employer chưa
+            var existing = await _context.Employers.AnyAsync(e => e.UserId == dto.UserId);
+            if (existing)
+            {
+                return new ApiResponse<EmployerDto>
+                {
+                    StatusCode = 409,
+                    Success = false,
+                    Message = "User đã có thông tin nhà tuyển dụng",
+                    Data = null!
+                };
+            }
+
+            var employer = new Employer
+            {
+                UserId = dto.UserId,
+                CompanyName = dto.CompanyName,
+                CompanyLogo = dto.CompanyLogo,
+                CompanyAddress = dto.CompanyAddress,
+                Website = dto.Website,
+                Description = dto.Description,
+                TaxCode = dto.TaxCode,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            _context.Employers.Add(employer);
+            await _context.SaveChangesAsync();
+
+            return new ApiResponse<EmployerDto>
+            {
+                StatusCode = 201,
+                Success = true,
+                Message = "Tạo thông tin nhà tuyển dụng thành công",
+                Data = MapToDto(employer)
+            };
+        }
+
+        public async Task<ApiResponse<EmployerDto>> UpdateAsync(int id, UpdateEmployerDto dto)
+        {
+            var employer = await _context.Employers.FindAsync(id);
+            if (employer == null)
+            {
+                return new ApiResponse<EmployerDto>
+                {
+                    StatusCode = 404,
+                    Success = false,
+                    Message = "Không tìm thấy thông tin nhà tuyển dụng",
+                    Data = null!
+                };
+            }
+
+            if (dto.CompanyName != null) employer.CompanyName = dto.CompanyName;
+            if (dto.CompanyLogo != null) employer.CompanyLogo = dto.CompanyLogo;
+            if (dto.CompanyAddress != null) employer.CompanyAddress = dto.CompanyAddress;
+            if (dto.Website != null) employer.Website = dto.Website;
+            if (dto.Description != null) employer.Description = dto.Description;
+            if (dto.TaxCode != null) employer.TaxCode = dto.TaxCode;
+
+            employer.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            return new ApiResponse<EmployerDto>
+            {
+                StatusCode = 200,
+                Success = true,
+                Message = "Cập nhật thông tin nhà tuyển dụng thành công",
+                Data = MapToDto(employer)
+            };
+        }
+
+        public async Task<ApiResponse<object>> DeleteAsync(int id)
+        {
+            var employer = await _context.Employers.FindAsync(id);
+            if (employer == null)
+            {
+                return new ApiResponse<object>
+                {
+                    StatusCode = 404,
+                    Success = false,
+                    Message = "Không tìm thấy thông tin nhà tuyển dụng",
+                    Data = null!
+                };
+            }
+
+            // Có thể thêm kiểm tra nếu có Job liên quan thì không cho xóa (tùy business rule)
+            // Ví dụ: if (employer.Jobs.Any()) return Conflict("Không thể xóa vì có việc làm liên quan");
+
+            _context.Employers.Remove(employer);
+            await _context.SaveChangesAsync();
+
+            return new ApiResponse<object>
+            {
+                StatusCode = 200,
+                Success = true,
+                Message = "Xóa thông tin nhà tuyển dụng thành công",
+                Data = null!
+            };
+        }
+
+        private EmployerDto MapToDto(Employer employer)
+        {
+            return new EmployerDto
+            {
+                Id = employer.Id,
+                UserId = employer.UserId,
+                CompanyName = employer.CompanyName,
+                CompanyLogo = employer.CompanyLogo,
+                CompanyAddress = employer.CompanyAddress,
+                Website = employer.Website,
+                Description = employer.Description,
+                TaxCode = employer.TaxCode,
+                CreatedAt = employer.CreatedAt,
+                UpdatedAt = employer.UpdatedAt
+            };
+        }
+    }
+}

@@ -1,0 +1,288 @@
+@page
+@model api.Pages.Account.RegisterEmployerModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Đăng ký nhà tuyển dụng";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-lg border-0 rounded-lg">
+                <div class="card-header bg-white border-0 pt-4">
+                    <h3 class="text-center font-weight-bold" style="color: #667eea;">SmartJob</h3>
+                    <p class="text-center text-muted">Đăng ký tài khoản nhà tuyển dụng</p>
+                </div>
+                <div class="card-body p-4">
+                    
+                    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="fas fa-exclamation-circle me-2"></i> @Model.ErrorMessage
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <form method="post" id="registerForm">
+                        @Html.AntiForgeryToken()
+                        
+                        <!-- Progress Steps -->
+                        <div class="progress-steps mb-4">
+                            <div class="step active" id="step1-indicator">1</div>
+                            <div class="step-line"></div>
+                            <div class="step" id="step2-indicator">2</div>
+                            <div class="step-line"></div>
+                            <div class="step" id="step3-indicator">3</div>
+                        </div>
+                        
+                        <!-- Step 1: Thông tin cơ bản -->
+                        <div class="step-content" id="step1">
+                            <h5 class="mb-3 fw-bold text-success">Thông tin cơ bản</h5>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light"><i class="fas fa-envelope text-success"></i></span>
+                                        <input type="email" class="form-control" id="email" name="Email" 
+                                               value="@Model.Email" required placeholder="example@company.com">
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6 mb-3">
+                                    <label for="fullName" class="form-label">Họ và tên <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light"><i class="fas fa-user text-success"></i></span>
+                                        <input type="text" class="form-control" id="fullName" name="FullName" 
+                                               value="@Model.FullName" required placeholder="Nguyễn Văn B">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="password" class="form-label">Mật khẩu <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light"><i class="fas fa-lock text-success"></i></span>
+                                        <input type="password" class="form-control" id="password" name="Password" 
+                                               required placeholder="••••••••">
+                                    </div>
+                                    <small class="text-muted">Tối thiểu 6 ký tự</small>
+                                </div>
+                                
+                                <div class="col-md-6 mb-3">
+                                    <label for="confirmPassword" class="form-label">Xác nhận mật khẩu <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light"><i class="fas fa-lock text-success"></i></span>
+                                        <input type="password" class="form-control" id="confirmPassword" name="ConfirmPassword" 
+                                               required placeholder="••••••••">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="phoneNumber" class="form-label">Số điện thoại <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light"><i class="fas fa-phone text-success"></i></span>
+                                        <input type="tel" class="form-control" id="phoneNumber" name="PhoneNumber" 
+                                               value="@Model.PhoneNumber" required placeholder="0987654321">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-end mt-3">
+                                <button type="button" class="btn btn-success px-4" onclick="nextStep(2)">
+                                    Tiếp theo <i class="fas fa-arrow-right ms-2"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 2: Thông tin công ty -->
+                        <div class="step-content" id="step2" style="display: none;">
+                            <h5 class="mb-3 fw-bold text-success">Thông tin công ty</h5>
+                            
+                            <div class="mb-3">
+                                <label for="companyName" class="form-label">Tên công ty <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="fas fa-building text-success"></i></span>
+                                    <input type="text" class="form-control" id="companyName" name="CompanyName" 
+                                           value="@Model.CompanyName" required placeholder="Công ty TNHH ABC">
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="companyAddress" class="form-label">Địa chỉ công ty <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="fas fa-map-marker-alt text-success"></i></span>
+                                    <input type="text" class="form-control" id="companyAddress" name="CompanyAddress" 
+                                           value="@Model.CompanyAddress" required placeholder="Số nhà, đường, quận, thành phố">
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="website" class="form-label">Website</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light"><i class="fas fa-globe text-success"></i></span>
+                                        <input type="url" class="form-control" id="website" name="Website" 
+                                               value="@Model.Website" placeholder="https://company.com">
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6 mb-3">
+                                    <label for="taxCode" class="form-label">Mã số thuế</label>
+                                    <input type="text" class="form-control" id="taxCode" name="TaxCode" 
+                                           value="@Model.TaxCode" placeholder="0123456789">
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between mt-3">
+                                <button type="button" class="btn btn-outline-secondary px-4" onclick="prevStep(1)">
+                                    <i class="fas fa-arrow-left me-2"></i> Quay lại
+                                </button>
+                                <button type="button" class="btn btn-success px-4" onclick="nextStep(3)">
+                                    Tiếp theo <i class="fas fa-arrow-right ms-2"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 3: Giới thiệu công ty -->
+                        <div class="step-content" id="step3" style="display: none;">
+                            <h5 class="mb-3 fw-bold text-success">Giới thiệu công ty</h5>
+                            
+                            <div class="mb-3">
+                                <label for="description" class="form-label">Mô tả công ty</label>
+                                <textarea class="form-control" id="description" name="Description" 
+                                          rows="6" placeholder="Giới thiệu về công ty, lĩnh vực hoạt động, văn hóa công ty...">@Model.Description</textarea>
+                                <small class="text-muted">Tối đa 2000 ký tự</small>
+                            </div>
+                            
+                            <div class="alert alert-info bg-light border-0">
+                                <i class="fas fa-info-circle me-2 text-info"></i>
+                                Thông tin công ty sẽ được hiển thị trên trang tuyển dụng của bạn
+                            </div>
+                            
+                            <div class="d-flex justify-content-between mt-3">
+                                <button type="button" class="btn btn-outline-secondary px-4" onclick="prevStep(2)">
+                                    <i class="fas fa-arrow-left me-2"></i> Quay lại
+                                </button>
+                                <button type="submit" class="btn btn-success px-5">
+                                    <i class="fas fa-check-circle me-2"></i> Hoàn tất đăng ký
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                    
+                    <hr class="my-4">
+                    
+                    <div class="text-center">
+                        <p class="text-muted mb-0">
+                            Đã có tài khoản? <a href="/Account/Login" class="text-success fw-bold text-decoration-none">Đăng nhập</a>
+                        </p>
+                        <p class="text-muted small mt-2">
+                            <a href="/Account/Register" class="text-decoration-none">
+                                <i class="fas fa-arrow-left me-1"></i> Quay lại chọn loại tài khoản
+                            </a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Progress Steps */
+    .progress-steps {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 30px;
+    }
+    
+    .step {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #e9ecef;
+        color: #6c757d;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        transition: all 0.3s ease;
+    }
+    
+    .step.active {
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        color: white;
+        transform: scale(1.1);
+    }
+    
+    .step-line {
+        width: 60px;
+        height: 2px;
+        background: #e9ecef;
+        margin: 0 10px;
+    }
+    
+    /* Form Styling */
+    .input-group-text {
+        border-right: none;
+    }
+    
+    .form-control:focus, .form-select:focus {
+        border-color: #28a745;
+        box-shadow: 0 0 0 0.2rem rgba(40, 167, 69, 0.25);
+    }
+    
+    .btn-success {
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        border: none;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-success:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(40, 167, 69, 0.3);
+    }
+</style>
+
+@section Scripts {
+    <script>
+        let currentStep = 1;
+        
+        function nextStep(step) {
+            document.getElementById('step' + currentStep).style.display = 'none';
+            document.getElementById('step' + step).style.display = 'block';
+            
+            document.getElementById('step' + currentStep + '-indicator').classList.remove('active');
+            document.getElementById('step' + step + '-indicator').classList.add('active');
+            
+            currentStep = step;
+        }
+        
+        function prevStep(step) {
+            document.getElementById('step' + currentStep).style.display = 'none';
+            document.getElementById('step' + step).style.display = 'block';
+            
+            document.getElementById('step' + currentStep + '-indicator').classList.remove('active');
+            document.getElementById('step' + step + '-indicator').classList.add('active');
+            
+            currentStep = step;
+        }
+        
+        // Kiểm tra mật khẩu trùng khớp
+        document.getElementById('confirmPassword').addEventListener('input', function() {
+            var password = document.getElementById('password').value;
+            var confirm = this.value;
+            
+            if (password !== confirm) {
+                this.setCustomValidity('Mật khẩu không khớp');
+            } else {
+                this.setCustomValidity('');
+            }
+        });
+    </script>
+}

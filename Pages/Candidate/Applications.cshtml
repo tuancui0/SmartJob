@@ -1,0 +1,160 @@
+@page
+@model api.Pages.Candidate.ApplicationsModel
+@{
+    ViewData["Title"] = "Việc làm đã ứng tuyển";
+}
+
+<main>
+    <!-- Hero Area Start-->
+    <div class="slider-area">
+        <div class="single-slider slider-height2 d-flex align-items-center">
+            <div class="container">
+                <div class="row">
+                    <div class="col-xl-12">
+                        <div class="hero-cap text-center">
+                            <h2>Việc làm đã ứng tuyển</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Hero Area End-->
+
+    <!-- Applications Area Start -->
+    <div class="applications-area pt-5 pb-5">
+        <div class="container">
+            <!-- Filter Tabs -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <ul class="nav nav-tabs" id="applicationTabs" role="tablist">
+                        <li class="nav-item">
+                            <a class="nav-link @(string.IsNullOrEmpty(Model.Status) ? "active" : "")" 
+                               asp-page="./Applications">
+                                Tất cả
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(Model.Status == "Pending" ? "active" : "")" 
+                               asp-page="./Applications" asp-route-status="Pending">
+                                Đang chờ
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(Model.Status == "Reviewed" ? "active" : "")" 
+                               asp-page="./Applications" asp-route-status="Reviewed">
+                                Đã xem
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(Model.Status == "Interviewed" ? "active" : "")" 
+                               asp-page="./Applications" asp-route-status="Interviewed">
+                                Phỏng vấn
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(Model.Status == "Accepted" ? "active" : "")" 
+                               asp-page="./Applications" asp-route-status="Accepted">
+                                Được nhận
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(Model.Status == "Rejected" ? "active" : "")" 
+                               asp-page="./Applications" asp-route-status="Rejected">
+                                Từ chối
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Messages -->
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="alert alert-danger">@Model.ErrorMessage</div>
+            }
+
+            @if (Model.Applications.Items != null && Model.Applications.Items.Any())
+            {
+                <div class="row">
+                    @foreach (var app in Model.Applications.Items)
+                    {
+                        <div class="col-12 mb-3">
+                            <div class="single-job-items">
+                                <div class="job-items">
+                                    <div class="company-img">
+                                        <a asp-page="/Jobs/Detail" asp-route-id="@app.JobId">
+                                            <img src="~/assets/img/icon/job-list1.png" alt="">
+                                        </a>
+                                    </div>
+                                    <div class="job-tittle">
+                                        <a asp-page="/Jobs/Detail" asp-route-id="@app.JobId">
+                                            <h4>@app.JobTitle</h4>
+                                        </a>
+                                        <ul>
+                                            <li>@app.CompanyName</li>
+                                            <li><i class="fas fa-calendar"></i> @app.AppliedDate.ToString("dd/MM/yyyy")</li>
+                                            <li>
+                                                <span class="badge badge-@(app.Status switch {
+                                                    "Pending" => "warning",
+                                                    "Reviewed" => "info",
+                                                    "Interviewed" => "primary",
+                                                    "Accepted" => "success",
+                                                    "Rejected" => "danger",
+                                                    _ => "secondary"
+                                                })">
+                                                    @app.Status
+                                                </span>
+                                            </li>
+                                        </ul>
+                                        @if (!string.IsNullOrEmpty(app.Feedback))
+                                        {
+                                            <p class="mt-2 text-muted">
+                                                <i class="fas fa-comment"></i> @app.Feedback
+                                            </p>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <!-- Pagination -->
+                @if (Model.Applications.TotalPages > 1)
+                {
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="pagination justify-content-center">
+                                <ul class="pagination-list">
+                                    @for (int i = 1; i <= Model.Applications.TotalPages; i++)
+                                    {
+                                        <li class="@(i == Model.Applications.Page ? "active" : "")">
+                                            <a asp-page="./Applications" 
+                                               asp-route-status="@Model.Status" 
+                                               asp-route-page="@i">
+                                                @i
+                                            </a>
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <img src="~/assets/img/icon/no-data.svg" alt="" style="max-width: 200px;">
+                    <h4 class="mt-4">Bạn chưa ứng tuyển việc làm nào</h4>
+                    <p class="mb-4">Hãy bắt đầu tìm kiếm và ứng tuyển việc làm phù hợp</p>
+                    <a asp-page="/Jobs/Index" class="btn btn-primary">
+                        Tìm việc ngay
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+    <!-- Applications Area End -->
+</main>

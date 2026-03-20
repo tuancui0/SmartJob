@@ -10,7 +10,5 @@ namespace api.DTOs.Accounts
 
         [Required(ErrorMessage = "Mật khẩu là bắt buộc")]
         public string Password { get; set; }
-
-        public bool RememberMe { get; set; } = false;
     }
 }

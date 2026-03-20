@@ -1,0 +1,136 @@
+@page
+@model api.Pages.Candidate.SavedJobsModel
+@{
+    ViewData["Title"] = "Việc làm đã lưu";
+}
+
+<main>
+    <!-- Hero Area Start-->
+    <div class="slider-area">
+        <div class="single-slider slider-height2 d-flex align-items-center">
+            <div class="container">
+                <div class="row">
+                    <div class="col-xl-12">
+                        <div class="hero-cap text-center">
+                            <h2>Việc làm đã lưu</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Hero Area End-->
+
+    <!-- Saved Jobs Area Start -->
+    <div class="saved-jobs-area pt-5 pb-5">
+        <div class="container">
+            <!-- Messages -->
+            @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    @Model.SuccessMessage
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="alert alert-danger">@Model.ErrorMessage</div>
+            }
+
+            @if (Model.SavedJobs.Items != null && Model.SavedJobs.Items.Any())
+            {
+                <div class="row">
+                    <div class="col-12 mb-3">
+                        <span class="text-muted">
+                            @Model.SavedJobs.TotalCount việc làm đã lưu
+                        </span>
+                    </div>
+
+                    @foreach (var job in Model.SavedJobs.Items)
+                    {
+                        <div class="col-12 mb-3">
+                            <div class="single-job-items">
+                                <div class="job-items">
+                                    <div class="company-img">
+                                        <a asp-page="/Jobs/Detail" asp-route-id="@job.Id">
+                                            <img src="~/assets/img/icon/job-list1.png" alt="">
+                                        </a>
+                                    </div>
+                                    <div class="job-tittle">
+                                        <a asp-page="/Jobs/Detail" asp-route-id="@job.Id">
+                                            <h4>@job.Title</h4>
+                                        </a>
+                                        <ul>
+                                            <li>@job.CompanyName</li>
+                                            <li><i class="fas fa-map-marker-alt"></i>@job.Location</li>
+                                            @if (job.SalaryFrom.HasValue && job.SalaryTo.HasValue)
+                                            {
+                                                <li>
+                                                    <i class="fas fa-money-bill-alt"></i>
+                                                    @job.SalaryFrom.Value.ToString("N0") - @job.SalaryTo.Value.ToString("N0") VNĐ
+                                                </li>
+                                            }
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="items-link">
+                                    <span>@job.JobType</span>
+                                    <span class="badge bg-secondary">@job.ExperienceLevel</span>
+                                    <div class="mt-2">
+                                        <form method="post" asp-page-handler="Apply" asp-route-jobId="@job.Id" 
+                                              class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-primary">
+                                                Ứng tuyển
+                                            </button>
+                                        </form>
+                                        <form method="post" asp-page-handler="Remove" asp-route-jobId="@job.Id" 
+                                              class="d-inline"
+                                              onsubmit="return confirm('Bạn có chắc muốn xóa khỏi danh sách đã lưu?')">
+                                            <button type="submit" class="btn btn-sm btn-danger">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <!-- Pagination -->
+                @if (Model.SavedJobs.TotalPages > 1)
+                {
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="pagination justify-content-center">
+                                <ul class="pagination-list">
+                                    @for (int i = 1; i <= Model.SavedJobs.TotalPages; i++)
+                                    {
+                                        <li class="@(i == Model.SavedJobs.Page ? "active" : "")">
+                                            <a asp-page="./SavedJobs" asp-route-page="@i">@i</a>
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <img src="~/assets/img/icon/no-data.svg" alt="" style="max-width: 200px;">
+                    <h4 class="mt-4">Bạn chưa lưu việc làm nào</h4>
+                    <p class="mb-4">Hãy lưu những việc làm bạn quan tâm để xem lại sau</p>
+                    <a asp-page="/Jobs/Index" class="btn btn-primary">
+                        Tìm việc ngay
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+    <!-- Saved Jobs Area End -->
+</main>
