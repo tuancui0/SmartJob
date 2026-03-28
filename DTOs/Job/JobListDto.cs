@@ -5,6 +5,7 @@ namespace api.DTOs.Job
         public int Id { get; set; }
         public string Title { get; set; } = string.Empty;
         public string CompanyName { get; set; } = string.Empty;
+        public string? CompanyLogo { get; set; }
         public decimal? SalaryFrom { get; set; }
         public decimal? SalaryTo { get; set; }
         public string Location { get; set; } = string.Empty;

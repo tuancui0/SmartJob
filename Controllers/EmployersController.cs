@@ -4,6 +4,12 @@ using api.Helpers;
 using api.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+using api.Data;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace api.Controllers
 {
@@ -13,11 +19,16 @@ namespace api.Controllers
     {
         private readonly IEmployerService _service;
         private readonly IMapper _mapper;
+        private readonly ILogger<EmployersController> _logger;
 
-        public EmployersController(IEmployerService service, IMapper mapper)
+        private readonly ApplicationDBContext _context;
+
+        public EmployersController(IEmployerService service, IMapper mapper, ApplicationDBContext context, ILogger<EmployersController> logger)
         {
             _service = service;
             _mapper = mapper;
+            _context = context;
+            _logger = logger;
         }
 
         [HttpGet] public async Task<IActionResult> GetAll() => ToActionResult(await _service.GetAllAsync());
@@ -52,6 +63,88 @@ namespace api.Controllers
         {
             var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).ToList();
             return new ApiResponse<object> { StatusCode = 400, Success = false, Message = "Dữ liệu không hợp lệ", Errors = errors };
+        }
+        [HttpGet("current")]
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
+           Roles = "Employer")]
+        public async Task<IActionResult> GetCurrentEmployer()
+        {
+            try
+            {
+                // Lấy UserId từ claim - ƯU TIÊN LẤY "uid" TRƯỚC
+                var userId = User.FindFirst("uid")?.Value
+                          ?? User.FindFirst("ProfileId")?.Value
+                          ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+                _logger.LogInformation("Getting employer info for UserId: {UserId}", userId);
+
+                // Log tất cả claims để debug
+                _logger.LogInformation("All claims:");
+                foreach (var claim in User.Claims)
+                {
+                    _logger.LogInformation("  {Type}: {Value}", claim.Type, claim.Value);
+                }
+
+                if (string.IsNullOrEmpty(userId))
+                {
+                    _logger.LogWarning("No user identifier found in claims");
+                    return Unauthorized(new ApiResponse<object>
+                    {
+                        StatusCode = 401,
+                        Success = false,
+                        Message = "Không tìm thấy thông tin người dùng"
+                    });
+                }
+
+                // Lấy employer từ database
+                var employer = await _context.Employers
+                    .Include(e => e.Jobs)
+                    .FirstOrDefaultAsync(e => e.UserId == userId);
+
+                if (employer == null)
+                {
+                    _logger.LogWarning("No employer found for UserId: {UserId}", userId);
+                    return NotFound(new ApiResponse<object>
+                    {
+                        StatusCode = 404,
+                        Success = false,
+                        Message = "Không tìm thấy thông tin nhà tuyển dụng"
+                    });
+                }
+
+                var response = new ApiResponse<EmployerDto>
+                {
+                    StatusCode = 200,
+                    Success = true,
+                    Message = "Lấy thông tin nhà tuyển dụng thành công",
+                    Data = new EmployerDto
+                    {
+                        Id = employer.Id,
+                        UserId = employer.UserId,
+                        CompanyName = employer.CompanyName,
+                        CompanyLogo = employer.CompanyLogo,
+                        CompanyAddress = employer.CompanyAddress,
+                        Website = employer.Website,
+                        Description = employer.Description,
+                        TaxCode = employer.TaxCode,
+                        CreatedAt = employer.CreatedAt,
+                        UpdatedAt = employer.UpdatedAt,
+                        TotalJobs = employer.Jobs?.Count(j => j.IsActive) ?? 0
+                    }
+                };
+
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting current employer");
+                return StatusCode(500, new ApiResponse<object>
+                {
+                    StatusCode = 500,
+                    Success = false,
+                    Message = "Có lỗi xảy ra khi lấy thông tin nhà tuyển dụng"
+                });
+            }
         }
     }
 }

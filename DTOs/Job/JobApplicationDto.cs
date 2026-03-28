@@ -1,3 +1,4 @@
+// api/DTOs/Job/JobApplicationDto.cs
 namespace api.DTOs.Job
 {
     public class JobApplicationDto
@@ -6,10 +7,22 @@ namespace api.DTOs.Job
         public int JobId { get; set; }
         public string JobTitle { get; set; } = string.Empty;
         public string CompanyName { get; set; } = string.Empty;
-        public string Status { get; set; } = "Pending"; // Pending, Reviewed, Interviewed, Accepted, Rejected...
+        
+        // Thông tin ứng viên
+        public string CandidateName { get; set; } = string.Empty;
+        public string? CandidateEmail { get; set; }
+        
+        // Thông tin CV
+        public int? CVId { get; set; }
+        public string? CVFileName { get; set; }
+        public string? CVFileUrl { get; set; }
+        public long? CVFileSize { get; set; }
+        
+        // Thông tin ứng tuyển
+        public string? CoverLetter { get; set; }
+        public string Status { get; set; } = "Pending";
         public DateTime AppliedDate { get; set; }
         public DateTime? ReviewedDate { get; set; }
         public string? Feedback { get; set; }
-        // Optional: public double? MatchScore { get; set; } // nếu có AI
     }
 }

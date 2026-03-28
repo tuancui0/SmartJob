@@ -1,220 +1,354 @@
 @page
-@model api.Pages.Jobs.IndexModel
+@model api.Pages.Employer.Jobs.IndexModel
 @{
-    ViewData["Title"] = "Việc làm";
+    Layout = "_Layout";
+    ViewData["Title"] = "Quản lý tin tuyển dụng";
 }
 
-<main>
-    <!-- Hero Area Start-->
-    <div class="slider-area">
-        <div class="single-slider slider-height2 d-flex align-items-center">
-            <div class="container">
-                <div class="row">
-                    <div class="col-xl-12">
-                        <div class="hero-cap text-center">
-                            <h2>Tìm việc làm phù hợp</h2>
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-briefcase me-2"></i> Quản lý tin tuyển dụng
+                    </h4>
+                    <a href="/employer/jobs/create" class="btn btn-light">
+                        <i class="fas fa-plus-circle me-2"></i> Đăng tin mới
+                    </a>
+                </div>
+
+                <div class="card-body">
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="fas fa-check-circle me-2"></i> @TempData["SuccessMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                         </div>
-                    </div>
+                    }
+
+                    @if (TempData["ErrorMessage"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="fas fa-exclamation-circle me-2"></i> @TempData["ErrorMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <!-- Filter tabs -->
+                    <ul class="nav nav-tabs mb-4">
+                        <li class="nav-item">
+                            <a class="nav-link @(Model.CurrentStatus == null ? "active" : "")"
+                                   href="/employer/jobs?status=">
+                                <i class="fas fa-list me-1"></i> Tất cả
+                                <span class="badge bg-secondary ms-1">@Model.TotalAll</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(Model.CurrentStatus == "active" ? "active" : "")"
+                                   href="/employer/jobs?status=active">
+                                <i class="fas fa-check-circle text-success me-1"></i> Đang tuyển
+                                <span class="badge bg-success ms-1">@Model.TotalActive</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(Model.CurrentStatus == "inactive" ? "active" : "")"
+                                   href="/employer/jobs?status=inactive">
+                                <i class="fas fa-ban text-danger me-1"></i> Đã đóng
+                                <span class="badge bg-secondary ms-1">@Model.TotalInactive</span>
+                            </a>
+                        </li>
+                    </ul>
+
+                    <!-- Jobs table -->
+                    @if (Model.Jobs != null && Model.Jobs.Items.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 5%">#</th>
+                                        <th style="width: 23%">Tiêu đề</th>
+                                        <th style="width: 10%">Địa điểm</th>
+                                        <th style="width: 8%">Loại hình</th>
+                                        <th style="width: 8%">Trạng thái</th>
+                                        <th style="width: 6%">Lượt xem</th>
+                                        <th style="width: 8%">Ứng viên</th>
+                                        <th style="width: 8%">Ngày đăng</th>
+                                        <th style="width: 8%">Hạn nộp</th>
+                                        <th style="width: 12%">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @{
+                                        int startIndex = (Model.Jobs.Page - 1) * Model.Jobs.PageSize + 1;
+                                    }
+                                    @foreach (var job in Model.Jobs.Items.Select((item, index) => new { item, index }))
+                                    {
+                                        var currentIndex = startIndex + job.index;
+                                        <tr>
+                                            <td class="text-center fw-semibold text-muted">@currentIndex</td>
+                                            <td>
+                                                <a href="/jobs/detail/@job.item.Id"
+                                                       class="text-decoration-none fw-semibold text-dark" target="_blank">
+                                                    @job.item.Title
+                                                </a>
+                                                @if (string.IsNullOrEmpty(job.item.Title))
+                                                {
+                                                    <span class="text-muted">(Chưa có tiêu đề)</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <i class="fas fa-map-marker-alt text-secondary me-1 small"></i>
+                                                @(string.IsNullOrEmpty(job.item.Location) ? "Chưa cập nhật" : job.item.Location)
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-info">@job.item.JobType</span>
+                                            </td>
+                                            <td>
+                                                @if (job.item.Status == "Active")
+                                                {
+                                                    <span class="badge bg-success">
+                                                        <i class="fas fa-check-circle me-1"></i> Đang tuyển
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary">
+                                                        <i class="fas fa-ban me-1"></i> Đã đóng
+                                                    </span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <i class="fas fa-eye text-secondary me-1"></i> @job.item.Views
+                                            </td>
+                                            <td>
+                                                <a href="/employer/jobs/applicants/@job.item.Id" class="text-decoration-none">
+                                                    <i class="fas fa-users text-primary me-1"></i>
+                                                    <span class="fw-semibold">@job.item.ApplyCount</span>
+                                                    <span class="text-muted small">ứng viên</span>
+                                                </a>
+                                            </td>
+                                            <td>
+                                                <i class="far fa-calendar-alt text-secondary me-1"></i>
+                                                @job.item.CreatedAt.ToString("dd/MM/yyyy")
+                                            </td>
+                                            <td>
+                                                @if (job.item.Deadline < DateTime.UtcNow)
+                                                {
+                                                    <span class="text-danger">
+                                                        <i class="fas fa-exclamation-circle me-1"></i>
+                                                        @job.item.Deadline.ToString("dd/MM/yyyy")
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">
+                                                        <i class="far fa-calendar-check me-1"></i>
+                                                        @job.item.Deadline.ToString("dd/MM/yyyy")
+                                                    </span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm d-flex">
+                                                    <a href="/employer/jobs/edit/@job.item.Id" class="btn btn-warning"
+                                                           title="Chỉnh sửa">
+                                                        <i class="fas fa-edit"></i>
+                                                    </a>
+                                                    <a href="/employer/jobs/applicants/@job.item.Id" class="btn btn-info"
+                                                           title="Xem ứng viên">
+                                                        <i class="fas fa-users"></i>
+                                                    </a>
+                                                    @if (job.item.Status == "Active")
+                                                    {
+                                                        <button type="button" class="btn btn-secondary"
+                                                                onclick="changeStatus(@job.item.Id, 'inactive')" title="Đóng tuyển">
+                                                            <i class="fas fa-ban"></i>
+                                                        </button>
+                                                    }
+                                                    else
+                                                    {
+                                                        <button type="button" class="btn btn-success"
+                                                                onclick="changeStatus(@job.item.Id, 'active')" title="Mở tuyển">
+                                                            <i class="fas fa-check-circle"></i>
+                                                        </button>
+                                                    }
+                                                    <button type="button" class="btn btn-danger"
+                                                            onclick="deleteJob(@job.item.Id)" title="Xóa">
+                                                        <i class="fas fa-trash-alt"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pagination -->
+                        @if (Model.Jobs != null && Model.Jobs.TotalPages > 1)
+                        {
+                            <nav aria-label="Page navigation" class="mt-4">
+                                <ul class="pagination justify-content-center">
+                                    @if (Model.Jobs.Page > 1)
+                                    {
+                                        <li class="page-item">
+                                            <a class="page-link"
+                                                   href="/employer/jobs?status=@Model.CurrentStatus&page=@(Model.Jobs.Page - 1)">
+                                                <i class="fas fa-chevron-left"></i> Trước
+                                            </a>
+                                        </li>
+                                    }
+                                    @for (int i = 1; i <= Model.Jobs.TotalPages; i++)
+                                    {
+                                        <li class="page-item @(Model.Jobs.Page == i ? "active" : "")">
+                                            <a class="page-link" href="/employer/jobs?status=@Model.CurrentStatus&page=@i">@i</a>
+                                        </li>
+                                    }
+                                    @if (Model.Jobs.Page < Model.Jobs.TotalPages)
+                                    {
+                                        <li class="page-item">
+                                            <a class="page-link"
+                                                   href="/employer/jobs?status=@Model.CurrentStatus&page=@(Model.Jobs.Page + 1)">
+                                                Sau <i class="fas fa-chevron-right"></i>
+                                            </a>
+                                        </li>
+                                    }
+                                </ul>
+                            </nav>
+                            
+                            <!-- Summary -->
+                            <div class="text-muted text-center mt-3 small">
+                                Hiển thị @Model.Jobs.Items.Count / @Model.Jobs.TotalCount tin tuyển dụng
+                                (Trang @Model.Jobs.Page / @Model.Jobs.TotalPages)
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-folder-open fa-4x text-muted mb-3"></i>
+                            <h5 class="text-muted">Chưa có tin tuyển dụng nào</h5>
+                            <p class="text-muted mb-4">Hãy đăng tin tuyển dụng đầu tiên của bạn</p>
+                            <a href="/employer/jobs/create" class="btn btn-primary">
+                                <i class="fas fa-plus-circle me-2"></i> Đăng tin ngay
+                            </a>
+                        </div>
+                    }
                 </div>
             </div>
         </div>
     </div>
-    <!-- Hero Area End-->
+</div>
 
-    <!-- Job List Area Start -->
-    <div class="job-listing-area pt-5 pb-5">
-        <div class="container">
-            <div class="row">
-                <!-- Left Sidebar -->
-                <div class="col-xl-3 col-lg-3 col-md-4">
-                    <div class="job-category-listing mb-50">
-                        <!-- Form tìm kiếm và filter -->
-                        <form method="get" id="filterForm">
-                            <div class="single-listing">
-                                <div class="small-section-tittle">
-                                    <h4>Tìm kiếm</h4>
-                                </div>
-                                <div class="select-job-items2">
-                                    <input type="text" class="form-control" asp-for="Keyword" 
-                                           placeholder="Vị trí, kỹ năng...">
-                                </div>
-                            </div>
+<style>
+    /* Default logo styling */
+    .default-logo {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+        border-radius: 8px;
+    }
+    
+    .default-logo span {
+        font-size: 18px;
+        font-weight: bold;
+        color: white;
+    }
+    
+    /* Table hover effect */
+    .table tbody tr:hover {
+        background-color: #89c4ff;
+    }
+    
+    /* Badge styling */
+    .badge.bg-success {
+        background-color: #28a745 !important;
+    }
+    
+    .badge.bg-secondary {
+        background-color: #6c757d !important;
+    }
+    
+    .badge.bg-info {
+        background-color: #17a2b8 !important;
+    }
+    
+    /* Button group */
+    .btn-group-sm .btn {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.75rem;
+    }
+    
+    /* Stt column */
+    .table td:first-child,
+    .table th:first-child {
+        padding-left: 1rem;
+    }
+</style>
 
-                            <div class="single-listing">
-                                <div class="small-section-tittle">
-                                    <h4>Địa điểm</h4>
-                                </div>
-                                <div class="select-job-items2">
-                                    <input type="text" class="form-control" asp-for="Location" 
-                                           placeholder="Hà Nội, TP.HCM...">
-                                </div>
-                            </div>
+@section Scripts {
+    <script>
+        function changeStatus(id, newStatus) {
+            const statusText = newStatus === 'active' ? 'mở lại' : 'đóng';
+            if (confirm(`Bạn có chắc chắn muốn ${statusText} tin tuyển dụng này?`)) {
+                const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+                
+                fetch(`/api/job/employer/${id}/status`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': token
+                    },
+                    body: JSON.stringify({ newStatus: newStatus })
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success && data.data && data.data.success) {
+                            location.reload();
+                        } else if (data.success && data.data && data.data.message) {
+                            alert(data.data.message);
+                            location.reload();
+                        } else {
+                            alert('Có lỗi xảy ra: ' + (data.message || 'Không xác định'));
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('Có lỗi xảy ra khi cập nhật trạng thái');
+                    });
+            }
+        }
 
-                            <!-- Job Type -->
-                            <div class="single-listing">
-                                <div class="small-section-tittle">
-                                    <h4>Loại hình</h4>
-                                </div>
-                                <div class="select-job-items2">
-                                    <select asp-for="JobType" asp-items="Model.JobTypes">
-                                        <option value="">Tất cả</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <!-- Experience Level -->
-                            <div class="single-listing">
-                                <div class="small-section-tittle">
-                                    <h4>Kinh nghiệm</h4>
-                                </div>
-                                <div class="select-job-items2">
-                                    <select asp-for="ExperienceLevel" asp-items="Model.ExperienceLevels">
-                                        <option value="">Tất cả</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <!-- Salary Range -->
-                            <div class="single-listing">
-                                <div class="small-section-tittle">
-                                    <h4>Mức lương</h4>
-                                </div>
-                                <div class="price_rangs">
-                                    <div class="row">
-                                        <div class="col-6">
-                                            <input type="number" class="form-control" asp-for="SalaryMin" 
-                                                   placeholder="Tối thiểu">
-                                        </div>
-                                        <div class="col-6">
-                                            <input type="number" class="form-control" asp-for="SalaryMax" 
-                                                   placeholder="Tối đa">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <button type="submit" class="btn btn-primary w-100 mt-3">
-                                Tìm kiếm
-                            </button>
-                        </form>
-                    </div>
-                </div>
-
-                <!-- Right Content -->
-                <div class="col-xl-9 col-lg-9 col-md-8">
-                    <!-- Featured Job -->
-                    <section class="featured-job-area">
-                        <div class="container">
-                            <!-- Sort by -->
-                            <div class="row">
-                                <div class="col-12">
-                                    <div class="count-job mb-35 d-flex justify-content-between align-items-center">
-                                        <span>@Model.Jobs.TotalCount việc làm được tìm thấy</span>
-                                        <div class="select-job-items">
-                                            <span>Sắp xếp</span>
-                                            <select asp-for="Sort" asp-items="Model.SortOptions" 
-                                                    onchange="document.getElementById('filterForm').submit()">
-                                            </select>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Error Message -->
-                            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
-                            {
-                                <div class="alert alert-danger">@Model.ErrorMessage</div>
-                            }
-
-                            <!-- Job List -->
-                            @if (Model.Jobs.Items != null && Model.Jobs.Items.Any())
-                            {
-                                @foreach (var job in Model.Jobs.Items)
-                                {
-                                    <div class="single-job-items mb-30">
-                                        <div class="job-items">
-                                            <div class="company-img">
-                                                <a asp-page="./Detail" asp-route-id="@job.Id">
-                                                    <img src="~/assets/img/icon/job-list1.png" alt="">
-                                                </a>
-                                            </div>
-                                            <div class="job-tittle">
-                                                <a asp-page="./Detail" asp-route-id="@job.Id">
-                                                    <h4>@job.Title</h4>
-                                                </a>
-                                                <ul>
-                                                    <li>@job.CompanyName</li>
-                                                    <li>
-                                                        <i class="fas fa-map-marker-alt"></i> @job.Location
-                                                    </li>
-                                                    @if (job.SalaryFrom.HasValue && job.SalaryTo.HasValue && job.SalaryFrom > 0 && job.SalaryTo > 0)
-                                                    {
-                                                        <li>
-                                                            <i class="fas fa-money-bill-alt"></i>
-                                                            @job.SalaryFrom.Value.ToString("N0") - @job.SalaryTo.Value.ToString("N0") VNĐ
-                                                        </li>
-                                                    }
-                                                </ul>
-                                            </div>
-                                        </div>
-                                        <div class="items-link">
-                                            <span>@job.JobType</span>
-                                            <span class="badge bg-secondary">@job.ExperienceLevel</span>
-                                            <div class="mt-2">
-                                                <a asp-page="./Detail" asp-route-id="@job.Id" class="btn btn-sm btn-primary">
-                                                    <i class="fas fa-eye"></i> Xem chi tiết
-                                                </a>
-                                            </div>
-                                            <p class="mt-2">
-                                                <i class="fas fa-clock"></i> 
-                                                @((DateTime.UtcNow - job.CreatedAt).Days) ngày trước
-                                            </p>
-                                        </div>
-                                    </div>
-                                }
-
-                                <!-- Pagination -->
-                                @if (Model.Jobs.TotalPages > 1)
-                                {
-                                    <div class="row">
-                                        <div class="col-12">
-                                            <div class="pagination justify-content-center">
-                                                <ul class="pagination-list">
-                                                    @for (int i = 1; i <= Model.Jobs.TotalPages; i++)
-                                                    {
-                                                        <li class="@(i == Model.Jobs.Page ? "active" : "")">
-                                                            <a asp-page="./Index"
-                                                               asp-route-page="@i"
-                                                               asp-route-keyword="@Model.Keyword"
-                                                               asp-route-location="@Model.Location"
-                                                               asp-route-jobType="@Model.JobType"
-                                                               asp-route-experienceLevel="@Model.ExperienceLevel"
-                                                               asp-route-salaryMin="@Model.SalaryMin"
-                                                               asp-route-salaryMax="@Model.SalaryMax"
-                                                               asp-route-sort="@Model.Sort">
-                                                                @i
-                                                            </a>
-                                                        </li>
-                                                    }
-                                                </ul>
-                                            </div>
-                                        </div>
-                                    </div>
-                                }
-                            }
-                            else
-                            {
-                                <div class="alert alert-info text-center">
-                                    Không tìm thấy việc làm phù hợp
-                                </div>
-                            }
-                        </div>
-                    </section>
-                    <!-- Featured Job End-->
-                </div>
-            </div>
-        </div>
-    </div>
-    <!-- Job List Area End -->
-</main>
-
+        function deleteJob(id) {
+            if (confirm('Bạn có chắc chắn muốn xóa tin tuyển dụng này? (Tin sẽ được ẩn đi)')) {
+                const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+                
+                fetch(`/api/job/employer/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'RequestVerificationToken': token
+                    }
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success && data.data && data.data.success) {
+                            location.reload();
+                        } else if (data.success && data.data && data.data.message) {
+                            alert(data.data.message);
+                            location.reload();
+                        } else {
+                            alert('Có lỗi xảy ra: ' + (data.message || 'Không xác định'));
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('Có lỗi xảy ra khi xóa tin');
+                    });
+            }
+        }
+    </script>
+}

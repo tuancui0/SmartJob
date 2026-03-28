@@ -387,6 +387,7 @@
                         UserId = user.Id,
                         CompanyName = request.CompanyName,
                         CompanyAddress = request.CompanyAddress,
+                        CompanyLogo = request.CompanyLogo,
                         Website = request.Website,
                         Description = request.Description,
                         TaxCode = request.TaxCode,

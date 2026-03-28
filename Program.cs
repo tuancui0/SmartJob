@@ -401,13 +401,6 @@ if (app.Environment.IsDevelopment())
         Console.WriteLine($"Path: {context.Request.Path}");
         Console.WriteLine($"Method: {context.Request.Method}");
 
-        // Log cookies
-        Console.WriteLine("Request Cookies:");
-        foreach (var cookie in context.Request.Cookies)
-        {
-            Console.WriteLine($"  {cookie.Key}: {cookie.Value}");
-        }
-
         // Kiểm tra authentication
         var authResult = await context.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         Console.WriteLine($"Cookie Auth Result: Succeeded={authResult.Succeeded}");

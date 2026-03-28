@@ -1,0 +1,460 @@
+@page "{templateName?}"
+@model api.Pages.Candidate.CV.CreateFromTemplateModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = $"Tạo CV từ template - {Model.Template?.DisplayName ?? "Chọn template"}";
+}
+
+<div class="container py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div
+                    class="card-header bg-primary text-white d-flex justify-content-between align-items-center flex-wrap">
+                    <h4 class="mb-0">
+                        <i class="fas fa-file-alt me-2"></i> Tạo CV từ mẫu
+                    </h4>
+                    <div class="mt-2 mt-md-0">
+                        <button type="button" class="btn btn-danger me-2" onclick="exportToPDF()">
+                            <i class="fas fa-file-pdf"></i> Xuất PDF
+                        </button>
+                        <button type="button" class="btn btn-light me-2" onclick="toggleEditMode()">
+                            <i class="fas fa-edit"></i> <span id="editModeText">Bật chế độ chỉnh sửa</span>
+                        </button>
+                        <button type="button" class="btn btn-success" onclick="saveCV()">
+                            <i class="fas fa-save"></i> Lưu CV
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+                    }
+                    @if (TempData["ErrorMessage"] != null)
+                    {
+                        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+                    }
+
+                    <!-- Chọn template -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Chọn mẫu CV</label>
+                        <div class="row">
+                            @foreach (var template in Model.Templates)
+                            {
+                                <div class="col-md-2 mb-3">
+                                    <div class="template-card @(Model.TemplateName == template.Name ? "selected" : "")"
+                                         onclick="selectTemplate('@template.Name')">
+                                        <div class="template-preview">
+                                            <i class="fas fa-file-alt fa-3x text-primary"></i>
+                                        </div>
+                                        <div class="template-info">
+                                            <h6 class="mb-0">@template.DisplayName</h6>
+                                            <small class="text-muted">@template.Description</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    @if (Model.Template != null)
+                    {
+                        <form method="post" id="cvForm">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" asp-for="TemplateName" />
+                            <input type="hidden" id="cvHtmlContent" name="HtmlContent" />
+                            <input type="hidden" id="cvFileName" asp-for="FileName" />
+                            <input type="hidden" id="cvIsDefault" asp-for="IsDefault" />
+                            
+                            <div class="preview-container">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h5 class="mb-0"><i class="fas fa-eye me-2"></i> Xem trước CV</h5>
+                                    <div>
+                                        <span class="text-muted small me-2" id="editHint" style="display: none;">
+                                            <i class="fas fa-mouse-pointer"></i> Click vào bất kỳ văn bản nào để chỉnh sửa
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="preview-frame border rounded bg-white p-4" id="previewFrame">
+                                    <div id="editablePreview">
+                                        <div class="text-center text-muted py-5">
+                                            <i class="fas fa-spinner fa-spin fa-2x"></i>
+                                            <p class="mt-2">Đang tải template...</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row mt-3">
+                                <div class="col-md-6">
+                                    <div class="input-group">
+                                        <span class="input-group-text">Tên file</span>
+                                        <input type="text" id="fileNameInput" class="form-control"
+                                               placeholder="CV_Cua_Toi.html" />
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input type="checkbox" id="isDefaultCheck" class="form-check-input" />
+                                        <label class="form-check-label">Đặt làm CV mặc định</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .template-card {
+        cursor: pointer;
+        padding: 10px;
+        border: 2px solid #e0e0e0;
+        border-radius: 12px;
+        text-align: center;
+        transition: all 0.3s ease;
+    }
+
+    .template-card:hover {
+        border-color: #0d6efd;
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .template-card.selected {
+        border-color: #0d6efd;
+        background: #f0f8ff;
+    }
+
+    .template-preview {
+        width: 60px;
+        height: 60px;
+        margin: 0 auto 10px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .preview-container {
+        width: 100%;
+    }
+
+    .preview-frame {
+        width: 100%;
+        background: #fff;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        overflow: visible;
+    }
+    
+    #editablePreview {
+        width: 100%;
+        min-height: auto;
+        background: white;
+        font-family: inherit;
+    }
+    
+    /* Style cho editable field - placeholder màu xám */
+    .editable-field {
+        display: inline-block;
+        min-width: 50px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        color: #6c757d !important;
+        background: transparent;
+        border: 1px dashed transparent;
+        padding: 2px 4px;
+        border-radius: 4px;
+    }
+    
+    /* Hover effect */
+    .editable-field:hover {
+        background-color: #89c4ff;
+        border-color: #dee2e6;
+    }
+    
+    /* Khi đang chỉnh sửa - màu đen, background trắng */
+    .editable-field[contenteditable="true"] {
+        color: #212529 !important;
+        background-color: #ffffff !important;
+        border: 1px solid #0d6efd !important;
+        outline: none;
+        box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.25);
+    }
+    
+    /* Khi focus vào ô chỉnh sửa */
+    .editable-field[contenteditable="true"]:focus {
+        background-color: #ffffff !important;
+        color: #212529 !important;
+        border-color: #0d6efd !important;
+    }
+    
+    /* Skill tags style */
+    .skill-tag {
+        display: inline-block;
+        padding: 4px 12px;
+        margin: 2px;
+        background: #e9ecef;
+        border-radius: 20px;
+        font-size: 13px;
+        color: #495057 !important;
+    }
+    
+    .skill-tag[contenteditable="true"] {
+        background: #ffffff !important;
+        color: #212529 !important;
+        border: 1px solid #0d6efd !important;
+    }
+    
+    .experience-item,
+    .education-item,
+    .project-item {
+        margin-bottom: 20px;
+    }
+
+    .item-title {
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+
+    .item-subtitle {
+        font-size: 16px;
+        color: #0d6efd;
+        margin-bottom: 5px;
+    }
+
+    .item-date {
+        font-size: 12px;
+        color: #6c757d;
+        margin-bottom: 8px;
+    }
+
+    .item-description {
+        font-size: 14px;
+        line-height: 1.5;
+    }
+    
+    /* Placeholder style cho các field rỗng */
+    .editable-field:empty:before {
+        content: attr(data-placeholder);
+        color: #adb5bd;
+        font-style: italic;
+    }
+    
+    /* Chế độ edit mode - highlight */
+    #editablePreview.edit-mode .editable-field {
+        background-color: #fffef7;
+    }
+</style>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <script>
+        let currentTemplateHtml = ``;
+        let isEditMode = false;
+        
+        @if (Model.Template != null)
+        {
+            <text>
+                currentTemplateHtml = `@Html.Raw(Model.Template.HtmlContent?.Replace("`", "\\`") ?? "")`;
+            </text>
+        }
+        
+        function renderCV() {
+        let html = currentTemplateHtml;
+            
+        // Thay thế các placeholder với data-placeholder
+        html = html.replace(/\{\{FullName\}\}/g, '<span class="editable-field" data-field="fullName" data-placeholder="Họ và tên của bạn"></span>');
+        html = html.replace(/\{\{Position\}\}/g, '<span class="editable-field" data-field="position" data-placeholder="Vị trí ứng tuyển"></span>');
+        html = html.replace(/\{\{Email\}\}/g, '<span class="editable-field" data-field="email" data-placeholder="Email của bạn"></span>');
+        html = html.replace(/\{\{Phone\}\}/g, '<span class="editable-field" data-field="phone" data-placeholder="Số điện thoại"></span>');
+        html = html.replace(/\{\{Address\}\}/g, '<span class="editable-field" data-field="address" data-placeholder="Địa chỉ của bạn"></span>');
+        html = html.replace(/\{\{DateOfBirth\}\}/g, '<span class="editable-field" data-field="dob" data-placeholder="DD/MM/YYYY"></span>');
+        html = html.replace(/\{\{Summary\}\}/g, '<span class="editable-field" data-field="summary" data-placeholder="Giới thiệu ngắn gọn về bản thân, kinh nghiệm, thế mạnh..."></span>');
+        html = html.replace(/\{\{CareerGoal\}\}/g, '<span class="editable-field" data-field="careerGoal" data-placeholder="Mục tiêu nghề nghiệp của bạn"></span>');
+            
+        // Skills
+        html = html.replace(/\{\{Skills\}\}/g, `
+        <div class="skills-list">
+        <span class="editable-field skill-tag" data-field="skill_1" data-placeholder="Kỹ năng 1"></span>
+        <span class="editable-field skill-tag" data-field="skill_2" data-placeholder="Kỹ năng 2"></span>
+        <span class="editable-field skill-tag" data-field="skill_3" data-placeholder="Kỹ năng 3"></span>
+        <span class="editable-field skill-tag" data-field="skill_4" data-placeholder="Kỹ năng 4"></span>
+        <span class="editable-field skill-tag" data-field="skill_5" data-placeholder="Kỹ năng 5"></span>
+        </div>
+        `);
+            
+        // Experiences
+        html = html.replace(/\{\{Experiences\}\}/g, `
+        <div class="experience-item">
+        <div class="item-title"><span class="editable-field" data-field="exp_company" data-placeholder="Tên công ty"></span></div>
+        <div class="item-subtitle"><span class="editable-field" data-field="exp_position" data-placeholder="Vị trí công việc"></span></div>
+        <div class="item-date"><span class="editable-field" data-field="exp_date" data-placeholder="MM/YYYY - MM/YYYY"></span></div>
+        <div class="item-description"><span class="editable-field" data-field="exp_desc" data-placeholder="Mô tả công việc, trách nhiệm và thành tựu đạt được..."></span></div>
+        </div>
+        <div class="experience-item">
+        <div class="item-title"><span class="editable-field" data-field="exp_company_2" data-placeholder="Tên công ty 2"></span></div>
+        <div class="item-subtitle"><span class="editable-field" data-field="exp_position_2" data-placeholder="Vị trí công việc"></span></div>
+        <div class="item-date"><span class="editable-field" data-field="exp_date_2" data-placeholder="MM/YYYY - MM/YYYY"></span></div>
+        <div class="item-description"><span class="editable-field" data-field="exp_desc_2" data-placeholder="Mô tả công việc..."></span></div>
+        </div>
+        `);
+            
+        // Educations
+        html = html.replace(/\{\{Educations\}\}/g, `
+        <div class="education-item">
+        <div class="item-title"><span class="editable-field" data-field="edu_school" data-placeholder="Tên trường học"></span></div>
+        <div class="item-subtitle"><span class="editable-field" data-field="edu_degree" data-placeholder="Bằng cấp / Chuyên ngành"></span></div>
+        <div class="item-date"><span class="editable-field" data-field="edu_date" data-placeholder="MM/YYYY - MM/YYYY"></span></div>
+        <div class="item-description"><span class="editable-field" data-field="edu_desc" data-placeholder="Mô tả thành tích học tập"></span></div>
+        </div>
+        `);
+            
+        // Projects
+        html = html.replace(/\{\{Projects\}\}/g, `
+        <div class="project-item">
+        <div class="item-title"><span class="editable-field" data-field="proj_name" data-placeholder="Tên dự án"></span></div>
+        <div class="item-subtitle"><span class="editable-field" data-field="proj_tech" data-placeholder="Công nghệ sử dụng"></span></div>
+        <div class="item-description"><span class="editable-field" data-field="proj_desc" data-placeholder="Mô tả dự án, vai trò và kết quả đạt được"></span></div>
+        </div>
+        `);
+            
+        // Languages
+        html = html.replace(/\{\{Languages\}\}/g, `
+        <div class="language-item"><span class="editable-field" data-field="lang_1" data-placeholder="Tiếng Việt (Bản ngữ)"></span></div>
+        <div class="language-item"><span class="editable-field" data-field="lang_2" data-placeholder="Tiếng Anh (Giao tiếp)"></span></div>
+        `);
+            
+        // Certificates
+        html = html.replace(/\{\{Certificates\}\}/g, '<div class="certificate-item"><span class="editable-field" data-field="cert_1" data-placeholder="Chứng chỉ 1"></span></div>');
+        html = html.replace(/\{\{Awards\}\}/g, '<div class="award-item"><span class="editable-field" data-field="award_1" data-placeholder="Giải thưởng 1"></span></div>');
+        html = html.replace(/\{\{Activities\}\}/g, '<div class="activity-item"><span class="editable-field" data-field="activity_1" data-placeholder="Hoạt động ngoại khóa"></span></div>');
+            
+        document.getElementById('editablePreview').innerHTML = html;
+            
+        if (isEditMode) {
+        enableEditMode();
+        }
+        }
+        
+        function enableEditMode() {
+        isEditMode = true;
+        const container = document.getElementById('editablePreview');
+        container.classList.add('edit-mode');
+        document.getElementById('editHint').style.display = 'inline-block';
+        document.getElementById('editModeText').innerHTML = 'Tắt chế độ chỉnh sửa';
+            
+        const editableFields = container.querySelectorAll('.editable-field');
+        editableFields.forEach(field => {
+        field.setAttribute('contenteditable', 'true');
+        field.setAttribute('spellcheck', 'false');
+        });
+        }
+        
+        function disableEditMode() {
+        isEditMode = false;
+        const container = document.getElementById('editablePreview');
+        container.classList.remove('edit-mode');
+        document.getElementById('editHint').style.display = 'none';
+        document.getElementById('editModeText').innerHTML = 'Bật chế độ chỉnh sửa';
+            
+        const editableFields = container.querySelectorAll('[contenteditable="true"]');
+        editableFields.forEach(field => {
+        field.removeAttribute('contenteditable');
+        field.removeAttribute('spellcheck');
+        });
+        }
+        
+        function toggleEditMode() {
+        if (isEditMode) {
+        disableEditMode();
+        } else {
+        enableEditMode();
+        }
+        }
+        
+        async function exportToPDF() {
+        const element = document.getElementById('editablePreview');
+        const wasEditMode = isEditMode;
+            
+        if (wasEditMode) {
+        disableEditMode();
+        }
+            
+        const btn = event.target;
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang xuất...';
+        btn.disabled = true;
+            
+        try {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        const canvas = await html2canvas(element, { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true });
+        const imgData = canvas.toDataURL('image/png');
+        const { jsPDF } = window.jspdf;
+                
+        const imgWidth = 210;
+        const pageHeight = 297;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+        let heightLeft = imgHeight;
+        let position = 0;
+                
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+                
+        while (heightLeft > 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+        }
+                
+        const fileName = document.getElementById('fileNameInput').value || 'CV';
+        pdf.save(`${fileName}.pdf`);
+        } catch (error) {
+        console.error('Error:', error);
+        alert('Có lỗi xảy ra khi xuất PDF');
+        } finally {
+        if (wasEditMode) enableEditMode();
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+        }
+        }
+        
+        async function saveCV() {
+        const fileName = document.getElementById('fileNameInput').value;
+        if (!fileName) { alert('Vui lòng nhập tên file'); return; }
+            
+        const finalFileName = fileName.endsWith('.html') ? fileName : fileName + '.html';
+        const isDefault = document.getElementById('isDefaultCheck').checked;
+        const htmlContent = document.getElementById('editablePreview').innerHTML;
+            
+        const requestData = {
+        templateName: '@Model.TemplateName',
+        fileName: finalFileName,
+        isDefault: isDefault,
+        htmlContent: htmlContent
+        };
+            
+        try {
+        const response = await fetch('/api/cv/create-from-template', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestData) });
+        const result = await response.json();
+        if (result.success) { alert('Tạo CV thành công!'); window.location.href = '/candidate/cv'; }
+        else { alert('Lỗi: ' + (result.message || 'Không xác định')); }
+        } catch (error) { console.error('Error:', error); alert('Có lỗi xảy ra khi lưu CV'); }
+        }
+        
+        function selectTemplate(templateName) { window.location.href = `/candidate/cv/createfromtemplate/${templateName}`; }
+        
+        document.addEventListener('DOMContentLoaded', function () { renderCV(); document.getElementById('fileNameInput').value = `CV_${new Date().toISOString().slice(0, 10)}`; });
+    </script>
+}

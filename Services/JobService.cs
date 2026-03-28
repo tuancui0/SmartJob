@@ -10,6 +10,7 @@ using api.Helpers;
 using api.Models;
 using api.Interfaces;
 using api.DTOs.Job;
+using api.DTOs.Job;
 
 namespace api.Services
 {
@@ -86,6 +87,7 @@ namespace api.Services
                     Id = j.Id,
                     Title = j.Title ?? "",
                     CompanyName = j.Employer != null ? j.Employer.CompanyName ?? "Công ty chưa cập nhật" : "Công ty chưa cập nhật",
+                    CompanyLogo = j.Employer != null ? j.Employer.CompanyLogo : null,
                     SalaryFrom = j.SalaryFrom > 0 ? j.SalaryFrom : null,
                     SalaryTo = j.SalaryTo > 0 ? j.SalaryTo : null,
                     Location = j.Location ?? "",
@@ -511,35 +513,47 @@ namespace api.Services
         }
 
         public async Task<ApiResponse<PagedResult<JobApplicationDto>>> GetJobApplicantsAsync(
-            int jobId,
-            int employerId,
-            string? status = null,
-            string? sort = "applied_date_desc",
-            int page = 1,
-            int pageSize = 20)
+      int jobId,
+      int employerId,
+      string? status = null,
+      string? sort = "applied_date_desc",
+      int page = 1,
+      int pageSize = 20)
         {
+            // Kiểm tra quyền
             var hasPermission = await _context.Jobs.AnyAsync(j => j.Id == jobId && j.EmployerId == employerId);
             if (!hasPermission)
-                return new ApiResponse<PagedResult<JobApplicationDto>> { StatusCode = 403, Success = false, Message = "Bạn không có quyền xem ứng viên của tin này" };
+                return new ApiResponse<PagedResult<JobApplicationDto>>
+                {
+                    StatusCode = 403,
+                    Success = false,
+                    Message = "Bạn không có quyền xem ứng viên của tin này"
+                };
 
+            // Query dữ liệu
             var query = _context.JobApplications
-                .Where(a => a.JobId == jobId);
+                .Where(a => a.JobId == jobId)
+                .Include(a => a.CandidateProfile)
+                    .ThenInclude(cp => cp.User)
+                .Include(a => a.CV)
+                .AsNoTracking();
 
-            query = query.Include(a => a.CandidateProfile);
-            query = query.Include(a => a.CV);
-            query = query.AsNoTracking();
-
+            // Lọc theo trạng thái
             if (!string.IsNullOrWhiteSpace(status))
                 query = query.Where(a => a.Status == status);
 
             var total = await query.CountAsync();
 
+            // Sắp xếp
             query = sort?.ToLower() switch
             {
-                "match_score_desc" => query.OrderByDescending(a => 0),
+                "applied_date_asc" => query.OrderBy(a => a.AppliedDate),
+                "name_asc" => query.OrderBy(a => a.CandidateProfile.FullName),
+                "name_desc" => query.OrderByDescending(a => a.CandidateProfile.FullName),
                 _ => query.OrderByDescending(a => a.AppliedDate)
             };
 
+            // Phân trang và map dữ liệu
             var items = await query
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
@@ -549,7 +563,24 @@ namespace api.Services
                     JobId = a.JobId,
                     JobTitle = "",
                     CompanyName = "",
-                    Status = a.Status ?? "",
+
+                    // Thông tin ứng viên
+                    CandidateName = a.CandidateProfile != null && !string.IsNullOrEmpty(a.CandidateProfile.FullName)
+                        ? a.CandidateProfile.FullName
+                        : "Ứng viên",
+                    CandidateEmail = a.CandidateProfile != null && a.CandidateProfile.User != null
+                        ? a.CandidateProfile.User.Email ?? ""
+                        : "",
+
+                    // Thông tin CV
+                    CVId = a.CV != null ? a.CV.Id : (int?)null,
+                    CVFileName = a.CV != null ? a.CV.FileName : "",
+                    CVFileUrl = a.CV != null ? a.CV.FileUrl : "",
+                    CVFileSize = a.CV != null ? a.CV.FileSize : (long?)null,
+
+                    // Thông tin ứng tuyển
+                    CoverLetter = a.CoverLetter,
+                    Status = a.Status ?? "Pending",
                     AppliedDate = a.AppliedDate,
                     ReviewedDate = a.ReviewedDate,
                     Feedback = a.Feedback
@@ -564,41 +595,6 @@ namespace api.Services
                 Data = new PagedResult<JobApplicationDto>(items, total, page, pageSize)
             };
         }
-
-        public async Task<ApiResponse<JobApplicationDetailDto>> GetApplicationDetailAsync(
-            int applicationId,
-            int employerId)
-        {
-            var app = await _context.JobApplications
-                .Include(a => a.Job).ThenInclude(j => j.Employer)
-                .Include(a => a.CandidateProfile)
-                .Include(a => a.CV)
-                .FirstOrDefaultAsync(a => a.Id == applicationId && a.Job.EmployerId == employerId);
-
-            if (app == null)
-                return new ApiResponse<JobApplicationDetailDto> { StatusCode = 404, Success = false, Message = "Không tìm thấy đơn ứng tuyển hoặc không có quyền xem" };
-
-            var dto = new JobApplicationDetailDto
-            {
-                Id = app.Id,
-                JobTitle = app.Job?.Title ?? "",
-                CandidateName = app.CandidateProfile?.FullName ?? "Ẩn danh",
-                Status = app.Status ?? "",
-                AppliedDate = app.AppliedDate,
-                CoverLetter = app.CoverLetter,
-                CVFileUrl = app.CV?.FileUrl,
-                Feedback = app.Feedback
-            };
-
-            return new ApiResponse<JobApplicationDetailDto>
-            {
-                StatusCode = 200,
-                Success = true,
-                Message = "Lấy chi tiết đơn ứng tuyển thành công",
-                Data = dto
-            };
-        }
-
         public async Task<ApiResponse> UpdateApplicationStatusAsync(
             int applicationId,
             int employerId,
@@ -643,6 +639,7 @@ namespace api.Services
                 SalaryFrom = job.SalaryFrom,
                 SalaryTo = job.SalaryTo,
                 Location = job.Location ?? "",
+                CompanyLogo = job.Employer != null ? job.Employer.CompanyLogo : null,
                 JobType = job.JobType ?? "",
                 ExperienceLevel = job.ExperienceLevel ?? "",
                 Deadline = job.Deadline,
@@ -654,6 +651,9 @@ namespace api.Services
             };
         }
 
-
+        public Task<ApiResponse<JobApplicationDetailDto>> GetApplicationDetailAsync(int applicationId, int employerId)
+        {
+            throw new NotImplementedException();
+        }
     }
 }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using api.Interfaces;
 using api.DTOs.CandidateProfile;
 using api.Helpers;
+using Microsoft.AspNetCore.Authorization;
 
 [ApiController]
 [Route("api/candidate-profiles")]
@@ -25,6 +26,31 @@ public class CandidateProfilesController : ControllerBase
 
     [HttpGet("user/{userId}")]
     public async Task<IActionResult> GetByUserId(string userId) => ToActionResult(await _service.GetByUserIdAsync(userId));
+
+    [HttpGet("total-count")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetTotalCount()
+    {
+        try
+        {
+            var total = await _service.GetTotalCountAsync();
+            return Ok(new ApiResponse<object>
+            {
+                StatusCode = 200,
+                Success = true,
+                Message = "Lấy tổng số ứng viên thành công",
+                Data = new { TotalCandidates = total }
+            });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new ApiResponse<object>
+            {
+                Success = false,
+                Message = "Có lỗi xảy ra khi lấy tổng số ứng viên"
+            });
+        }
+    }
 
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateCandidateProfileDto dto)

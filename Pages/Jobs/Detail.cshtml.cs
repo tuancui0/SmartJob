@@ -3,8 +3,10 @@ using api.Services.Frontend;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using api.DTOs.CV;
-using System.Security.Claims; // THÊM DÒNG NÀY
+using System.Security.Claims;
+using api.DTOs.Employer;
 
+// KHÔNG THÊM [Authorize] VÀO ĐÂY - Trang này cần công khai
 namespace api.Pages.Jobs
 {
     public class DetailModel : PageModel
@@ -20,13 +22,19 @@ namespace api.Pages.Jobs
             _cvService = cvService;
         }
 
-        public JobDetailDto Job { get; set; } = new();
+        public JobDetailDto? Job { get; set; }
         public string ErrorMessage { get; set; } = string.Empty;
         public bool IsAuthenticated => User.Identity?.IsAuthenticated ?? false;
-        public string UserRole => User.FindFirst(ClaimTypes.Role)?.Value ?? ""; // SỬA: dùng ClaimTypes.Role
+        public string UserRole => User.FindFirst(ClaimTypes.Role)?.Value ?? "";
         public bool IsSaved { get; set; }
+        public bool HasApplied { get; set; }
+        public bool IsOwnerEmployer { get; set; }
 
-        // THÊM PROPERTY NÀY
+        // Thêm các property debug
+        public int? CurrentEmployerId { get; set; }
+        public string? CurrentEmployerName { get; set; }
+        public string? DebugMessage { get; set; }
+
         public List<CvUploadedResponse> CVList { get; set; } = new();
 
         [BindProperty]
@@ -49,9 +57,36 @@ namespace api.Pages.Jobs
                 if (response.Success && response.Data != null)
                 {
                     Job = response.Data;
-                    _logger.LogInformation("Job loaded: {Title}", Job.Title);
+                    _logger.LogInformation("Job loaded: {Title}, EmployerId: {EmployerId}", Job.Title, Job.EmployerId);
 
-                    // Kiểm tra job đã lưu chưa (nếu đã đăng nhập)
+                    // ========== KIỂM TRA QUYỀN EMPLOYER ==========
+                    // Trong Detail.cshtml.cs, thay thế phần Employer check bằng:
+
+                    if (IsAuthenticated && UserRole == "Employer")
+                    {
+                        try
+                        {
+                            var currentEmployer = await _jobService.GetCurrentEmployerInfoAsync();
+
+                            if (currentEmployer.Success && currentEmployer.Data != null)
+                            {
+                                CurrentEmployerId = currentEmployer.Data.Id;
+                                CurrentEmployerName = currentEmployer.Data.CompanyName;
+                                IsOwnerEmployer = Job.EmployerId == CurrentEmployerId;
+                                DebugMessage = $"Current Employer: Id={CurrentEmployerId}, Name={CurrentEmployerName}, IsOwner={IsOwnerEmployer}";
+                            }
+                            else
+                            {
+                                DebugMessage = $"API failed: {currentEmployer.Message}";
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            DebugMessage = $"Error: {ex.Message}";
+                        }
+                    }
+
+                    // ========== KIỂM TRA CHO CANDIDATE ==========
                     if (IsAuthenticated && UserRole == "Candidate")
                     {
                         var savedResponse = await _jobService.IsJobSavedAsync(id);
@@ -60,7 +95,12 @@ namespace api.Pages.Jobs
                             IsSaved = savedResponse.Data;
                         }
 
-                        // Load danh sách CV của candidate - GỌI METHOD NÀY
+                        var appliedResponse = await _jobService.HasAppliedAsync(id);
+                        if (appliedResponse.Success)
+                        {
+                            HasApplied = appliedResponse.Data;
+                        }
+
                         await LoadCandidateCVs();
                     }
 
@@ -83,31 +123,57 @@ namespace api.Pages.Jobs
 
         public async Task<IActionResult> OnPostApplyAsync(int id)
         {
+            if (!IsAuthenticated)
+            {
+                return RedirectToPage("/Account/Login", new { returnUrl = $"/jobs/detail/{id}" });
+            }
+
+            if (UserRole != "Candidate")
+            {
+                TempData["ErrorMessage"] = "Chỉ ứng viên mới có thể ứng tuyển";
+                return RedirectToPage(new { id });
+            }
+
+            if (!ApplyModel.CvId.HasValue)
+            {
+                TempData["ErrorMessage"] = "Vui lòng chọn CV để ứng tuyển";
+                return RedirectToPage(new { id });
+            }
+
             try
             {
-                var response = await _jobService.ApplyJobAsync(id, ApplyModel.CvId, ApplyModel.CoverLetter);
+                _logger.LogInformation("Applying for job {JobId} with CV {CvId}", id, ApplyModel.CvId);
+
+                var response = await _jobService.ApplyJobAsync(id, ApplyModel.CvId.Value, ApplyModel.CoverLetter);
+
                 if (response.Success)
                 {
-                    TempData["SuccessMessage"] = "Ứng tuyển thành công!";
-                    return RedirectToPage(new { id });
+                    _logger.LogInformation("Successfully applied for job {JobId}", id);
+                    TempData["SuccessMessage"] = "Ứng tuyển thành công! Nhà tuyển dụng sẽ liên hệ với bạn.";
                 }
                 else
                 {
-                    ModelState.AddModelError(string.Empty, response.Message ?? "Ứng tuyển thất bại");
+                    _logger.LogWarning("Failed to apply for job {JobId}: {Message}", id, response.Message);
+                    TempData["ErrorMessage"] = response.Message ?? "Ứng tuyển thất bại. Vui lòng thử lại.";
                 }
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error applying for job {JobId}", id);
-                ModelState.AddModelError(string.Empty, "Có lỗi xảy ra, vui lòng thử lại");
+                TempData["ErrorMessage"] = "Có lỗi xảy ra, vui lòng thử lại sau";
             }
 
-            await OnGetAsync(id);
-            return Page();
+            return RedirectToPage(new { id });
         }
 
         public async Task<IActionResult> OnPostSaveAsync(int id)
         {
+            if (!IsAuthenticated || UserRole != "Candidate")
+            {
+                TempData["ErrorMessage"] = "Vui lòng đăng nhập với tài khoản ứng viên";
+                return RedirectToPage(new { id });
+            }
+
             var response = await _jobService.SaveJobAsync(id);
             if (response.Success)
             {
@@ -117,6 +183,7 @@ namespace api.Pages.Jobs
             {
                 TempData["ErrorMessage"] = response.Message ?? "Không thể lưu việc làm";
             }
+
             return RedirectToPage(new { id });
         }
 
@@ -131,23 +198,25 @@ namespace api.Pages.Jobs
             {
                 TempData["ErrorMessage"] = response.Message ?? "Không thể bỏ lưu việc làm";
             }
+
             return RedirectToPage(new { id });
         }
 
-        // Method load danh sách CV
         private async Task LoadCandidateCVs()
         {
             try
             {
-                // TODO: Gọi API lấy danh sách CV của candidate
-                // Tạm thời để dữ liệu mẫu test
-                CVList = new List<CvUploadedResponse>
+                var response = await _cvService.GetAllCvsAsync();
+                if (response.Success && response.Data != null)
                 {
-                    new CvUploadedResponse { CvId = 1, FileName = "CV_NguyenVanA.pdf", FileSize = 1024, CreatedAt = DateTime.Now },
-                    new CvUploadedResponse { CvId = 2, FileName = "CV_ChuyenNganh.docx", FileSize = 2048, CreatedAt = DateTime.Now.AddDays(-1) }
-                };
-
-                _logger.LogInformation("Loaded {Count} CVs", CVList.Count);
+                    CVList = response.Data;
+                    _logger.LogInformation("Loaded {Count} CVs", CVList.Count);
+                }
+                else
+                {
+                    _logger.LogWarning("Failed to load CVs: {Message}", response.Message);
+                    CVList = new List<CvUploadedResponse>();
+                }
             }
             catch (Exception ex)
             {

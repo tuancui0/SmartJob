@@ -1,4 +1,4 @@
-using api.Data; 
+using api.Data;
 using api.DTOs.CandidateProfile;
 using api.Helpers;
 using api.Models;
@@ -39,7 +39,10 @@ namespace api.Services
                 Data = MapToDto(profile)
             };
         }
-
+        public async Task<int> GetTotalCountAsync()
+        {
+            return await _context.CandidateProfiles.CountAsync();
+        }
         public async Task<ApiResponse<CandidateProfileDto>> GetByUserIdAsync(string userId)
         {
             var profile = await _context.CandidateProfiles

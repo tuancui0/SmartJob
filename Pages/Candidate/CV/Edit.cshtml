@@ -1,0 +1,284 @@
+@page "{id:int}"
+@model api.Pages.Candidate.CV.EditModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Chỉnh sửa CV";
+}
+
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-lg border-0 rounded-4">
+                <div class="card-header bg-gradient-primary text-white py-4">
+                    <h4 class="mb-0 text-center">
+                        <i class="fas fa-edit me-3"></i> Chỉnh sửa CV
+                    </h4>
+                </div>
+
+                <div class="card-body p-4">
+                    @Html.AntiForgeryToken()
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center" role="alert">
+                            <i class="fas fa-check-circle me-3 fs-4"></i>
+                            @TempData["SuccessMessage"]
+                            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
+                            <i class="fas fa-exclamation-triangle me-3 fs-4"></i>
+                            @Model.ErrorMessage
+                            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <div class="row">
+                        <!-- Cột trái: Form chỉnh sửa -->
+                        <div class="col-md-5">
+                            <div class="card mb-3">
+                                <div class="card-header bg-light">
+                                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i> Thông tin CV</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold">Tên file</label>
+                                        <input type="text" id="fileName" class="form-control" />
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold">Ngày tạo</label>
+                                        <input type="text" id="createdAt" class="form-control" readonly />
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold">Kích thước</label>
+                                        <input type="text" id="fileSize" class="form-control" readonly />
+                                    </div>
+                                    <div class="form-check mb-3">
+                                        <input type="checkbox" id="isDefault" class="form-check-input" />
+                                        <label class="form-check-label">Đặt làm CV mặc định</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cột phải: Nội dung CV có thể chỉnh sửa -->
+                        <div class="col-md-7">
+                            <div class="card">
+                                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0"><i class="fas fa-edit me-2"></i> Nội dung CV</h5>
+                                    <div>
+                                        <button type="button" class="btn btn-sm btn-outline-primary me-2" onclick="toggleEditMode()">
+                                            <i class="fas fa-pencil-alt"></i> <span id="editModeText">Bật chế độ chỉnh sửa</span>
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-success" onclick="saveCV()">
+                                            <i class="fas fa-save"></i> Lưu thay đổi
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="card-body p-0">
+                                    <div class="preview-frame" style="height: 70vh; overflow-y: auto; background: white;">
+                                        <div id="editablePreview" style="padding: 30px; min-height: 100%;">
+                                            <div class="text-center text-muted py-5">
+                                                <i class="fas fa-spinner fa-spin fa-2x"></i>
+                                                <p class="mt-2">Đang tải nội dung CV...</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex justify-content-between">
+                        <a href="/candidate/cv" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Quay lại
+                        </a>
+                        <button type="button" class="btn btn-primary" onclick="saveCV()">
+                            <i class="fas fa-save"></i> Lưu thay đổi
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card-header.bg-gradient-primary {
+        background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+    }
+    .preview-frame {
+        background: #fff;
+        border-radius: 0 0 8px 8px;
+    }
+    #editablePreview {
+        transition: all 0.2s;
+    }
+    #editablePreview.edit-mode {
+        background-color: #fffef7;
+    }
+    #editablePreview [contenteditable="true"] {
+        outline: 1px dashed #0d6efd;
+        padding: 2px 4px;
+        min-height: 24px;
+        cursor: text;
+        background-color: #fff;
+        border-radius: 4px;
+        transition: all 0.2s;
+    }
+    #editablePreview [contenteditable="true"]:hover {
+        background-color: #89c4ff;
+        outline: 1px solid #0d6efd;
+    }
+    #editablePreview [contenteditable="true"]:focus {
+        outline: 2px solid #0d6efd;
+        background-color: #fff;
+        box-shadow: 0 0 0 3px rgba(13,110,253,0.1);
+    }
+</style>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        let isEditMode = false;
+        let originalHtml = '';
+        let cvId = @(Model.CV?.CvId ?? 0);   // ← Đã sửa khoảng trắng
+
+        // ====================== TẢI CV ======================
+        async function loadCVContent() {
+            if (cvId <= 0) {
+                Swal.fire('Lỗi', 'Không tìm thấy CV', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/cv/${cvId}/content`);
+                const result = await response.json();
+
+                console.log('API Response:', result);
+
+                const realData = result.data?.data || result.data || result;
+
+                if (realData?.htmlContent) {
+                    document.getElementById('fileName').value = realData.fileName || 'CV của tôi.html';
+                    document.getElementById('createdAt').value = realData.createdAt 
+                        ? new Date(realData.createdAt).toLocaleString('vi-VN') : '';
+                    document.getElementById('fileSize').value = realData.fileSize 
+                        ? Math.round(realData.fileSize / 1024) + ' KB' : '0 KB';
+                    document.getElementById('isDefault').checked = !!realData.isDefault;
+
+                    document.getElementById('editablePreview').innerHTML = realData.htmlContent;
+                    originalHtml = realData.htmlContent;
+                } else {
+                    document.getElementById('editablePreview').innerHTML = 
+                        '<div class="alert alert-danger">Không tìm thấy nội dung CV</div>';
+                }
+            } catch (error) {
+                console.error(error);
+                document.getElementById('editablePreview').innerHTML = 
+                    `<div class="alert alert-danger">Lỗi tải CV: ${error.message}</div>`;
+            }
+        }
+
+        // ====================== CHẾ ĐỘ CHỈNH SỬA ======================
+        function enableEditMode() {
+            isEditMode = true;
+            const container = document.getElementById('editablePreview');
+            container.classList.add('edit-mode');
+            document.getElementById('editModeText').innerHTML = 'Tắt chế độ chỉnh sửa';
+
+            const selectors = 'p, h1, h2, h3, h4, h5, h6, span, li, div, .item-title, .item-subtitle, .item-description, .skill-tag';
+            container.querySelectorAll(selectors).forEach(el => {
+                if ((el.children.length === 0 || el.innerText.trim() !== '') && !el.closest('script, style')) {
+                    el.setAttribute('contenteditable', 'true');
+                }
+            });
+        }
+
+        function disableEditMode() {
+            isEditMode = false;
+            const container = document.getElementById('editablePreview');
+            container.classList.remove('edit-mode');
+            document.getElementById('editModeText').innerHTML = 'Bật chế độ chỉnh sửa';
+
+            container.querySelectorAll('[contenteditable="true"]').forEach(el => {
+                el.removeAttribute('contenteditable');
+            });
+        }
+
+        function toggleEditMode() {
+            isEditMode ? disableEditMode() : enableEditMode();
+        }
+
+        // ====================== LƯU ĐÈ FILE CŨ ======================
+        async function saveCV() {
+            const fileName = document.getElementById('fileName').value.trim();
+            const isDefault = document.getElementById('isDefault').checked;
+            const htmlContent = document.getElementById('editablePreview').innerHTML;
+
+            if (!fileName) {
+                Swal.fire({ icon: 'warning', title: 'Thiếu tên file', text: 'Vui lòng nhập tên file' });
+                return;
+            }
+
+            Swal.fire({
+                title: 'Đang lưu thay đổi...',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+
+            try {
+                const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+
+                const response = await fetch(`/api/cv/${cvId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': token
+                    },
+                    body: JSON.stringify({
+                        fileName: fileName.endsWith('.html') ? fileName : fileName + '.html',
+                        isDefault: isDefault,
+                        htmlContent: htmlContent
+                    })
+                });
+
+                const result = await response.json();
+                console.log('Save response:', result);
+
+                const success = result.success || (result.data && result.data.success);
+
+                if (success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Đã lưu!',
+                        text: 'CV đã được cập nhật thành công',
+                        timer: 2000,
+                        showConfirmButton: false
+                    }).then(() => {
+                        window.location.href = '/candidate/cv';
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Lưu thất bại',
+                        text: result.message || result.data?.message || 'Không thể lưu CV'
+                    });
+                }
+            } catch (error) {
+                console.error(error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Lỗi',
+                    text: 'Có lỗi xảy ra khi lưu CV. Vui lòng thử lại.'
+                });
+            }
+        }
+
+        // Khởi tạo
+        document.addEventListener('DOMContentLoaded', loadCVContent);
+    </script>
+}
+}

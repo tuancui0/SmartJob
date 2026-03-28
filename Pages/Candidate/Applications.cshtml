@@ -24,6 +24,15 @@
     <!-- Applications Area Start -->
     <div class="applications-area pt-5 pb-5">
         <div class="container">
+            <!-- Messages -->
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i> @Model.ErrorMessage
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
             <!-- Filter Tabs -->
             <div class="row mb-4">
                 <div class="col-12">
@@ -31,48 +40,43 @@
                         <li class="nav-item">
                             <a class="nav-link @(string.IsNullOrEmpty(Model.Status) ? "active" : "")" 
                                asp-page="./Applications">
-                                Tất cả
+                                <i class="fas fa-list me-1"></i> Tất cả
+                                <span class="badge bg-secondary ms-1">@Model.Applications.TotalCount</span>
                             </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link @(Model.Status == "Pending" ? "active" : "")" 
                                asp-page="./Applications" asp-route-status="Pending">
-                                Đang chờ
+                                <i class="fas fa-clock text-warning me-1"></i> Đang chờ
                             </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link @(Model.Status == "Reviewed" ? "active" : "")" 
                                asp-page="./Applications" asp-route-status="Reviewed">
-                                Đã xem
+                                <i class="fas fa-eye text-info me-1"></i> Đã xem
                             </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link @(Model.Status == "Interviewed" ? "active" : "")" 
                                asp-page="./Applications" asp-route-status="Interviewed">
-                                Phỏng vấn
+                                <i class="fas fa-handshake text-primary me-1"></i> Phỏng vấn
                             </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link @(Model.Status == "Accepted" ? "active" : "")" 
                                asp-page="./Applications" asp-route-status="Accepted">
-                                Được nhận
+                                <i class="fas fa-check-circle text-success me-1"></i> Được nhận
                             </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link @(Model.Status == "Rejected" ? "active" : "")" 
                                asp-page="./Applications" asp-route-status="Rejected">
-                                Từ chối
+                                <i class="fas fa-times-circle text-danger me-1"></i> Từ chối
                             </a>
                         </li>
                     </ul>
                 </div>
             </div>
-
-            <!-- Messages -->
-            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
-            {
-                <div class="alert alert-danger">@Model.ErrorMessage</div>
-            }
 
             @if (Model.Applications.Items != null && Model.Applications.Items.Any())
             {
@@ -80,40 +84,76 @@
                     @foreach (var app in Model.Applications.Items)
                     {
                         <div class="col-12 mb-3">
-                            <div class="single-job-items">
-                                <div class="job-items">
-                                    <div class="company-img">
-                                        <a asp-page="/Jobs/Detail" asp-route-id="@app.JobId">
-                                            <img src="~/assets/img/icon/job-list1.png" alt="">
-                                        </a>
-                                    </div>
-                                    <div class="job-tittle">
-                                        <a asp-page="/Jobs/Detail" asp-route-id="@app.JobId">
-                                            <h4>@app.JobTitle</h4>
-                                        </a>
-                                        <ul>
-                                            <li>@app.CompanyName</li>
-                                            <li><i class="fas fa-calendar"></i> @app.AppliedDate.ToString("dd/MM/yyyy")</li>
-                                            <li>
-                                                <span class="badge badge-@(app.Status switch {
+                            <div class="card shadow-sm border-0 rounded-3 hover-shadow">
+                                <div class="card-body p-4">
+                                    <div class="row align-items-center">
+                                        <div class="col-md-1 text-center">
+                                            <img src="/assets/img/icon/job-list1.png" alt="" style="width: 50px;">
+                                        </div>
+                                        <div class="col-md-5">
+                                            <h5 class="mb-1">
+                                                <a asp-page="/Jobs/Detail" asp-route-id="@app.JobId" 
+                                                   class="text-decoration-none text-dark fw-semibold">
+                                                    @app.JobTitle
+                                                </a>
+                                            </h5>
+                                            <p class="text-muted mb-0">
+                                                <i class="fas fa-building me-1"></i> @app.CompanyName
+                                            </p>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <p class="mb-0">
+                                                <i class="far fa-calendar-alt me-1"></i>
+                                                @app.AppliedDate.ToString("dd/MM/yyyy")
+                                            </p>
+                                            @if (app.ReviewedDate.HasValue)
+                                            {
+                                                <small class="text-muted">
+                                                    <i class="fas fa-eye me-1"></i> 
+                                                    @app.ReviewedDate.Value.ToString("dd/MM/yyyy")
+                                                </small>
+                                            }
+                                        </div>
+                                        <div class="col-md-2">
+                                            @{
+                                                var badgeClass = app.Status switch
+                                                {
                                                     "Pending" => "warning",
                                                     "Reviewed" => "info",
                                                     "Interviewed" => "primary",
                                                     "Accepted" => "success",
                                                     "Rejected" => "danger",
                                                     _ => "secondary"
-                                                })">
-                                                    @app.Status
-                                                </span>
-                                            </li>
-                                        </ul>
-                                        @if (!string.IsNullOrEmpty(app.Feedback))
-                                        {
-                                            <p class="mt-2 text-muted">
-                                                <i class="fas fa-comment"></i> @app.Feedback
-                                            </p>
-                                        }
+                                                };
+                                                var iconClass = app.Status switch
+                                                {
+                                                    "Pending" => "clock",
+                                                    "Reviewed" => "eye",
+                                                    "Interviewed" => "handshake",
+                                                    "Accepted" => "check-circle",
+                                                    "Rejected" => "times-circle",
+                                                    _ => "info-circle"
+                                                };
+                                            }
+                                            <span class="badge bg-@badgeClass px-3 py-2">
+                                                <i class="fas fa-@iconClass me-1"></i> @app.Status
+                                            </span>
+                                        </div>
+                                        <div class="col-md-2 text-end">
+                                            <a asp-page="/Jobs/Detail" asp-route-id="@app.JobId" 
+                                               class="btn btn-outline-primary btn-sm">
+                                                <i class="fas fa-eye me-1"></i> Xem chi tiết
+                                            </a>
+                                        </div>
                                     </div>
+                                    @if (!string.IsNullOrEmpty(app.Feedback))
+                                    {
+                                        <div class="mt-3 p-3 bg-light rounded">
+                                            <i class="fas fa-comment-dots text-primary me-2"></i>
+                                            <strong>Phản hồi từ nhà tuyển dụng:</strong>
+                                            <p class="mb-0 mt-1">@app.Feedback</p>
+                                        </div>
+                                    }
                                 </div>
                             </div>
                         </div>
@@ -123,34 +163,57 @@
                 <!-- Pagination -->
                 @if (Model.Applications.TotalPages > 1)
                 {
-                    <div class="row">
+                    <div class="row mt-4">
                         <div class="col-12">
-                            <div class="pagination justify-content-center">
-                                <ul class="pagination-list">
+                            <nav aria-label="Page navigation">
+                                <ul class="pagination justify-content-center">
+                                    @if (Model.Applications.HasPreviousPage)
+                                    {
+                                        <li class="page-item">
+                                            <a class="page-link" asp-page="./Applications" 
+                                               asp-route-status="@Model.Status" 
+                                               asp-route-page="@(Model.Applications.Page - 1)">
+                                                <i class="fas fa-chevron-left"></i> Trước
+                                            </a>
+                                        </li>
+                                    }
                                     @for (int i = 1; i <= Model.Applications.TotalPages; i++)
                                     {
-                                        <li class="@(i == Model.Applications.Page ? "active" : "")">
-                                            <a asp-page="./Applications" 
+                                        <li class="page-item @(Model.Applications.Page == i ? "active" : "")">
+                                            <a class="page-link" asp-page="./Applications" 
                                                asp-route-status="@Model.Status" 
-                                               asp-route-page="@i">
-                                                @i
+                                               asp-route-page="@i">@i</a>
+                                        </li>
+                                    }
+                                    @if (Model.Applications.HasNextPage)
+                                    {
+                                        <li class="page-item">
+                                            <a class="page-link" asp-page="./Applications" 
+                                               asp-route-status="@Model.Status" 
+                                               asp-route-page="@(Model.Applications.Page + 1)">
+                                                Sau <i class="fas fa-chevron-right"></i>
                                             </a>
                                         </li>
                                     }
                                 </ul>
-                            </div>
+                            </nav>
                         </div>
                     </div>
                 }
+                
+                <!-- Summary -->
+                <div class="text-muted text-center mt-3 small">
+                    Hiển thị @Model.Applications.Items.Count / @Model.Applications.TotalCount đơn ứng tuyển
+                </div>
             }
             else
             {
                 <div class="text-center py-5">
-                    <img src="~/assets/img/icon/no-data.svg" alt="" style="max-width: 200px;">
-                    <h4 class="mt-4">Bạn chưa ứng tuyển việc làm nào</h4>
-                    <p class="mb-4">Hãy bắt đầu tìm kiếm và ứng tuyển việc làm phù hợp</p>
+                    <i class="fas fa-folder-open fa-4x text-muted mb-3"></i>
+                    <h4 class="text-muted">Bạn chưa ứng tuyển việc làm nào</h4>
+                    <p class="text-muted mb-4">Hãy bắt đầu tìm kiếm và ứng tuyển việc làm phù hợp</p>
                     <a asp-page="/Jobs/Index" class="btn btn-primary">
-                        Tìm việc ngay
+                        <i class="fas fa-search me-2"></i> Tìm việc ngay
                     </a>
                 </div>
             }
@@ -158,3 +221,41 @@
     </div>
     <!-- Applications Area End -->
 </main>
+
+<style>
+    .hover-shadow {
+        transition: all 0.3s ease;
+    }
+    .hover-shadow:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1) !important;
+    }
+    .badge {
+        font-weight: 500;
+    }
+    .bg-warning {
+        background-color: #ffc107 !important;
+        color: #212529;
+    }
+    .bg-info {
+        background-color: #17a2b8 !important;
+        color: white;
+    }
+    .bg-primary {
+        background-color: #0d6efd !important;
+    }
+    .bg-success {
+        background-color: #28a745 !important;
+    }
+    .bg-danger {
+        background-color: #dc3545 !important;
+    }
+    .pagination .page-item.active .page-link {
+        background-color: #0d6efd;
+        border-color: #0d6efd;
+        color: white;
+    }
+    .pagination .page-link {
+        color: #0d6efd;
+    }
+</style>

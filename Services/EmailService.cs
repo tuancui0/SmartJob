@@ -66,7 +66,7 @@ namespace api.Services
                 var appUrl = _configuration["AppSettings:AppUrl"] ?? "https://localhost:5001";
                 var verificationUrl = $"{appUrl}/api/account/verify-email?token={Uri.EscapeDataString(token)}";
                 
-                var subject = "Xác thực email - MinitopCV";
+                var subject = "Xác thực email - SmartJob";
                 var body = $@"
                     <!DOCTYPE html>
                     <html>
@@ -78,7 +78,7 @@ namespace api.Services
                         <div style='max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 10px;'>
                             <h2 style='color: #2563eb; text-align: center;'>Xác thực email</h2>
                             <p>Xin chào <strong>{name}</strong>,</p>
-                            <p>Cảm ơn bạn đã đăng ký tài khoản tại <strong>MinitopCV</strong>.</p>
+                            <p>Cảm ơn bạn đã đăng ký tài khoản tại <strong>SmartJob</strong>.</p>
                             <p>Vui lòng click vào nút bên dưới để xác thực email của bạn:</p>
                             <div style='text-align: center; margin: 30px 0;'>
                                 <a href='{verificationUrl}' 
@@ -96,7 +96,7 @@ namespace api.Services
                             <p>Nếu bạn không thực hiện đăng ký, vui lòng bỏ qua email này.</p>
                             <hr style='border: none; border-top: 1px solid #eee; margin: 20px 0;'>
                             <p style='color: #666; font-size: 12px; text-align: center;'>
-                                © {DateTime.Now.Year} MinitopCV. All rights reserved.
+                                © {DateTime.Now.Year} SmartJob. All rights reserved.
                             </p>
                         </div>
                     </body>
@@ -118,7 +118,7 @@ namespace api.Services
                 var appUrl = _configuration["AppSettings:AppUrl"] ?? "https://localhost:5001";
                 var resetUrl = $"{appUrl}/reset-password?token={Uri.EscapeDataString(token)}";
                 
-                var subject = "Đặt lại mật khẩu - MinitopCV";
+                var subject = "Đặt lại mật khẩu - SmartJob";
                 var body = $@"
                     <!DOCTYPE html>
                     <html>
@@ -148,7 +148,7 @@ namespace api.Services
                             <p>Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này.</p>
                             <hr style='border: none; border-top: 1px solid #eee; margin: 20px 0;'>
                             <p style='color: #666; font-size: 12px; text-align: center;'>
-                                © {DateTime.Now.Year} MinitopCV. All rights reserved.
+                                © {DateTime.Now.Year} SmartJob. All rights reserved.
                             </p>
                         </div>
                     </body>
@@ -168,8 +168,8 @@ namespace api.Services
             try
             {
                 var subject = role == "Candidate" 
-                    ? "Chào mừng đến với MinitopCV - Ứng viên" 
-                    : "Chào mừng đến với MinitopCV - Nhà tuyển dụng";
+                    ? "Chào mừng đến với SmartJob - Ứng viên" 
+                    : "Chào mừng đến với SmartJob - Nhà tuyển dụng";
                 
                 var roleText = role == "Candidate" ? "ứng viên" : "nhà tuyển dụng";
                 
@@ -182,9 +182,9 @@ namespace api.Services
                     </head>
                     <body style='font-family: Arial, sans-serif; line-height: 1.6;'>
                         <div style='max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 10px;'>
-                            <h2 style='color: #059669; text-align: center;'>Chào mừng đến với MinitopCV!</h2>
+                            <h2 style='color: #059669; text-align: center;'>Chào mừng đến với SmartJob!</h2>
                             <p>Xin chào <strong>{name}</strong>,</p>
-                            <p>Cảm ơn bạn đã đăng ký tài khoản {roleText} tại <strong>MinitopCV</strong>.</p>
+                            <p>Cảm ơn bạn đã đăng ký tài khoản {roleText} tại <strong>SmartJob</strong>.</p>
                             
                             {(role == "Candidate" ? @"
                             <p><strong>Với tư cách là ứng viên, bạn có thể:</strong></p>
@@ -205,17 +205,17 @@ namespace api.Services
                             ")}
                             
                             <div style='text-align: center; margin: 30px 0;'>
-                                <a href='https://minitopcv.com/login' 
+                                <a href='https://SmartJob.com/login' 
                                    style='background-color: #059669; color: white; padding: 12px 24px; 
                                           text-decoration: none; border-radius: 5px; font-weight: bold;'>
                                     Đăng nhập ngay
                                 </a>
                             </div>
                             
-                            <p>Nếu bạn cần hỗ trợ, vui lòng liên hệ: support@minitopcv.com</p>
+                            <p>Nếu bạn cần hỗ trợ, vui lòng liên hệ: support@SmartJob.com</p>
                             <hr style='border: none; border-top: 1px solid #eee; margin: 20px 0;'>
                             <p style='color: #666; font-size: 12px; text-align: center;'>
-                                © {DateTime.Now.Year} MinitopCV. All rights reserved.
+                                © {DateTime.Now.Year} SmartJob. All rights reserved.
                             </p>
                         </div>
                     </body>

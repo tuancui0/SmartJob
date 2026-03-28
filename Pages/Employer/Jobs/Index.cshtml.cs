@@ -1,14 +1,16 @@
-// Pages/Employer/Jobs/Index.cshtml.cs
 using api.DTOs.Job;
 using api.DTOs.Paging;
 using api.Services.Frontend;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace api.Pages.Employer.Jobs
 {
-    [Authorize(Roles = "Employer")]
+    [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
+               Roles = "Employer")]
     public class IndexModel : PageModel
     {
         private readonly JobService _jobService;
@@ -20,103 +22,71 @@ namespace api.Pages.Employer.Jobs
             _logger = logger;
         }
 
-        public PagedResult<JobEmployerDto> Jobs { get; set; } = new();
-        public string ErrorMessage { get; set; } = string.Empty;
-        public string SuccessMessage { get; set; } = string.Empty;
+        public PagedResult<JobEmployerDto>? Jobs { get; set; }
+        public string? CurrentStatus { get; set; }
+        public int TotalAll { get; set; }
+        public int TotalActive { get; set; }
+        public int TotalInactive { get; set; }
 
-        [BindProperty(SupportsGet = true)]
-        public string? Status { get; set; }
+        // THÊM CÁC PROPERTY NÀY CHO LOGO
+        public string? CompanyLogo { get; set; }
+        public string? CompanyName { get; set; }
 
-        [BindProperty(SupportsGet = true)]
-        public int Page { get; set; } = 1;
-
-        public int PageSize { get; set; } = 10;
-
-        [BindProperty]
-        public int JobIdToChangeStatus { get; set; }
-
-        [BindProperty]
-        public string NewStatus { get; set; } = string.Empty;
-
-        public Dictionary<string, string> StatusBadges { get; set; } = new()
+        public async Task<IActionResult> OnGetAsync(string? status = null, int page = 1, int pageSize = 10)
         {
-            ["Active"] = "success",
-            ["Inactive"] = "secondary",
-            ["Expired"] = "danger",
-            ["Draft"] = "warning"
-        };
+            try
+            {
+                _logger.LogInformation("Loading employer jobs with status: {Status}, page: {Page}", status, page);
 
-        public async Task<IActionResult> OnGetAsync()
-        {
-            await LoadJobs();
+                CurrentStatus = status;
+
+                // Lấy thông tin công ty hiện tại
+                // Lấy thông tin công ty hiện tại
+                var employerInfo = await _jobService.GetCurrentEmployerInfoAsync();
+                if (employerInfo.Success && employerInfo.Data != null)
+                {
+                    CompanyLogo = employerInfo.Data.CompanyLogo;
+                    CompanyName = employerInfo.Data.CompanyName;
+                }
+                else
+                {
+                    // Log lỗi nhưng không hiển thị
+                    _logger.LogWarning("Failed to get employer info: {Message}", employerInfo.Message);
+                    CompanyLogo = null;
+                    CompanyName = "Công ty của bạn";
+                }
+
+                // Lấy tất cả để tính số lượng thống kê
+                var allResponse = await _jobService.GetEmployerJobsAsync(null, 1, 1000);
+                if (allResponse.Success && allResponse.Data != null)
+                {
+                    TotalAll = allResponse.Data.TotalCount;
+                    TotalActive = allResponse.Data.Items?.Count(j => j.Status == "Active") ?? 0;
+                    TotalInactive = TotalAll - TotalActive;
+                }
+
+                // Lấy dữ liệu theo filter
+                var response = await _jobService.GetEmployerJobsAsync(status, page, pageSize);
+
+                if (response.Success && response.Data != null)
+                {
+                    Jobs = response.Data;
+                    _logger.LogInformation("Loaded {Count} jobs out of {Total}",
+                        Jobs.Items?.Count ?? 0, Jobs.TotalCount);
+                }
+                else
+                {
+                    _logger.LogWarning("Failed to load jobs: {Message}", response.Message);
+                    TempData["ErrorMessage"] = response.Message ?? "Không thể tải danh sách công việc";
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading employer jobs");
+                TempData["ErrorMessage"] = "Có lỗi xảy ra khi tải danh sách công việc";
+            }
+
             return Page();
-        }
-
-        private async Task LoadJobs()
-        {
-            try
-            {
-                var response = await _jobService.GetEmployerJobsAsync(Status, Page, PageSize);
-                if (response.Success)
-                {
-                    Jobs = response.Data ?? new PagedResult<JobEmployerDto>();
-                }
-                else
-                {
-                    ErrorMessage = response.Message ?? "Không thể tải danh sách tin tuyển dụng";
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Lỗi khi tải danh sách job của employer");
-                ErrorMessage = "Có lỗi xảy ra, vui lòng thử lại sau";
-            }
-        }
-
-        public async Task<IActionResult> OnPostChangeStatusAsync()
-        {
-            try
-            {
-                var response = await _jobService.ChangeJobStatusAsync(JobIdToChangeStatus, NewStatus);
-                if (response.Success)
-                {
-                    SuccessMessage = $"Đã cập nhật trạng thái tin tuyển dụng thành công";
-                }
-                else
-                {
-                    ErrorMessage = response.Message ?? "Không thể cập nhật trạng thái";
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Lỗi khi đổi trạng thái job {JobId}", JobIdToChangeStatus);
-                ErrorMessage = "Có lỗi xảy ra, vui lòng thử lại";
-            }
-
-            return RedirectToPage();
-        }
-
-        public async Task<IActionResult> OnPostDeleteAsync(int id)
-        {
-            try
-            {
-                var response = await _jobService.DeleteJobAsync(id);
-                if (response.Success)
-                {
-                    SuccessMessage = "Đã xóa tin tuyển dụng thành công";
-                }
-                else
-                {
-                    ErrorMessage = response.Message ?? "Không thể xóa tin tuyển dụng";
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Lỗi khi xóa job {JobId}", id);
-                ErrorMessage = "Có lỗi xảy ra, vui lòng thử lại";
-            }
-
-            return RedirectToPage();
         }
     }
 }

@@ -30,53 +30,53 @@ namespace api.Services.Frontend
         }
 
         private void AddAuthorizationHeader()
-{
-    var httpContext = _httpContextAccessor.HttpContext;
-    if (httpContext == null)
-    {
-        _logger.LogWarning("HttpContext is null");
-        return;
-    }
-
-    // Log tất cả cookies
-    _logger.LogInformation("All cookies:");
-    foreach (var cookie in httpContext.Request.Cookies)
-    {
-        _logger.LogInformation("  {Key}: {Value}", cookie.Key, cookie.Value);
-    }
-
-    // Thử lấy token từ cookie trước
-    var token = httpContext.Request.Cookies["AccessToken"];
-    
-    // Nếu không có trong cookie, thử lấy từ User claims
-    if (string.IsNullOrEmpty(token) && httpContext.User.Identity?.IsAuthenticated == true)
-    {
-        token = httpContext.User.FindFirst("AccessToken")?.Value;
-        _logger.LogInformation("Token from claims: {HasToken}", !string.IsNullOrEmpty(token));
-    }
-
-    if (!string.IsNullOrEmpty(token))
-    {
-        _httpClient.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", token);
-        _logger.LogInformation("Added Authorization header with token: {Token}", 
-            token.Substring(0, Math.Min(20, token.Length)) + "...");
-    }
-    else
-    {
-        _logger.LogWarning("No token found in cookies or claims!");
-        
-        // Log claims để debug
-        if (httpContext.User.Identity?.IsAuthenticated == true)
         {
-            _logger.LogInformation("User is authenticated but no token claim. Available claims:");
-            foreach (var claim in httpContext.User.Claims)
+            var httpContext = _httpContextAccessor.HttpContext;
+            if (httpContext == null)
             {
-                _logger.LogInformation("  {Type}: {Value}", claim.Type, claim.Value);
+                _logger.LogWarning("HttpContext is null");
+                return;
+            }
+
+            // Log tất cả cookies
+            _logger.LogInformation("All cookies:");
+            foreach (var cookie in httpContext.Request.Cookies)
+            {
+                _logger.LogInformation("  {Key}: {Value}", cookie.Key, cookie.Value);
+            }
+
+            // Thử lấy token từ cookie trước
+            var token = httpContext.Request.Cookies["AccessToken"];
+
+            // Nếu không có trong cookie, thử lấy từ User claims
+            if (string.IsNullOrEmpty(token) && httpContext.User.Identity?.IsAuthenticated == true)
+            {
+                token = httpContext.User.FindFirst("AccessToken")?.Value;
+                _logger.LogInformation("Token from claims: {HasToken}", !string.IsNullOrEmpty(token));
+            }
+
+            if (!string.IsNullOrEmpty(token))
+            {
+                _httpClient.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", token);
+                _logger.LogInformation("Added Authorization header with token: {Token}",
+                    token.Substring(0, Math.Min(20, token.Length)) + "...");
+            }
+            else
+            {
+                _logger.LogWarning("No token found in cookies or claims!");
+
+                // Log claims để debug
+                if (httpContext.User.Identity?.IsAuthenticated == true)
+                {
+                    _logger.LogInformation("User is authenticated but no token claim. Available claims:");
+                    foreach (var claim in httpContext.User.Claims)
+                    {
+                        _logger.LogInformation("  {Type}: {Value}", claim.Type, claim.Value);
+                    }
+                }
             }
         }
-    }
-}
 
         public async Task<ApiResponse<CvUploadedResponse>> UploadCvAsync(IFormFile file, bool isDefault = false)
         {
@@ -214,6 +214,312 @@ namespace api.Services.Frontend
             {
                 _logger.LogInformation("========== END UploadCvAsync ==========");
             }
+        }
+        public async Task<ApiResponse<List<CvUploadedResponse>>> GetAllCvsAsync()
+        {
+            _logger.LogInformation("========== START GetAllCvsAsync ==========");
+
+            try
+            {
+                AddAuthorizationHeader();
+                var url = "/api/cv";
+
+                var response = await _httpClient.GetAsync(url);
+                var content = await response.Content.ReadAsStringAsync();
+
+                _logger.LogInformation("Response Status: {StatusCode}", response.StatusCode);
+                _logger.LogDebug("Response Content: {Content}", content);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    // Parse trực tiếp
+                    var result = JsonSerializer.Deserialize<ApiResponse<List<CvUploadedResponse>>>(content, _jsonOptions);
+
+                    if (result != null)
+                    {
+                        _logger.LogInformation("Found {Count} CVs", result.Data?.Count ?? 0);
+                        return result;
+                    }
+                }
+
+                return new ApiResponse<List<CvUploadedResponse>>
+                {
+                    Success = false,
+                    Message = $"Lỗi: {response.StatusCode}"
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting CVs");
+                return new ApiResponse<List<CvUploadedResponse>>
+                {
+                    Success = false,
+                    Message = ex.Message
+                };
+            }
+        }
+        public async Task<ApiResponse> SetDefaultCvAsync(int cvId)
+        {
+            try
+            {
+                AddAuthorizationHeader(); // Thêm token vào header
+                var url = $"/api/cv/{cvId}/set-default";
+
+                // Gửi request PATCH đến API
+                var response = await _httpClient.PatchAsync(url, null);
+                var content = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    // Parse response
+                    var result = JsonSerializer.Deserialize<ApiResponse>(content, _jsonOptions);
+                    return result ?? new ApiResponse { Success = true };
+                }
+
+                return new ApiResponse { Success = false, Message = $"Lỗi: {response.StatusCode}" };
+            }
+            catch (Exception ex)
+            {
+                return new ApiResponse { Success = false, Message = ex.Message };
+            }
+        }
+        public async Task<ApiResponse<List<CvTemplate>>> GetAllTemplatesAsync()
+        {
+            _logger.LogInformation("========== START GetAllTemplatesAsync ==========");
+
+            try
+            {
+                AddAuthorizationHeader();
+                var url = "/api/cv/templates";
+
+                var response = await _httpClient.GetAsync(url);
+                var content = await response.Content.ReadAsStringAsync();
+
+                _logger.LogDebug("Response Content: {Content}", content);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    // Parse toàn bộ response
+                    var result = JsonSerializer.Deserialize<ApiResponse<List<CvTemplate>>>(content, _jsonOptions);
+
+                    if (result?.Success == true)
+                    {
+                        return result;
+                    }
+                }
+
+                return new ApiResponse<List<CvTemplate>> { Success = false };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting templates");
+                return new ApiResponse<List<CvTemplate>> { Success = false, Message = ex.Message };
+            }
+        }
+
+        public async Task<ApiResponse<CvUploadedResponse>> CreateCvFromTemplateAsync(CreateCvFromTemplateRequest request)
+        {
+            _logger.LogInformation("========== START CreateCvFromTemplateAsync ==========");
+            _logger.LogInformation("Template: {TemplateName}, FileName: {FileName}",
+                request.TemplateName, request.FileName);
+
+            try
+            {
+                AddAuthorizationHeader();
+                var url = "/api/cv/create-from-template";
+
+                var response = await _httpClient.PostAsJsonAsync(url, request);
+                var content = await response.Content.ReadAsStringAsync();
+
+                _logger.LogInformation("Response Status: {StatusCode}", response.StatusCode);
+                _logger.LogDebug("Response Content: {Content}", content);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    // Parse response 2 lớp
+                    var outerResponse = JsonSerializer.Deserialize<ApiResponse<object>>(content, _jsonOptions);
+
+                    if (outerResponse?.Data != null)
+                    {
+                        if (outerResponse.Data is JsonElement jsonElement)
+                        {
+                            if (jsonElement.TryGetProperty("data", out var innerData))
+                            {
+                                var result = JsonSerializer.Deserialize<ApiResponse<CvUploadedResponse>>(
+                                    innerData.ToString(), _jsonOptions);
+
+                                return result ?? new ApiResponse<CvUploadedResponse> { Success = false };
+                            }
+                        }
+                    }
+
+                    // Fallback: parse trực tiếp
+                    var directResult = JsonSerializer.Deserialize<ApiResponse<CvUploadedResponse>>(content, _jsonOptions);
+                    if (directResult?.Success == true)
+                    {
+                        return directResult;
+                    }
+                }
+
+                return new ApiResponse<CvUploadedResponse>
+                {
+                    Success = false,
+                    Message = $"Lỗi: {response.StatusCode}"
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error creating CV from template");
+                return new ApiResponse<CvUploadedResponse>
+                {
+                    Success = false,
+                    Message = ex.Message
+                };
+            }
+        }
+
+        public async Task<ApiResponse> DeleteCvAsync(int cvId)
+        {
+            _logger.LogInformation("========== START DeleteCvAsync for CV ID: {CvId} ==========", cvId);
+
+            try
+            {
+                AddAuthorizationHeader();
+                var url = $"/api/cv/{cvId}";
+
+                var response = await _httpClient.DeleteAsync(url);
+                var content = await response.Content.ReadAsStringAsync();
+
+                _logger.LogInformation("Response Status: {StatusCode}", response.StatusCode);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    // Parse response 2 lớp
+                    var outerResponse = JsonSerializer.Deserialize<ApiResponse<object>>(content, _jsonOptions);
+
+                    if (outerResponse?.Data != null)
+                    {
+                        if (outerResponse.Data is JsonElement jsonElement)
+                        {
+                            if (jsonElement.TryGetProperty("data", out var innerData))
+                            {
+                                var result = JsonSerializer.Deserialize<ApiResponse>(innerData.ToString(), _jsonOptions);
+                                return result ?? new ApiResponse { Success = true };
+                            }
+                        }
+                    }
+
+                    return new ApiResponse { Success = true };
+                }
+
+                return new ApiResponse
+                {
+                    Success = false,
+                    Message = $"Lỗi: {response.StatusCode}"
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"Error deleting CV {cvId}");
+                return new ApiResponse
+                {
+                    Success = false,
+                    Message = ex.Message
+                };
+            }
+        }
+
+        public async Task<ApiResponse<CvUploadedResponse>> UpdateCvContentAsync(int cvId, UpdateCvContentRequest request)
+        {
+            _logger.LogInformation("========== START UpdateCvContentAsync for CV ID: {CvId} ==========", cvId);
+
+            try
+            {
+                AddAuthorizationHeader();
+                var url = $"/api/cv/{cvId}";
+
+                var response = await _httpClient.PutAsJsonAsync(url, request);
+                var content = await response.Content.ReadAsStringAsync();
+
+                _logger.LogInformation("Response Status: {StatusCode}", response.StatusCode);
+                _logger.LogDebug("Response Content: {Content}", content);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    // Parse response 2 lớp
+                    var outerResponse = JsonSerializer.Deserialize<ApiResponse<object>>(content, _jsonOptions);
+
+                    if (outerResponse?.Data != null)
+                    {
+                        if (outerResponse.Data is JsonElement jsonElement)
+                        {
+                            if (jsonElement.TryGetProperty("data", out var innerData))
+                            {
+                                var result = JsonSerializer.Deserialize<ApiResponse<CvUploadedResponse>>(
+                                    innerData.ToString(), _jsonOptions);
+
+                                return result ?? new ApiResponse<CvUploadedResponse> { Success = false };
+                            }
+                        }
+                    }
+
+                    var directResult = JsonSerializer.Deserialize<ApiResponse<CvUploadedResponse>>(content, _jsonOptions);
+                    if (directResult?.Success == true)
+                    {
+                        return directResult;
+                    }
+                }
+
+                return new ApiResponse<CvUploadedResponse>
+                {
+                    Success = false,
+                    Message = $"Lỗi: {response.StatusCode}"
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"Error updating CV {cvId}");
+                return new ApiResponse<CvUploadedResponse>
+                {
+                    Success = false,
+                    Message = ex.Message
+                };
+            }
+        }
+        public async Task<ApiResponse<CvContentResponse>> GetCvContentAsync(int cvId)
+        {
+            _logger.LogInformation("========== START GetCvContentAsync for CV ID: {CvId} ==========", cvId);
+
+            try
+            {
+                AddAuthorizationHeader();
+                var url = $"/api/cv/{cvId}/content";
+
+                var response = await _httpClient.GetAsync(url);
+                var content = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var result = JsonSerializer.Deserialize<ApiResponse<CvContentResponse>>(content, _jsonOptions);
+                    return result ?? new ApiResponse<CvContentResponse> { Success = false };
+                }
+
+                return new ApiResponse<CvContentResponse> { Success = false, Message = $"Lỗi: {response.StatusCode}" };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"Error getting CV content {cvId}");
+                return new ApiResponse<CvContentResponse> { Success = false, Message = ex.Message };
+            }
+        }
+
+        public class CvContentResponse
+        {
+            public string HtmlContent { get; set; } = string.Empty;
+            public string FileName { get; set; } = string.Empty;
+            public bool IsDefault { get; set; }
+            public long FileSize { get; set; }
+            public DateTime CreatedAt { get; set; }
         }
     }
 }

@@ -2,7 +2,7 @@
 @model api.Pages.Jobs.DetailModel
 @{
     Layout = "_Layout";
-    ViewData["Title"] = Model.Job.Title;
+    ViewData["Title"] = Model.Job?.Title ?? "Chi tiết việc làm";
 }
 
 <main>
@@ -17,7 +17,8 @@
                             <ol class="breadcrumb">
                                 <li class="breadcrumb-item"><a href="/">Trang chủ</a></li>
                                 <li class="breadcrumb-item"><a href="/jobs">Việc làm</a></li>
-                                <li class="breadcrumb-item active" aria-current="page">@Model.Job.Title</li>
+                                <li class="breadcrumb-item active" aria-current="page">@(Model.Job?.Title ?? "Chi tiết")
+                                </li>
                             </ol>
                         </nav>
                     </div>
@@ -28,10 +29,16 @@
             @if (TempData["SuccessMessage"] != null)
             {
                 <div class="alert alert-success alert-dismissible fade show" role="alert">
-                    @TempData["SuccessMessage"]
-                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
+                    <i class="fas fa-check-circle me-2"></i> @TempData["SuccessMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i> @TempData["ErrorMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             }
 
@@ -40,206 +47,407 @@
                 <div class="alert alert-danger">@Model.ErrorMessage</div>
             }
 
-            <div class="row">
-                <div class="col-lg-8">
-                    <!-- Job Details -->
-                    <div class="job-details-card mb-4">
-                        <div class="job-details-header p-4 border rounded">
-                            <div class="row align-items-center">
-                                <div class="col-md-2 text-center">
-                                    <img src="/assets/img/icon/job-list1.png" alt="">
-                                </div>
-                                <div class="col-md-7">
-                                    <h3>@Model.Job.Title</h3>
-                                    <p class="company-name text-primary mb-2">@Model.Job.CompanyName</p>
-                                    <div class="job-meta">
-                                        <span class="mr-3"><i class="fas fa-map-marker-alt"></i> @Model.Job.Location</span>
-                                        <span class="mr-3"><i class="fas fa-clock"></i> @Model.Job.JobType</span>
-                                        <span><i class="fas fa-eye"></i> @Model.Job.Views lượt xem</span>
-                                    </div>
-                                </div>
-                                <div class="col-md-3 text-right">
-                                    @if (Model.IsAuthenticated && Model.UserRole == "Candidate")
-                                    {
-                                        @if (Model.IsSaved)
+            @if (Model.Job != null)
+            {
+                <div class="row">
+                    <div class="col-lg-8">
+                        <!-- Job Details -->
+                        <div class="job-details-card mb-4">
+                            <div class="job-details-header p-4 border rounded">
+                                <div class="row align-items-center">
+                                    <div class="col-md-2 text-center">
+                                        @if (!string.IsNullOrEmpty(Model.Job.CompanyLogo))
                                         {
-                                            <form method="post" action="/jobs/@Model.Job.Id/unsave">
-                                                <button type="submit" class="btn btn-danger">
-                                                    <i class="fas fa-bookmark"></i> Đã lưu
-                                                </button>
-                                            </form>
+                                            <img src="@Model.Job.CompanyLogo" alt="@Model.Job.CompanyName"
+                                                 onerror="this.onerror=null; this.src='/assets/img/icon/job-list1.png'"
+                                                 style="width: 80px; height: 80px; object-fit: cover; border-radius: 12px;">
                                         }
                                         else
                                         {
-                                            <form method="post" action="/jobs/@Model.Job.Id/save">
-                                                <button type="submit" class="btn btn-outline-primary">
-                                                    <i class="far fa-bookmark"></i> Lưu
-                                                </button>
-                                            </form>
+                                            <img src="/assets/img/icon/job-list1.png" alt="@Model.Job.CompanyName"
+                                                 style="width: 80px; height: 80px; object-fit: cover; border-radius: 12px;">
                                         }
+                                    </div>
+                                    <div class="col-md-7">
+                                        <h3>@Model.Job.Title</h3>
+                                        <p class="company-name text-primary mb-2">@Model.Job.CompanyName</p>
+                                        <div class="job-meta">
+                                            <span class="me-3"><i class="fas fa-map-marker-alt"></i>
+                                                @Model.Job.Location</span>
+                                                <span class="me-3"><i class="fas fa-clock"></i> @Model.Job.JobType</span>
+                                                <span><i class="fas fa-eye"></i> @Model.Job.Views lượt xem</span>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3 text-md-end text-start mt-3 mt-md-0">
+                                            @if (Model.IsAuthenticated && Model.UserRole == "Candidate")
+                                            {
+                                                if (Model.HasApplied)
+                                                {
+                                                    <button class="btn btn-success" disabled>
+                                                        <i class="fas fa-check-circle"></i> Đã ứng tuyển
+                                                    </button>
+                                                }
+                                                else if (Model.IsSaved)
+                                                {
+                                                    <button type="button" class="btn btn-danger" onclick="unsaveJob(@Model.Job.Id)">
+                                                        <i class="fas fa-bookmark"></i> Đã lưu
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    <button type="button" class="btn btn-outline-primary"
+                                                            onclick="saveJob(@Model.Job.Id)">
+                                                        <i class="far fa-bookmark"></i> Lưu tin
+                                                    </button>
+                                                }
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="job-details-body p-4 border rounded mt-4">
+                                    <h4>Mô tả công việc</h4>
+                                    <p class="mb-4">@Html.Raw(Model.Job.Description?.Replace("\n", "<br>") ?? "Đang cập nhật")
+                                    </p>
+
+                                    <h4>Yêu cầu ứng viên</h4>
+                                    <p class="mb-4">@Html.Raw(Model.Job.Requirements?.Replace("\n", "<br>") ?? "Đang cập nhật")
+                                    </p>
+
+                                    @if (!string.IsNullOrEmpty(Model.Job.Benefits))
+                                    {
+                                        <h4>Quyền lợi</h4>
+                                        <p class="mb-4">@Html.Raw(Model.Job.Benefits?.Replace("\n", "<br>"))</p>
                                     }
                                 </div>
                             </div>
                         </div>
 
-                        <div class="job-details-body p-4 border rounded mt-4">
-                            <h4>Mô tả công việc</h4>
-                            <p class="mb-4">@Html.Raw(Model.Job.Description?.Replace("\n", "<br>"))</p>
-
-                            <h4>Yêu cầu ứng viên</h4>
-                            <p class="mb-4">@Html.Raw(Model.Job.Requirements?.Replace("\n", "<br>"))</p>
-
-                            <h4>Quyền lợi</h4>
-                            <p class="mb-4">@Html.Raw(Model.Job.Benefits?.Replace("\n", "<br>"))</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-lg-4">
-                    <!-- Job Summary -->
-                    <div class="job-summary-card p-4 border rounded mb-4">
-                        <h4 class="mb-3">Thông tin chung</h4>
-                        
-                        <div class="summary-item mb-3">
-                            <span class="text-muted">Mức lương</span>
-                            <h5 class="mb-0">
-                                @{
-                                    var salaryFrom = Model.Job.SalaryFrom ?? 0;
-                                    var salaryTo = Model.Job.SalaryTo ?? 0;
-                                }
-                                @if (salaryFrom > 0 && salaryTo > 0)
-                                {
-                                    <span>@salaryFrom.ToString("N0") - @salaryTo.ToString("N0") VNĐ</span>
-                                }
-                                else
-                                {
-                                    <span>Thỏa thuận</span>
-                                }
-                            </h5>
-                        </div>
-
-                        <div class="summary-item mb-3">
-                            <span class="text-muted">Cấp bậc</span>
-                            <h5 class="mb-0">@Model.Job.ExperienceLevel</h5>
-                        </div>
-
-                        <div class="summary-item mb-3">
-                            <span class="text-muted">Hạn nộp</span>
-                            <h5 class="mb-0">@Model.Job.Deadline.ToString("dd/MM/yyyy")</h5>
-                        </div>
-
-                        <div class="summary-item mb-3">
-                            <span class="text-muted">Ngày đăng</span>
-                            <h5 class="mb-0">@Model.Job.CreatedAt.ToString("dd/MM/yyyy")</h5>
-                        </div>
-
-                        <hr>
-
-                        <!-- Apply Button -->
-                        @if (Model.IsAuthenticated)
-                        {
-                            if (Model.UserRole == "Candidate")
-                            {
-                                <button type="button" class="btn btn-primary btn-block" 
-                                        data-toggle="modal" data-target="#applyModal">
-                                    <i class="fas fa-paper-plane"></i> Ứng tuyển ngay
-                                </button>
-                            }
-                            else if (Model.UserRole == "Employer")
-                            {
-                                <a href="/employer/jobs/edit/@Model.Job.Id" 
-                                   class="btn btn-warning btn-block">
-                                    <i class="fas fa-edit"></i> Chỉnh sửa tin
-                                </a>
-                                <a href="/employer/jobs/applicants/@Model.Job.Id" 
-                                   class="btn btn-info btn-block mt-2">
-                                    <i class="fas fa-users"></i> Xem ứng viên
-                                </a>
-                            }
-                        }
-                        else
-                        {
-                            <p class="text-center">
-                                Vui lòng <a href="/Account/Login">đăng nhập</a> để ứng tuyển
-                            </p>
-                        }
-                    </div>
-
-                    <!-- Company Info -->
-                    <div class="company-info-card p-4 border rounded">
-                        <h4 class="mb-3">Thông tin công ty</h4>
-                        <h5>@Model.Job.CompanyName</h5>
-                        <p class="mb-1"><i class="fas fa-map-marker-alt"></i> @Model.Job.Location</p>
-                        <p><i class="fas fa-calendar"></i> Thành lập: 2020</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <!-- Job Details Area End -->
-
-    <!-- Apply Modal -->
-    @if (Model.IsAuthenticated && Model.UserRole == "Candidate")
-    {
-        <div class="modal fade" id="applyModal" tabindex="-1" role="dialog">
-            <div class="modal-dialog modal-lg" role="document">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">Ứng tuyển: @Model.Job.Title</h5>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                            <span aria-hidden="true">&times;</span>
-                        </button>
-                    </div>
-                    <form method="post" action="/jobs/@Model.Job.Id/apply">
-                        <div class="modal-body">
-                            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                        <div class="col-lg-4">
+                            <!-- Job Summary -->
+                            <div class="job-summary-card p-4 border rounded mb-4">
+                                <h4 class="mb-3">Thông tin chung</h4>
                             
-                             <div class="form-group">
-                                <label asp-for="ApplyModel.CvId" class="control-label">Chọn CV</label>
-                                <select asp-for="ApplyModel.CvId" class="form-control nice-select">
-                                    <option value="">-- Chọn CV --</option>
-                                    @if (Model.CVList != null)
-                                    {
-                                        @foreach (var cv in Model.CVList)
+                                <div class="summary-item mb-3">
+                                    <span class="text-muted">Mức lương</span>
+                                    <h5 class="mb-0">
+                                        @{
+                                            var salaryFrom = Model.Job.SalaryFrom ?? 0;
+                                            var salaryTo = Model.Job.SalaryTo ?? 0;
+                                        }
+                                        @if (salaryFrom > 0 && salaryTo > 0)
                                         {
-                                            <option value="@cv.CvId">@cv.FileName</option>
+                                            <span>@salaryFrom.ToString("N0") - @salaryTo.ToString("N0") Triệu</span>
+                                        }
+                                        else if (salaryFrom > 0)
+                                        {
+                                            <span>Từ @salaryFrom.ToString("N0") Triệu</span>
+                                        }
+                                        else if (salaryTo > 0)
+                                        {
+                                            <span>Đến @salaryTo.ToString("N0") Triệu</span>
+                                        }
+                                        else
+                                        {
+                                            <span>Thỏa thuận</span>
+                                        }
+                                    </h5>
+                                </div>
+
+                                <div class="summary-item mb-3">
+                                    <span class="text-muted">Cấp bậc</span>
+                                    <h5 class="mb-0">@Model.Job.ExperienceLevel</h5>
+                                </div>
+
+                                <div class="summary-item mb-3">
+                                    <span class="text-muted">Loại hình</span>
+                                    <h5 class="mb-0">@Model.Job.JobType</h5>
+                                </div>
+
+                                <div class="summary-item mb-3">
+                                    <span class="text-muted">Hạn nộp</span>
+                                    <h5 class="mb-0 @(Model.Job.Deadline < DateTime.UtcNow ? "text-danger" : "")">
+                                        @Model.Job.Deadline.ToString("dd/MM/yyyy")
+                                        @if (Model.Job.Deadline < DateTime.UtcNow)
+                                        {
+                                            <span class="badge bg-danger ms-2">Đã hết hạn</span>
+                                        }
+                                    </h5>
+                                </div>
+
+                                <div class="summary-item mb-3">
+                                    <span class="text-muted">Ngày đăng</span>
+                                    <h5 class="mb-0">@Model.Job.CreatedAt.ToString("dd/MM/yyyy")</h5>
+                                </div>
+
+                                <div class="summary-item mb-3">
+                                    <span class="text-muted">Lượt xem</span>
+                                    <h5 class="mb-0">@Model.Job.Views</h5>
+                                </div>
+
+                                <hr>
+
+                                <!-- Apply Button -->
+                                @if (Model.IsAuthenticated)
+                                {
+                                    if (Model.UserRole == "Candidate")
+                                    {
+                                        if (Model.Job.Deadline >= DateTime.UtcNow)
+                                        {
+                                            if (Model.HasApplied)
+                                            {
+                                                <div class="alert alert-success text-center mb-0">
+                                                    <i class="fas fa-check-circle"></i> Bạn đã ứng tuyển vị trí này
+                                                </div>
+                                            }
+                                            else if (Model.CVList != null && Model.CVList.Any())
+                                            {
+                                                <button type="button" class="btn btn-primary btn-block" id="openApplyModalBtn">
+                                                    <i class="fas fa-paper-plane"></i> Ứng tuyển ngay
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <div class="alert alert-warning text-center mb-0">
+                                                    <i class="fas fa-exclamation-triangle"></i>
+                                                    <a href="/candidate/cv">Tải lên CV</a> để ứng tuyển
+                                                </div>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <div class="alert alert-secondary text-center mb-0">
+                                                <i class="fas fa-clock"></i> Đã hết hạn nộp hồ sơ
+                                            </div>
                                         }
                                     }
-                                </select>
-                            </div>
+                                    else if (Model.UserRole == "Employer")
+                                    {
+                                            @if (Model.IsOwnerEmployer)
+                                            {
+                                                <a href="/employer/jobs/edit/@Model.Job.Id" class="btn btn-warning btn-block">
+                                                    <i class="fas fa-edit"></i> Chỉnh sửa tin
+                                                </a>
+                                                <a href="/employer/jobs/applicants/@Model.Job.Id" class="btn btn-info btn-block mt-2">
+                                                    <i class="fas fa-users"></i> Xem ứng viên
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <div class="alert alert-secondary text-center mb-0">
+                                                    <i class="fas fa-building"></i> Đây là tin tuyển dụng của nhà tuyển dụng khác
+                                                </div>
+                                            }
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <div class="text-center">
+                                            <p class="mb-2">Vui lòng đăng nhập để ứng tuyển</p>
+                                            <a href="/Account/Login?returnUrl=/jobs/detail/@Model.Job.Id"
+                                                   class="btn btn-primary btn-block">
+                                                <i class="fas fa-sign-in-alt"></i> Đăng nhập
+                                            </a>
+                                        </div>
+                                    }
+                                </div>
 
-                            <div class="form-group">
-                                <label asp-for="ApplyModel.CoverLetter" class="control-label">Thư xin việc</label>
-                                <textarea asp-for="ApplyModel.CoverLetter" class="form-control" rows="5"></textarea>
+                                <!-- Company Info -->
+                                <div class="company-info-card p-4 border rounded">
+                                    <h4 class="mb-3">Thông tin công ty</h4>
+                                    <h5>@Model.Job.CompanyName</h5>
+                                    <p class="mb-1"><i class="fas fa-map-marker-alt"></i> @Model.Job.Location</p>
+                                    <p><i class="fas fa-building"></i> Nhà tuyển dụng uy tín</p>
+                                </div>
                             </div>
                         </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-dismiss="modal">Hủy</button>
-                            <button type="submit" class="btn btn-primary">Gửi ứng tuyển</button>
+                    }
+            else
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-exclamation-triangle fa-3x text-warning mb-3"></i>
+                            <h3>Không tìm thấy việc làm</h3>
+                            <p class="text-muted">Việc làm bạn tìm kiếm không tồn tại hoặc đã bị xóa.</p>
+                            <a href="/jobs" class="btn btn-primary">Quay lại danh sách việc làm</a>
                         </div>
-                    </form>
+                    }
                 </div>
             </div>
-        </div>
-    }
-    <style>
-    .summary-item {
-        padding: 10px 0;
-        border-bottom: 1px solid #e8e8e8;
-    }
-    .summary-item:last-child {
-        border-bottom: none;
-    }
-    .job-meta span {
-        margin-right: 15px;
-        color: #666;
-    }
-    .company-info-card {
-        background: #f8f9fa;
-    }
-    .btn-block {
-        width: 100%;
-        display: block;
-    }
-</style>
-</main>
+            <!-- Job Details Area End -->
+
+            <!-- Apply Modal -->
+            @if (Model.IsAuthenticated && Model.UserRole == "Candidate" && Model.Job != null && Model.Job.Deadline >=
+                                                        DateTime.UtcNow && !Model.HasApplied)
+            {
+                <div class="modal fade" id="applyModal" tabindex="-1" aria-labelledby="applyModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="applyModalLabel">Ứng tuyển: @Model.Job.Title</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    Vui lòng chọn CV và viết thư giới thiệu để ứng tuyển.
+                                </div>
+                        
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">Chọn CV <span class="text-danger">*</span></label>
+                                    <select id="cvId" class="form-select" required>
+                                        <option value="">-- Chọn CV để ứng tuyển --</option>
+                                        @if (Model.CVList != null)
+                                        {
+                                            @foreach (var cv in Model.CVList)
+                                            {
+                                                <option value="@cv.CvId" @(cv.IsDefault ? "selected" : "")>
+                                                    @cv.FileName (@(cv.FileSize / 1024) KB) @(cv.IsDefault ? "(Mặc định)" : "")
+                                                </option>
+                                            }
+                                        }
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">Thư giới thiệu</label>
+                                    <textarea id="coverLetter" class="form-control" rows="5"
+                                              placeholder="Giới thiệu bản thân, kinh nghiệm, lý do phù hợp với vị trí..."></textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                                <button type="button" class="btn btn-primary" onclick="applyJob(@Model.Job.Id)">
+                                    <i class="fas fa-paper-plane"></i> Gửi ứng tuyển
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </main>
+        @section Scripts {
+            <partial name="_ValidationScriptsPartial" />
+            <script>
+                // Mở modal bằng JavaScript
+                document.addEventListener('DOMContentLoaded', function () {
+                    const openBtn = document.getElementById('openApplyModalBtn');
+                    if (openBtn) {
+                        openBtn.addEventListener('click', function () {
+                            const modal = new bootstrap.Modal(document.getElementById('applyModal'));
+                            modal.show();
+                        });
+                    }
+                });
+        
+                // Lưu việc làm
+                function saveJob(jobId) {
+                    const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+            
+                    fetch(`/api/job/${jobId}/save`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': token
+                        }
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                location.reload();
+                            } else {
+                                alert(data.message || 'Không thể lưu việc làm');
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            alert('Có lỗi xảy ra: ' + error.message);
+                        });
+                }
+
+                // Bỏ lưu việc làm
+                function unsaveJob(jobId) {
+                    const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+            
+                    fetch(`/api/job/${jobId}/save`, {
+                        method: 'DELETE',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': token
+                        }
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                location.reload();
+                            } else {
+                                alert(data.message || 'Không thể bỏ lưu việc làm');
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            alert('Có lỗi xảy ra: ' + error.message);
+                        });
+                }
+
+                // Ứng tuyển việc làm
+                function applyJob(jobId) {
+                    const cvId = document.getElementById('cvId').value;
+                    const coverLetter = document.getElementById('coverLetter').value;
+                    const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+    
+                    if (!cvId) {
+                        alert('Vui lòng chọn CV để ứng tuyển');
+                        return;
+                    }
+    
+                    const btn = event.target;
+                    const originalText = btn.innerHTML;
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang xử lý...';
+    
+                    fetch(`/api/job/${jobId}/apply`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': token
+                        },
+                        body: JSON.stringify({
+                            cvId: parseInt(cvId),
+                            coverLetter: coverLetter || ''
+                        })
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            btn.disabled = false;
+                            btn.innerHTML = originalText;
+        
+                            // Đóng modal bằng cách click nút close
+                            const closeBtn = document.querySelector('#applyModal .btn-close');
+                            if (closeBtn) {
+                                closeBtn.click();
+                            } else {
+                                // Fallback: ẩn modal thủ công
+                                const modal = document.getElementById('applyModal');
+                                modal.classList.remove('show');
+                                modal.style.display = 'none';
+                                document.body.classList.remove('modal-open');
+                                const backdrop = document.querySelector('.modal-backdrop');
+                                if (backdrop) backdrop.remove();
+                            }
+        
+                            if (data.success) {
+                                alert('Ứng tuyển thành công!');
+                                location.reload();
+                            } else {
+                                alert(data.message || 'Ứng tuyển thất bại');
+                            }
+                        })
+                        .catch(error => {
+                            btn.disabled = false;
+                            btn.innerHTML = originalText;
+                            console.error('Error:', error);
+                            alert('Có lỗi xảy ra: ' + error.message);
+                        });
+                }
+            </script>
+        }
