@@ -56,12 +56,28 @@ build_metadata.AdditionalFiles.CssScope =
 build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQ2FuZGlkYXRlXEFwcGxpY2F0aW9ucy5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/DATN/DoAnTotNghiep/api/Pages/Candidate/SavedJobs.cshtml]
-build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQ2FuZGlkYXRlXFNhdmVkSm9icy5jc2h0bWw=
+[D:/DATN/DoAnTotNghiep/api/Pages/Candidate/CV/CreateFromTemplate.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQ2FuZGlkYXRlXENWXENyZWF0ZUZyb21UZW1wbGF0ZS5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[D:/DATN/DoAnTotNghiep/api/Pages/CV/Index.cshtml]
-build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQ1ZcSW5kZXguY3NodG1s
+[D:/DATN/DoAnTotNghiep/api/Pages/Candidate/CV/Edit.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQ2FuZGlkYXRlXENWXEVkaXQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/DATN/DoAnTotNghiep/api/Pages/Candidate/CV/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQ2FuZGlkYXRlXENWXEluZGV4LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/DATN/DoAnTotNghiep/api/Pages/Candidate/Jobs/Saved.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQ2FuZGlkYXRlXEpvYnNcU2F2ZWQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/DATN/DoAnTotNghiep/api/Pages/Employer/Detail.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcRW1wbG95ZXJcRGV0YWlsLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/DATN/DoAnTotNghiep/api/Pages/Employer/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcRW1wbG95ZXJcSW5kZXguY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
 [D:/DATN/DoAnTotNghiep/api/Pages/Employer/Jobs/Applicants.cshtml]

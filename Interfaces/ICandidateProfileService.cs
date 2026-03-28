@@ -12,5 +12,6 @@ namespace api.Interfaces
         Task<ApiResponse<CandidateProfileDto>> CreateAsync(CreateCandidateProfileDto dto);
         Task<ApiResponse<CandidateProfileDto>> UpdateAsync(int id, UpdateCandidateProfileDto dto);
         Task<ApiResponse<object>> DeleteAsync(int id);
+        Task<int> GetTotalCountAsync();
     }
 }

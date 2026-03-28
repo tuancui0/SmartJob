@@ -9,6 +9,8 @@ namespace api.DTOs.Employer
         public string? CompanyLogo { get; set; }
         public string? CompanyAddress { get; set; }
         public string? Website { get; set; }
+        public string? Industry { get; set; }
+        public int Size { get; set; }
         public string? Description { get; set; }
         public string? TaxCode { get; set; }
         public DateTime CreatedAt { get; set; }

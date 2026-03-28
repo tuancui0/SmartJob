@@ -1,14 +1,16 @@
-// Pages/Candidate/Applications.cshtml.cs
 using api.DTOs.Job;
 using api.DTOs.Paging;
 using api.Services.Frontend;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace api.Pages.Candidate
 {
-    [Authorize(Roles = "Candidate")]
+    [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
+                       Roles = "Candidate")]
     public class ApplicationsModel : PageModel
     {
         private readonly JobService _jobService;
@@ -21,43 +23,35 @@ namespace api.Pages.Candidate
         }
 
         public PagedResult<JobApplicationDto> Applications { get; set; } = new();
+        public string? Status { get; set; }
         public string ErrorMessage { get; set; } = string.Empty;
 
-        [BindProperty(SupportsGet = true)]
-        public string? Status { get; set; }
-
-        [BindProperty(SupportsGet = true)]
-        public int Page { get; set; } = 1;
-
-        public int PageSize { get; set; } = 10;
-
-        public Dictionary<string, string> StatusColors { get; set; } = new()
-        {
-            ["Pending"] = "warning",
-            ["Reviewed"] = "info",
-            ["Interviewed"] = "primary",
-            ["Accepted"] = "success",
-            ["Rejected"] = "danger"
-        };
-
-        public async Task<IActionResult> OnGetAsync()
+        public async Task<IActionResult> OnGetAsync(string? status = null, int page = 1, int pageSize = 10)
         {
             try
             {
-                var response = await _jobService.GetMyApplicationsAsync(Status, Page, PageSize);
-                if (response.Success)
+                _logger.LogInformation("Loading applications with status: {Status}, page: {Page}", status, page);
+
+                Status = status;
+                
+                var response = await _jobService.GetMyApplicationsAsync(status, page, pageSize);
+
+                if (response.Success && response.Data != null)
                 {
-                    Applications = response.Data ?? new PagedResult<JobApplicationDto>();
+                    Applications = response.Data;
+                    _logger.LogInformation("Loaded {Count} applications out of {Total}", 
+                        Applications.Items?.Count ?? 0, Applications.TotalCount);
                 }
                 else
                 {
-                    ErrorMessage = response.Message ?? "Không thể tải danh sách ứng tuyển";
+                    _logger.LogWarning("Failed to load applications: {Message}", response.Message);
+                    ErrorMessage = response.Message ?? "Không thể tải danh sách đã ứng tuyển";
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Lỗi khi tải danh sách ứng tuyển");
-                ErrorMessage = "Có lỗi xảy ra, vui lòng thử lại sau";
+                _logger.LogError(ex, "Error loading applications");
+                ErrorMessage = "Có lỗi xảy ra khi tải danh sách đã ứng tuyển";
             }
 
             return Page();

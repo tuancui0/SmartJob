@@ -1,0 +1,410 @@
+@page
+@model api.Pages.Candidate.CV.IndexModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Quản lý CV";
+}
+
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-lg border-0 rounded-4">
+                <div class="card-header bg-gradient-primary text-white py-4">
+                    <h4 class="mb-0 text-center">
+                        <i class="fas fa-file-alt me-3"></i> Quản lý CV của bạn
+                    </h4>
+                </div>
+
+                <div class="card-body p-4">
+                    <!-- Thông báo -->
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center" role="alert">
+                            <i class="fas fa-check-circle me-3 fs-4"></i>
+                            @TempData["SuccessMessage"]
+                            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
+                            <i class="fas fa-exclamation-triangle me-3 fs-4"></i>
+                            @Model.ErrorMessage
+                            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    <!-- Form upload -->
+                    <div class="upload-card bg-light p-4 rounded-3 border mb-5">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h5 class="mb-0 text-primary">
+                                <i class="fas fa-cloud-upload-alt me-2"></i> Tải lên CV mới
+                            </h5>
+                            <a href="/candidate/cv/createfromtemplate" class="btn btn-success">
+                                <i class="fas fa-plus-circle"></i> Tạo CV từ mẫu
+                            </a>
+                        </div>
+
+                        <form method="post" enctype="multipart/form-data" id="uploadForm">
+                            @Html.AntiForgeryToken()
+
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <div class="mb-4">
+                                        <label for="CvFile" class="form-label fw-bold">Chọn file CV</label>
+                                        <input type="file" class="form-control form-control-lg" id="CvFile" name="CvFile"
+                                               accept=".pdf,.doc,.docx">
+                                        <div class="form-text text-muted mt-2">
+                                            <i class="fas fa-info-circle me-1"></i>
+                                            Hỗ trợ: PDF, DOC, DOCX • Tối đa 10MB
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="mb-4">
+                                        <label class="form-label fw-bold">&nbsp;</label>
+                                        <div class="form-check mt-2">
+                                            <input class="form-check-input" type="checkbox" id="IsDefault" name="IsDefault">
+                                            <label class="form-check-label fw-medium" for="IsDefault">
+                                                Đặt làm CV mặc định
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary btn-lg w-100" id="uploadBtn">
+                                <i class="fas fa-upload me-2"></i> Tải lên CV
+                            </button>
+
+                            <div class="progress mt-4" id="uploadProgress" style="height: 10px; display: none;">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated bg-success"
+                                     role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0"
+                                     aria-valuemax="100">
+                                    0%
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Danh sách CV -->
+                    <h5 class="mb-4 text-primary">
+                        <i class="fas fa-list-ul me-2"></i> Danh sách CV của bạn
+                    </h5>
+
+                    @if (Model.CVs != null && Model.CVs.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover table-bordered align-middle">
+                                <thead class="table-primary">
+                                    <tr>
+                                        <th style="width: 5%">STT</th>
+                                        <th style="width: 35%">Tên file</th>
+                                        <th style="width: 15%">Kích thước</th>
+                                        <th style="width: 20%">Ngày tải lên</th>
+                                        <th style="width: 10%">Mặc định</th>
+                                        <th style="width: 15%">Thao tác</th>
+                                    </thead>
+                                <tbody>
+                                    @{
+                                        int index = 1;
+                                    }
+                                    @foreach (var cv in Model.CVs)
+                                    {
+                                        <tr>
+                                            <td class="text-center">@index</td>
+                                            <td class="fw-medium">
+                                                <i class="fas @(cv.FileName.EndsWith(".pdf") ? "fa-file-pdf text-danger" : 
+                                                           cv.FileName.EndsWith(".docx") ? "fa-file-word text-primary" : 
+                                                           cv.FileName.EndsWith(".html") ? "fa-file-code text-info" :
+                                                           "fa-file-alt text-secondary") me-2"></i>
+                                                @cv.FileName
+                                            </td>
+                                            <td>@($"{cv.FileSize / 1024:N0} KB")</td>
+                                            <td>@cv.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                                            <td>
+                                                @if (cv.IsDefault)
+                                                {
+                                                    <span class="badge bg-success px-3 py-2">
+                                                        <i class="fas fa-check-circle me-1"></i> Mặc định
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <button type="button" class="btn btn-sm btn-outline-primary" 
+                                                            onclick="setDefaultCv(@cv.CvId)" title="Đặt làm mặc định">
+                                                        <i class="fas fa-star"></i> Đặt mặc định
+                                                    </button>
+                                                }
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm" role="group">
+                                                    <a href="@cv.FileUrl" target="_blank" class="btn btn-info" title="Xem CV">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    <a href="@cv.FileUrl" download class="btn btn-success" title="Tải xuống">
+                                                        <i class="fas fa-download"></i>
+                                                    </a>
+                                                    @if (cv.FileName.EndsWith(".html"))
+                                                    {
+                                                        <a href="/candidate/cv/edit/@cv.CvId" class="btn btn-warning" title="Chỉnh sửa CV">
+                                                            <i class="fas fa-edit"></i>
+                                                        </a>
+                                                    }
+                                                    <button type="button" class="btn btn-danger" 
+                                                            onclick="deleteCv(@cv.CvId)" title="Xóa">
+                                                        <i class="fas fa-trash-alt"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        index++;
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="mt-3 text-muted text-center small">
+                            Tổng số CV: <strong>@Model.CVs.Count</strong> | 
+                            CV mặc định: <strong>@Model.CVs.Count(c => c.IsDefault)</strong>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5 bg-light rounded-3 border">
+                            <i class="fas fa-folder-open fa-5x text-muted mb-4"></i>
+                            <h5 class="text-muted">Bạn chưa có CV nào</h5>
+                            <p class="text-muted">Hãy tải lên CV đầu tiên hoặc tạo CV từ mẫu để bắt đầu ứng tuyển!</p>
+                            <div class="mt-3">
+                                <a href="/candidate/cv/createfromtemplate" class="btn btn-success me-2">
+                                    <i class="fas fa-plus-circle"></i> Tạo CV từ mẫu
+                                </a>
+                                <button type="button" class="btn btn-primary" onclick="document.getElementById('CvFile').click();">
+                                    <i class="fas fa-upload"></i> Tải lên CV
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card-header.bg-gradient-primary {
+        background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+    }
+    .table th, .table td {
+        vertical-align: middle;
+    }
+    .btn-group-sm .btn {
+        padding: 0.25rem 0.5rem;
+    }
+    .btn-outline-primary:hover {
+        color: white;
+    }
+    .upload-card {
+        background: #89c4ff;
+    }
+    
+    /* SweetAlert2 tùy chỉnh */
+    .swal2-popup {
+        border-radius: 12px;
+        font-family: 'Segoe UI', sans-serif;
+    }
+    .swal2-confirm {
+        background-color: #0d6efd !important;
+        border: none !important;
+    }
+    .swal2-cancel {
+        background-color: #e9ecef !important;
+        color: #333 !important;
+    }
+    .swal2-title {
+        color: #0d6efd;
+    }
+</style>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // Lấy token CSRF
+        const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+        
+        // Toast thông báo nhanh
+        function showToast(icon, message) {
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: icon,
+                title: message,
+                showConfirmButton: false,
+                timer: 2000,
+                timerProgressBar: true
+            });
+        }
+        
+        // Đặt CV mặc định
+        function setDefaultCv(cvId) {
+            Swal.fire({
+                title: 'Xác nhận',
+                text: "Đặt CV này làm mặc định?",
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Đồng ý',
+                cancelButtonText: 'Hủy',
+                confirmButtonColor: '#0d6efd',
+                cancelButtonColor: '#6c757d'
+            }).then((result) => {
+                if (!result.isConfirmed) return;
+                
+                Swal.fire({
+                    title: 'Đang xử lý...',
+                    text: 'Vui lòng chờ',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+                
+                fetch(`/api/cv/${cvId}/set-default`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': token
+                    }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success || (data.data && data.data.message)) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Thành công!',
+                            text: 'Đã đặt CV làm mặc định',
+                            confirmButtonColor: '#0d6efd'
+                        }).then(() => location.reload());
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Lỗi!',
+                            text: data.message || data.data?.message || 'Không xác định',
+                            confirmButtonColor: '#0d6efd'
+                        });
+                    }
+                })
+                .catch(err => {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Lỗi!',
+                        text: err.message || 'Có lỗi xảy ra',
+                        confirmButtonColor: '#0d6efd'
+                    });
+                });
+            });
+        }
+        
+        // Xóa CV
+        function deleteCv(cvId) {
+            Swal.fire({
+                title: 'Xóa CV?',
+                text: "Bạn có chắc chắn muốn xóa CV này? Hành động không thể hoàn tác!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Xóa',
+                cancelButtonText: 'Hủy',
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d'
+            }).then((result) => {
+                if (!result.isConfirmed) return;
+                
+                Swal.fire({
+                    title: 'Đang xóa...',
+                    text: 'Vui lòng chờ',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+                
+                fetch(`/api/cv/${cvId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': token
+                    }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success || (data.data && data.data.message)) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Đã xóa!',
+                            text: 'CV đã được xóa thành công',
+                            confirmButtonColor: '#0d6efd'
+                        }).then(() => location.reload());
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Lỗi!',
+                            text: data.message || data.data?.message || 'Không xác định',
+                            confirmButtonColor: '#0d6efd'
+                        });
+                    }
+                })
+                .catch(err => {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Lỗi!',
+                        text: err.message || 'Có lỗi xảy ra',
+                        confirmButtonColor: '#0d6efd'
+                    });
+                });
+            });
+        }
+        
+        // Xử lý upload form
+        const uploadForm = document.getElementById('uploadForm');
+        if (uploadForm) {
+            uploadForm.addEventListener('submit', function (e) {
+                const fileInput = document.getElementById('CvFile');
+                
+                if (!fileInput.files.length) {
+                    e.preventDefault();
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Thiếu file',
+                        text: 'Vui lòng chọn file CV!',
+                        confirmButtonColor: '#0d6efd'
+                    });
+                    return false;
+                }
+                
+                const progressBar = document.getElementById('uploadProgress');
+                const btn = document.getElementById('uploadBtn');
+                
+                if (progressBar) {
+                    progressBar.style.display = 'block';
+                }
+                
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Đang tải lên...';
+                }
+                
+                let progress = 0;
+                const interval = setInterval(() => {
+                    progress += 12;
+                    if (progress <= 95 && progressBar) {
+                        const bar = progressBar.querySelector('.progress-bar');
+                        if (bar) {
+                            bar.style.width = progress + '%';
+                            bar.textContent = progress + '%';
+                        }
+                    }
+                }, 400);
+            });
+        }
+    </script>
+}

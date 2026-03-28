@@ -1,4 +1,5 @@
 // Pages/Account/RegisterEmployer.cshtml.cs
+
 using api.DTOs.Accounts;
 using api.Services.Frontend;
 using Microsoft.AspNetCore.Mvc;
@@ -11,11 +12,16 @@ namespace api.Pages.Account
     {
         private readonly AccountService _accountService;
         private readonly ILogger<RegisterEmployerModel> _logger;
+        private readonly IWebHostEnvironment _webHostEnvironment;
 
-        public RegisterEmployerModel(AccountService accountService, ILogger<RegisterEmployerModel> logger)
+        public RegisterEmployerModel(
+            AccountService accountService, 
+            ILogger<RegisterEmployerModel> logger,
+            IWebHostEnvironment webHostEnvironment)
         {
             _accountService = accountService;
             _logger = logger;
+            _webHostEnvironment = webHostEnvironment;
         }
 
         [BindProperty]
@@ -48,11 +54,91 @@ namespace api.Pages.Account
         [BindProperty]
         public string? TaxCode { get; set; }
 
+        [BindProperty]
+        public IFormFile? CompanyLogoFile { get; set; }
+
+        [BindProperty]
+        public string? CompanyLogoBase64 { get; set; }
+
         public string ErrorMessage { get; set; } = string.Empty;
         public string SuccessMessage { get; set; } = string.Empty;
 
         public void OnGet()
         {
+        }
+
+        private async Task<string?> SaveCompanyLogoAsync()
+        {
+            // Ưu tiên file upload
+            if (CompanyLogoFile != null && CompanyLogoFile.Length > 0)
+            {
+                // Kiểm tra kích thước (tối đa 2MB)
+                if (CompanyLogoFile.Length > 2 * 1024 * 1024)
+                {
+                    ModelState.AddModelError(string.Empty, "File logo quá lớn (tối đa 2MB)");
+                    return null;
+                }
+
+                // Kiểm tra định dạng
+                var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
+                var extension = Path.GetExtension(CompanyLogoFile.FileName).ToLowerInvariant();
+                if (!allowedExtensions.Contains(extension))
+                {
+                    ModelState.AddModelError(string.Empty, "Chỉ hỗ trợ file JPG, JPEG, PNG, GIF, WEBP");
+                    return null;
+                }
+
+                // Tạo tên file duy nhất
+                var uniqueFileName = $"{Guid.NewGuid()}{extension}";
+                var uploadFolder = Path.Combine(_webHostEnvironment.WebRootPath, "uploads", "employer-logos");
+                
+                // Tạo thư mục nếu chưa tồn tại
+                if (!Directory.Exists(uploadFolder))
+                {
+                    Directory.CreateDirectory(uploadFolder);
+                }
+
+                var filePath = Path.Combine(uploadFolder, uniqueFileName);
+                
+                // Lưu file
+                using (var stream = new FileStream(filePath, FileMode.Create))
+                {
+                    await CompanyLogoFile.CopyToAsync(stream);
+                }
+
+                // Trả về URL tương đối
+                return $"/uploads/employer-logos/{uniqueFileName}";
+            }
+            
+            // Nếu có base64 (từ preview)
+            if (!string.IsNullOrEmpty(CompanyLogoBase64) && CompanyLogoBase64.StartsWith("data:image"))
+            {
+                try
+                {
+                    var base64Data = CompanyLogoBase64.Substring(CompanyLogoBase64.IndexOf(',') + 1);
+                    var imageData = Convert.FromBase64String(base64Data);
+                    
+                    var extension = CompanyLogoBase64.Contains("png") ? ".png" : ".jpg";
+                    var uniqueFileName = $"{Guid.NewGuid()}{extension}";
+                    var uploadFolder = Path.Combine(_webHostEnvironment.WebRootPath, "uploads", "employer-logos");
+                    
+                    if (!Directory.Exists(uploadFolder))
+                    {
+                        Directory.CreateDirectory(uploadFolder);
+                    }
+
+                    var filePath = Path.Combine(uploadFolder, uniqueFileName);
+                    await System.IO.File.WriteAllBytesAsync(filePath, imageData);
+                    
+                    return $"/uploads/employer-logos/{uniqueFileName}";
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error saving logo from base64");
+                }
+            }
+
+            return null;
         }
 
         public async Task<IActionResult> OnPostAsync()
@@ -71,6 +157,9 @@ namespace api.Pages.Account
 
             try
             {
+                // Lưu logo và lấy URL
+                var logoUrl = await SaveCompanyLogoAsync();
+                
                 var request = new RegisterEmployerRequest
                 {
                     Email = Email,
@@ -81,11 +170,12 @@ namespace api.Pages.Account
                     CompanyAddress = CompanyAddress,
                     Website = Website,
                     Description = Description,
-                    TaxCode = TaxCode
+                    TaxCode = TaxCode,
+                    CompanyLogo = logoUrl  // THÊM DÒNG NÀY - GỬI LOGO LÊN BACKEND
                 };
 
-                _logger.LogInformation("Attempting to register employer with email: {Email}, company: {Company}", 
-                    Email, CompanyName);
+                _logger.LogInformation("Attempting to register employer with email: {Email}, company: {Company}, logo: {Logo}", 
+                    Email, CompanyName, logoUrl);
 
                 var response = await _accountService.RegisterEmployerAsync(request);
 
@@ -93,57 +183,26 @@ namespace api.Pages.Account
                 {
                     _logger.LogInformation("Employer registered successfully: {Email}", Email);
                     
-                    // Log response data để debug
-                    _logger.LogInformation("Access Token received: {TokenLength}", response.Data.AccessToken?.Length ?? 0);
-                    _logger.LogInformation("Refresh Token received: {TokenLength}", response.Data.RefreshToken?.Length ?? 0);
-                    
-                    // Lưu thông tin user vào session - SỬA ĐOẠN NÀY
+                    // Lưu thông tin user vào session
                     if (response.Data.User != null)
                     {
-                        string? userId = null;
-                        
-                        // Cast object sang UserResponse
-                        if (response.Data.User is UserResponse userAsUserResponse)
+                        try
                         {
-                            var userJson = JsonSerializer.Serialize(userAsUserResponse);
-                            HttpContext.Session.SetString("CurrentUser", userJson);
-                            userId = userAsUserResponse.Id;
-                            _logger.LogInformation("User saved to session: {UserId}", userId);
-                        }
-                        else
-                        {
-                            // Thử convert bằng JsonSerializer
-                            try
+                            var userJson = JsonSerializer.Serialize(response.Data.User);
+                            var convertedUser = JsonSerializer.Deserialize<UserResponse>(userJson);
+                            if (convertedUser != null)
                             {
-                                var userJson = JsonSerializer.Serialize(response.Data.User);
-                                var convertedUser = JsonSerializer.Deserialize<UserResponse>(userJson);
-                                if (convertedUser != null)
-                                {
-                                    HttpContext.Session.SetString("CurrentUser", userJson);
-                                    userId = convertedUser.Id;
-                                    _logger.LogInformation("User saved to session (converted): {UserId}", userId);
-                                }
-                                else
-                                {
-                                    _logger.LogWarning("Could not deserialize user data to UserResponse");
-                                }
-                            }
-                            catch (Exception ex)
-                            {
-                                _logger.LogWarning(ex, "Error converting user data to UserResponse");
+                                HttpContext.Session.SetString("CurrentUser", userJson);
+                                _logger.LogInformation("User saved to session");
                             }
                         }
-                        
-                        // Kiểm tra lại session
-                        var savedUser = HttpContext.Session.GetString("CurrentUser");
-                        _logger.LogInformation("Session verification: {HasData}", !string.IsNullOrEmpty(savedUser));
-                    }
-                    else
-                    {
-                        _logger.LogWarning("User data is null in response");
+                        catch (Exception ex)
+                        {
+                            _logger.LogWarning(ex, "Error converting user data");
+                        }
                     }
                     
-                    // Lưu token vào cookie nếu cần
+                    // Lưu token vào cookie
                     if (!string.IsNullOrEmpty(response.Data.AccessToken))
                     {
                         Response.Cookies.Append("AccessToken", response.Data.AccessToken, new CookieOptions
@@ -153,7 +212,6 @@ namespace api.Pages.Account
                             SameSite = SameSiteMode.Lax,
                             Expires = DateTime.UtcNow.AddDays(7)
                         });
-                        _logger.LogInformation("AccessToken cookie saved");
                     }
                     
                     if (!string.IsNullOrEmpty(response.Data.RefreshToken))
@@ -165,7 +223,6 @@ namespace api.Pages.Account
                             SameSite = SameSiteMode.Lax,
                             Expires = DateTime.UtcNow.AddDays(7)
                         });
-                        _logger.LogInformation("RefreshToken cookie saved");
                     }
                     
                     TempData["SuccessMessage"] = "Đăng ký tài khoản nhà tuyển dụng thành công!";
@@ -181,7 +238,6 @@ namespace api.Pages.Account
                         foreach (var error in response.Errors)
                         {
                             ModelState.AddModelError(string.Empty, error);
-                            _logger.LogWarning("Registration error: {Error}", error);
                         }
                     }
                     return Page();

@@ -19,6 +19,7 @@ namespace api.DTOs.Accounts
         [Required]
         [Phone]
         public string PhoneNumber { get; set; }
+        public string CompanyLogo { get; set; }
 
         [Required]
         public string CompanyName { get; set; }

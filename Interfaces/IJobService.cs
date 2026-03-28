@@ -125,7 +125,7 @@ namespace api.Interfaces
             int jobId,
             int employerId,
             string? status = null,
-            string? sort = "match_score_desc", // match_score_desc, applied_date_desc...
+            string? sort = "applied_date_desc", // match_score_desc, applied_date_desc...
             int page = 1,
             int pageSize = 20);
 
@@ -149,5 +149,6 @@ namespace api.Interfaces
         /// Tăng view cho job (gọi khi candidate xem chi tiết)
         /// </summary>
         Task IncrementJobViewsAsync(int jobId);
+
     }
 }

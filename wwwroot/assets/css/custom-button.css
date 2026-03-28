@@ -1,0 +1,172 @@
+/* ========== CUSTOM BUTTON STYLES - BLUE THEME ========== */
+
+/* Màu xanh chủ đạo */
+:root {
+    --primary-blue: #0d6efd;
+    --primary-blue-dark: #0a58ca;
+    --primary-blue-light: #3b82f6;
+    --primary-blue-soft: #e7f1ff;
+}
+
+/* Nút xem (View) */
+.btn-view {
+    background-color: var(--primary-blue) !important;
+    border-color: var(--primary-blue) !important;
+    color: #000000 !important;
+}
+.btn-view:hover {
+    background-color: var(--primary-blue-dark) !important;
+    border-color: var(--primary-blue-dark) !important;
+    color: #000000 !important;
+}
+
+/* Nút tải xuống (Download) */
+.btn-download {
+    background-color: var(--primary-blue) !important;
+    border-color: var(--primary-blue) !important;
+    color: #000000 !important;
+}
+.btn-download:hover {
+    background-color: var(--primary-blue-dark) !important;
+    border-color: var(--primary-blue-dark) !important;
+    color: #000000 !important;
+}
+
+/* Nút chỉnh sửa (Edit) */
+.btn-edit {
+    background-color: var(--primary-blue) !important;
+    border-color: var(--primary-blue) !important;
+    color: #000000 !important;
+}
+.btn-edit:hover {
+    background-color: var(--primary-blue-dark) !important;
+    border-color: var(--primary-blue-dark) !important;
+    color: #000000 !important;
+}
+
+/* Nút xóa (Delete) */
+.btn-delete {
+    background-color: var(--primary-blue) !important;
+    border-color: var(--primary-blue) !important;
+    color: #000000 !important;
+}
+.btn-delete:hover {
+    background-color: var(--primary-blue-dark) !important;
+    border-color: var(--primary-blue-dark) !important;
+    color: #000000 !important;
+}
+
+/* Nút đặt mặc định (Set Default) */
+.btn-set-default {
+    background-color: var(--primary-blue) !important;
+    border: 1px solid var(--primary-blue) !important;
+    color: #000000 !important;
+    padding: 0.25rem 0.5rem !important;
+    font-size: 0.875rem !important;
+    border-radius: 6px !important;
+}
+.btn-set-default:hover {
+    background-color: var(--primary-blue-dark) !important;
+    border-color: var(--primary-blue-dark) !important;
+    color: #000000 !important;
+}
+
+/* Nút tạo CV từ mẫu */
+.btn-create-template {
+    background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-blue-dark) 100%) !important;
+    border: none !important;
+    color: #000000 !important;
+    padding: 0.5rem 1rem !important;
+    border-radius: 8px !important;
+}
+.btn-create-template:hover {
+    background: linear-gradient(135deg, var(--primary-blue-dark) 0%, #054a9e 100%) !important;
+    color: #000000 !important;
+    transform: translateY(-1px);
+}
+
+/* Nút upload */
+.btn-upload {
+    background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-blue-dark) 100%) !important;
+    border: none !important;
+    color: #000000 !important;
+    padding: 0.75rem 1rem !important;
+    border-radius: 8px !important;
+    font-weight: 600 !important;
+}
+.btn-upload:hover {
+    background: linear-gradient(135deg, var(--primary-blue-dark) 0%, #054a9e 100%) !important;
+    color: #000000 !important;
+    transform: translateY(-1px);
+}
+
+/* Nút quay lại (Back) */
+.btn-back {
+    background-color: var(--primary-blue) !important;
+    border-color: var(--primary-blue) !important;
+    color: #000000 !important;
+}
+.btn-back:hover {
+    background-color: var(--primary-blue-dark) !important;
+    border-color: var(--primary-blue-dark) !important;
+    color: #000000 !important;
+}
+
+/* Bảng CV */
+.table-cv {
+    border-radius: 12px !important;
+    overflow: hidden !important;
+}
+.table-cv thead th {
+    background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-blue-dark) 100%) !important;
+    color: #000000 !important;
+    font-weight: 600 !important;
+    border: none !important;
+    padding: 12px !important;
+}
+.table-cv tbody tr:hover {
+    background-color: var(--primary-blue-soft) !important;
+}
+.table-cv tbody td {
+    vertical-align: middle !important;
+    padding: 12px !important;
+}
+
+/* Card Header */
+.card-header.bg-gradient-primary {
+    background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-blue-dark) 100%) !important;
+    border: none !important;
+    color: #000000 !important;
+}
+
+/* Badge mặc định */
+.badge.bg-success {
+    background-color: var(--primary-blue) !important;
+    color: #000000 !important;
+}
+
+/* Link */
+a {
+    color: var(--primary-blue) !important;
+}
+a:hover {
+    color: var(--primary-blue-dark) !important;
+}
+
+/* Progress bar upload */
+.progress-bar {
+    background: linear-gradient(90deg, var(--primary-blue) 0%, var(--primary-blue-light) 100%) !important;
+    color: #000000 !important;
+}
+
+/* Alert thông báo */
+.alert-success {
+    background-color: #d1fae5 !important;
+    border-left: 4px solid var(--primary-blue) !important;
+    color: #000000 !important;
+}
+.alert-danger {
+    background-color: #fee2e2 !important;
+    border-left: 4px solid var(--primary-blue) !important;
+    color: #000000 !important;
+}

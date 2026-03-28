@@ -1,171 +1,172 @@
-@page "{id}"
-@model api.Pages.Employer.Jobs.ApplicantsModel
+@page "{id:int}"
+@model api.Pages.Employer.JobApplicantsModel
 @{
     Layout = "_Layout";
     ViewData["Title"] = $"Ứng viên - {Model.JobTitle}";
 }
 
-<div class="container-fluid py-4">
-    <!-- Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h2 class="mb-1">Ứng viên: @Model.JobTitle</h2>
-            <p class="text-muted">Quản lý tất cả ứng viên đã ứng tuyển</p>
+@functions {
+    public static string FormatFileSize(long bytes)
+    {
+        if (bytes <= 0) return "0 B";
+        string[] sizes = { "B", "KB", "MB", "GB" };
+        int order = (int)Math.Log(bytes, 1024);
+        return $"{bytes / Math.Pow(1024, order):0.##} {sizes[order]}";
+    }
+    
+    public static string Truncate(string value, int maxLength)
+    {
+        if (string.IsNullOrEmpty(value)) return string.Empty;
+        return value.Length <= maxLength ? value : value.Substring(0, maxLength) + "...";
+    }
+}
+
+<main>
+    <div class="container py-4">
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="h2 mb-2">Danh sách ứng viên</h1>
+                <p class="text-muted">@Model.JobTitle - Tổng số: @Model.Applications.TotalCount ứng viên</p>
+            </div>
+            <a href="/employer/jobs" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Quay lại
+            </a>
         </div>
-        <a asp-page="./Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Quay lại
-        </a>
-    </div>
 
-    <!-- Messages -->
-    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
-    {
-        <div class="alert alert-success">@Model.SuccessMessage</div>
-    }
-
-    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
-    {
-        <div class="alert alert-danger">@Model.ErrorMessage</div>
-    }
-
-    <!-- Filter và Sort -->
-    <div class="card mb-4">
-        <div class="card-body">
-            <form method="get" class="row g-3">
-                <input type="hidden" name="id" value="@Model.JobId" />
-                
-                <div class="col-md-4">
-                    <label class="form-label">Trạng thái</label>
-                    <select name="status" class="form-select" onchange="this.form.submit()">
-                        <option value="">Tất cả</option>
-                        <option value="Pending" selected="@(Model.Status == "Pending")">Đang chờ</option>
-                        <option value="Reviewed" selected="@(Model.Status == "Reviewed")">Đã xem</option>
-                        <option value="Interviewed" selected="@(Model.Status == "Interviewed")">Phỏng vấn</option>
-                        <option value="Accepted" selected="@(Model.Status == "Accepted")">Được nhận</option>
-                        <option value="Rejected" selected="@(Model.Status == "Rejected")">Từ chối</option>
-                    </select>
-                </div>
-
-                <div class="col-md-4">
-                    <label class="form-label">Sắp xếp</label>
-                    <select name="sort" class="form-select" onchange="this.form.submit()">
-                        <option value="applied_date_desc" selected="@(Model.Sort == "applied_date_desc")">Mới nhất</option>
-                        <option value="applied_date_asc" selected="@(Model.Sort == "applied_date_asc")">Cũ nhất</option>
-                        <option value="match_score_desc" selected="@(Model.Sort == "match_score_desc")">Độ phù hợp cao nhất</option>
-                    </select>
-                </div>
-
-                <div class="col-md-4">
-                    <label class="form-label">&nbsp;</label>
-                    <div>
-                        <a asp-page="./Applicants" asp-route-id="@Model.JobId" class="btn btn-secondary d-block">
-                            Xóa bộ lọc
+        <!-- Filters -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <form method="get" class="row g-3 align-items-end">
+                    <input type="hidden" name="id" value="@Model.JobId" />
+                    
+                    <div class="col-md-3">
+                        <label class="form-label">Trạng thái</label>
+                        <select name="Status" class="form-select" onchange="this.form.submit()">
+                            @foreach (var option in Model.StatusOptions)
+                            {
+                                <option value="@option.Value" selected="@(option.Value == Model.Status)">
+                                    @option.Text
+                                </option>
+                            }
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-3">
+                        <label class="form-label">Sắp xếp</label>
+                        <select name="Sort" class="form-select" onchange="this.form.submit()">
+                            @foreach (var option in Model.SortOptions)
+                            {
+                                <option value="@option.Value" selected="@(option.Value == Model.Sort)">
+                                    @option.Text
+                                </option>
+                            }
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-2">
+                        <label class="form-label">Hiển thị</label>
+                        <select name="PageSize" class="form-select" onchange="this.form.submit()">
+                            <option value="10" selected="@(Model.PageSize == 10)">10</option>
+                            <option value="20" selected="@(Model.PageSize == 20)">20</option>
+                            <option value="50" selected="@(Model.PageSize == 50)">50</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-2">
+                        <a href="/employer/jobs/applicants/@Model.JobId" class="btn btn-outline-secondary w-100">
+                            <i class="fas fa-redo me-2"></i>Đặt lại
                         </a>
                     </div>
-                </div>
-            </form>
+                </form>
+            </div>
         </div>
-    </div>
 
-    <!-- Applicants List -->
-    @if (Model.Applicants.Items != null && Model.Applicants.Items.Any())
-    {
-        <div class="row">
-            @foreach (var applicant in Model.Applicants.Items)
+        <!-- Applications List -->
+        @if (Model.Applications.Items != null && Model.Applications.Items.Any())
+        {
+            foreach (var app in Model.Applications.Items)
             {
-                <div class="col-12 mb-3">
-                    <div class="card">
-                        <div class="card-body">
-                            <div class="row align-items-center">
-                                <div class="col-md-6">
-                                    <h5 class="card-title mb-1">@applicant.JobTitle</h5>
-                                    <p class="text-muted mb-2">
-                                        <i class="bi bi-building"></i> @applicant.CompanyName
-                                    </p>
-                                    <p class="mb-2">
-                                        <span class="badge bg-@Model.StatusColors.GetValueOrDefault(applicant.Status, "secondary")">
-                                            @applicant.Status
-                                        </span>
-                                        <small class="text-muted ms-2">
-                                            Ứng tuyển: @applicant.AppliedDate.ToString("dd/MM/yyyy HH:mm")
-                                        </small>
-                                    </p>
+                <div class="card shadow-sm mb-3">
+                    <div class="card-body p-4">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <h5 class="mb-1">@app.CandidateName</h5>
+                                <div class="text-muted small mb-2">
+                                    <i class="far fa-envelope me-1"></i>@(string.IsNullOrEmpty(app.CandidateEmail) ? "Chưa có email" : app.CandidateEmail)
                                 </div>
-
-                                <div class="col-md-6">
-                                    <div class="d-flex justify-content-end gap-2">
-                                        <!-- Quick status update -->
-                                        <div class="btn-group me-2">
-                                            <button type="button" class="btn btn-outline-secondary dropdown-toggle" 
-                                                    data-bs-toggle="dropdown">
-                                                Cập nhật trạng thái
-                                            </button>
-                                            <ul class="dropdown-menu">
-                                                <li>
-                                                    <form method="post" asp-page-handler="UpdateStatus" asp-route-id="@Model.JobId">
-                                                        <input type="hidden" name="ApplicationId" value="@applicant.Id" />
-                                                        <input type="hidden" name="NewStatus" value="Reviewed" />
-                                                        <button type="submit" class="dropdown-item">Đã xem</button>
-                                                    </form>
-                                                </li>
-                                                <li>
-                                                    <form method="post" asp-page-handler="UpdateStatus" asp-route-id="@Model.JobId">
-                                                        <input type="hidden" name="ApplicationId" value="@applicant.Id" />
-                                                        <input type="hidden" name="NewStatus" value="Interviewed" />
-                                                        <button type="submit" class="dropdown-item">Phỏng vấn</button>
-                                                    </form>
-                                                </li>
-                                                <li>
-                                                    <form method="post" asp-page-handler="UpdateStatus" asp-route-id="@Model.JobId">
-                                                        <input type="hidden" name="ApplicationId" value="@applicant.Id" />
-                                                        <input type="hidden" name="NewStatus" value="Accepted" />
-                                                        <button type="submit" class="dropdown-item text-success">Chấp nhận</button>
-                                                    </form>
-                                                </li>
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li>
-                                                    <form method="post" asp-page-handler="UpdateStatus" asp-route-id="@Model.JobId">
-                                                        <input type="hidden" name="ApplicationId" value="@applicant.Id" />
-                                                        <input type="hidden" name="NewStatus" value="Rejected" />
-                                                        <button type="submit" class="dropdown-item text-danger">Từ chối</button>
-                                                    </form>
-                                                </li>
-                                            </ul>
-                                        </div>
-
-                                        <a asp-page="./ApplicationDetail" asp-route-id="@applicant.Id" 
-                                           class="btn btn-primary">
-                                            <i class="bi bi-eye"></i> Chi tiết
-                                        </a>
-                                    </div>
-
-                                    @if (!string.IsNullOrEmpty(applicant.Feedback))
+                                <div class="small text-muted">
+                                    <i class="far fa-calendar-alt me-1"></i>Ứng tuyển: @app.AppliedDate.ToString("dd/MM/yyyy HH:mm")
+                                </div>
+                            </div>
+                            <div class="col-md-4 text-md-end">
+                                <span class="badge bg-@(app.Status?.ToLower() switch {
+                                    "pending" => "warning",
+                                    "reviewed" => "info",
+                                    "interviewed" => "primary",
+                                    "accepted" => "success",
+                                    "rejected" => "danger",
+                                    _ => "secondary"
+                                }) px-3 py-2">
+                                    @(app.Status?.ToLower() switch {
+                                        "pending" => "Chờ xét duyệt",
+                                        "reviewed" => "Đã xem",
+                                        "interviewed" => "Đã phỏng vấn",
+                                        "accepted" => "Đã chấp nhận",
+                                        "rejected" => "Từ chối",
+                                        _ => app.Status ?? "Không xác định"
+                                    })
+                                </span>
+                            </div>
+                        </div>
+                        
+                        @if (!string.IsNullOrEmpty(app.CVFileName))
+                        {
+                            <div class="mt-3 pt-2 border-top">
+                                <small class="text-muted">CV:</small>
+                                <a href="@app.CVFileUrl" target="_blank" class="small ms-2">
+                                    <i class="fas fa-file-pdf text-danger"></i> @app.CVFileName
+                                    @if (app.CVFileSize.HasValue)
                                     {
-                                        <div class="mt-2 p-2 bg-light rounded">
-                                            <small><strong>Phản hồi:</strong> @applicant.Feedback</small>
-                                        </div>
+                                        <span class="text-muted">(@FormatFileSize(app.CVFileSize.Value))</span>
                                     }
-                                </div>
+                                </a>
+                            </div>
+                        }
+                        
+                        @if (!string.IsNullOrEmpty(app.CoverLetter))
+                        {
+                            <div class="mt-2">
+                                <small class="text-muted">Thư giới thiệu:</small>
+                                <p class="small text-muted mb-0">@Truncate(app.CoverLetter, 150)</p>
+                            </div>
+                        }
+                        
+                        <div class="mt-3">
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                                    <i class="fas fa-edit me-1"></i>Cập nhật trạng thái
+                                </button>
+                                <ul class="dropdown-menu">
+                                    <li><button class="dropdown-item" onclick="updateStatus(@app.Id, 'Reviewed')">Đã xem</button></li>
+                                    <li><button class="dropdown-item" onclick="updateStatus(@app.Id, 'Interviewed')">Đã phỏng vấn</button></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><button class="dropdown-item" onclick="updateStatus(@app.Id, 'Accepted')">Chấp nhận</button></li>
+                                    <li><button class="dropdown-item" onclick="updateStatus(@app.Id, 'Rejected')">Từ chối</button></li>
+                                </ul>
                             </div>
                         </div>
                     </div>
                 </div>
             }
-        </div>
-
-        <!-- Pagination -->
-        @if (Model.Applicants.TotalPages > 1)
-        {
-            <nav class="mt-4">
+            
+            <!-- Pagination -->
+            <nav aria-label="Page navigation">
                 <ul class="pagination justify-content-center">
-                    @for (int i = 1; i <= Model.Applicants.TotalPages; i++)
+                    @for (int i = 1; i <= Model.Applications.TotalPages; i++)
                     {
-                        <li class="page-item @(i == Model.Applicants.Page ? "active" : "")">
-                            <a class="page-link" asp-page="./Applicants" 
-                               asp-route-id="@Model.JobId"
-                               asp-route-status="@Model.Status"
-                               asp-route-sort="@Model.Sort"
-                               asp-route-page="@i">
+                        <li class="page-item @(i == Model.Applications.Page ? "active" : "")">
+                            <a class="page-link" href="?id=@Model.JobId&Status=@Model.Status&Sort=@Model.Sort&PageSize=@Model.PageSize&page=@i">
                                 @i
                             </a>
                         </li>
@@ -173,50 +174,42 @@
                 </ul>
             </nav>
         }
-    }
-    else
-    {
-        <div class="text-center py-5">
-            <div class="mb-4">
-                <i class="bi bi-people fs-1 text-muted"></i>
+        else
+        {
+            <div class="text-center py-5">
+                <i class="fas fa-users fa-4x text-muted mb-3"></i>
+                <h5 class="text-muted">Chưa có ứng viên nào</h5>
             </div>
-            <h4 class="text-muted mb-3">Chưa có ứng viên nào</h4>
-            <p class="mb-4">Hiện chưa có ứng viên ứng tuyển vị trí này</p>
-        </div>
-    }
-</div>
-
-<!-- Modal Feedback -->
-<div class="modal fade" id="feedbackModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <form method="post" asp-page-handler="UpdateStatus" asp-route-id="@Model.JobId">
-                <div class="modal-header">
-                    <h5 class="modal-title">Phản hồi ứng viên</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <input type="hidden" name="ApplicationId" id="modalApplicationId" />
-                    <input type="hidden" name="NewStatus" id="modalNewStatus" />
-                    
-                    <div class="mb-3">
-                        <label class="form-label">Phản hồi</label>
-                        <textarea name="Feedback" class="form-control" rows="4"></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-                    <button type="submit" class="btn btn-primary">Gửi phản hồi</button>
-                </div>
-            </form>
-        </div>
+        }
     </div>
-</div>
+</main>
 
-<script>
-    function openFeedbackModal(applicationId, status) {
-        document.getElementById('modalApplicationId').value = applicationId;
-        document.getElementById('modalNewStatus').value = status;
-        new bootstrap.Modal(document.getElementById('feedbackModal')).show();
-    }
-</script>
+@section Scripts {
+    <script>
+        function updateStatus(applicationId, newStatus) {
+            const form = document.createElement('form');
+            form.method = 'post';
+            form.action = '?handler=UpdateStatus';
+            
+            const inputs = [
+                { name: 'applicationId', value: applicationId },
+                { name: 'newStatus', value: newStatus },
+                { name: 'JobId', value: '@Model.JobId' },
+                { name: 'Status', value: '@Model.Status' },
+                { name: 'Sort', value: '@Model.Sort' },
+                { name: 'Page', value: '@Model.Page' }
+            ];
+            
+            inputs.forEach(input => {
+                const field = document.createElement('input');
+                field.type = 'hidden';
+                field.name = input.name;
+                field.value = input.value;
+                form.appendChild(field);
+            });
+            
+            document.body.appendChild(form);
+            form.submit();
+        }
+    </script>
+}

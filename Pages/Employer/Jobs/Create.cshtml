@@ -70,7 +70,7 @@
                                             <label asp-for="Job.SalaryFrom" class="form-label fw-bold">Lương tối thiểu (VNĐ)</label>
                                             <div class="input-group">
                                                 <input asp-for="Job.SalaryFrom" name="Job.SalaryFrom" id="Job_SalaryFrom" 
-                                                       class="form-control" type="number" min="0" step="100000" />
+                                                       class="form-control" type="number" min="0" step="10" />
                                                 <span class="input-group-text">VNĐ</span>
                                             </div>
                                             <span asp-validation-for="Job.SalaryFrom" class="text-danger"></span>
@@ -79,7 +79,7 @@
                                             <label asp-for="Job.SalaryTo" class="form-label fw-bold">Lương tối đa (VNĐ)</label>
                                             <div class="input-group">
                                                 <input asp-for="Job.SalaryTo" name="Job.SalaryTo" id="Job_SalaryTo" 
-                                                       class="form-control" type="number" min="0" step="100000" />
+                                                       class="form-control" type="number" min="0" step="10" />
                                                 <span class="input-group-text">VNĐ</span>
                                             </div>
                                             <span asp-validation-for="Job.SalaryTo" class="text-danger"></span>

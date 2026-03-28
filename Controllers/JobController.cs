@@ -9,6 +9,7 @@ using api.Data;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.EntityFrameworkCore;
 
 namespace api.Controllers
 {
@@ -19,7 +20,7 @@ namespace api.Controllers
         private readonly IJobService _jobService;
         private readonly ILogger<JobsController> _logger;
         private readonly ApplicationDBContext _context;
-        
+
         public JobsController(IJobService jobService, ILogger<JobsController> logger, ApplicationDBContext context)
         {
             _jobService = jobService;
@@ -31,7 +32,7 @@ namespace api.Controllers
         private int GetCurrentCandidateProfileId()
         {
             _logger.LogInformation("Getting CandidateProfileId from claims");
-            
+
             // Log tất cả claims để debug
             foreach (var claim in User.Claims)
             {
@@ -46,13 +47,13 @@ namespace api.Controllers
 
             if (string.IsNullOrEmpty(profileIdStr) || !int.TryParse(profileIdStr, out int profileId) || profileId <= 0)
             {
-                _logger.LogWarning("Could not find valid CandidateProfileId. Claims available: {Claims}", 
+                _logger.LogWarning("Could not find valid CandidateProfileId. Claims available: {Claims}",
                     string.Join(", ", User.Claims.Select(c => $"{c.Type}={c.Value}")));
-                    
-                throw new ErrorException("Không tìm thấy thông tin profile ứng viên. Vui lòng đăng nhập lại.", 
+
+                throw new ErrorException("Không tìm thấy thông tin profile ứng viên. Vui lòng đăng nhập lại.",
                     StatusCodes.Status401Unauthorized);
             }
-            
+
             _logger.LogInformation("Found CandidateProfileId: {ProfileId}", profileId);
             return profileId;
         }
@@ -136,7 +137,7 @@ namespace api.Controllers
         }
 
         [HttpPost("{id}/apply")]
-        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}", 
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
                    Roles = "Candidate")]
         public async Task<IActionResult> ApplyJob(int id, [FromBody] ApplyJobRequestDto request)
         {
@@ -153,7 +154,7 @@ namespace api.Controllers
         }
 
         [HttpGet("my-applications")]
-        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}", 
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
                    Roles = "Candidate")]
         public async Task<IActionResult> GetMyApplications(
             [FromQuery] string? status = null,
@@ -173,7 +174,7 @@ namespace api.Controllers
         }
 
         [HttpPost("{id}/save")]
-        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}", 
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
                    Roles = "Candidate")]
         public async Task<IActionResult> SaveJob(int id)
         {
@@ -190,7 +191,7 @@ namespace api.Controllers
         }
 
         [HttpDelete("{id}/save")]
-        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}", 
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
                    Roles = "Candidate")]
         public async Task<IActionResult> UnsaveJob(int id)
         {
@@ -207,7 +208,7 @@ namespace api.Controllers
         }
 
         [HttpGet("saved")]
-        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}", 
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
                    Roles = "Candidate")]
         public async Task<IActionResult> GetSavedJobs(
             [FromQuery] int page = 1,
@@ -226,7 +227,7 @@ namespace api.Controllers
         }
 
         [HttpGet("{id}/is-saved")]
-        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}", 
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
                    Roles = "Candidate")]
         public async Task<IActionResult> IsJobSaved(int id)
         {
@@ -241,9 +242,47 @@ namespace api.Controllers
                 return StatusCode(ex.StatusCode, new { ex.Message });
             }
         }
+        [HttpGet("{id}/has-applied")]
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
+                   Roles = "Candidate")]
+        public async Task<IActionResult> HasApplied(int id)
+        {
+            try
+            {
+                var candidateId = GetCurrentCandidateProfileId();
 
+                var hasApplied = await _context.JobApplications
+                    .AnyAsync(a => a.JobId == id && a.CandidateProfileId == candidateId);
+
+                var status = await _context.JobApplications
+                    .Where(a => a.JobId == id && a.CandidateProfileId == candidateId)
+                    .Select(a => a.Status)
+                    .FirstOrDefaultAsync();
+
+                return Ok(new ApiResponse<object>
+                {
+                    StatusCode = 200,
+                    Success = true,
+                    Message = "Kiểm tra thành công",
+                    Data = new { HasApplied = hasApplied, Status = status ?? "" }
+                });
+            }
+            catch (ErrorException ex)
+            {
+                return StatusCode(ex.StatusCode, new { ex.Message });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error checking applied status for job {JobId}", id);
+                return StatusCode(500, new ApiResponse<object>
+                {
+                    Success = false,
+                    Message = "Có lỗi xảy ra khi kiểm tra trạng thái ứng tuyển"
+                });
+            }
+        }
         [HttpGet("recommended")]
-        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}", 
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
                    Roles = "Candidate")]
         public async Task<IActionResult> GetRecommendedJobs(
             [FromQuery] int page = 1,
@@ -266,7 +305,7 @@ namespace api.Controllers
         // ───────────────────────────────────────────────
 
         [HttpGet("employer/my-jobs")]
-        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}", 
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
                    Roles = "Employer")]
         public async Task<IActionResult> GetMyEmployerJobs(
             [FromQuery] string? status = null,
@@ -286,7 +325,7 @@ namespace api.Controllers
         }
 
         [HttpPost("employer")]
-        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}", 
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
                    Roles = "Employer")]
         public async Task<IActionResult> CreateJob([FromBody] JobCreateDto dto)
         {
@@ -303,7 +342,7 @@ namespace api.Controllers
         }
 
         [HttpPut("employer/{id}")]
-        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}", 
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
                    Roles = "Employer")]
         public async Task<IActionResult> UpdateJob(int id, [FromBody] JobUpdateDto dto)
         {
@@ -350,7 +389,7 @@ namespace api.Controllers
         }
 
         [HttpDelete("employer/{id}")]
-        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}", 
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
                    Roles = "Employer")]
         public async Task<IActionResult> DeleteJob(int id)
         {
@@ -367,7 +406,7 @@ namespace api.Controllers
         }
 
         [HttpPatch("employer/{id}/status")]
-        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}", 
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
                    Roles = "Employer")]
         public async Task<IActionResult> ChangeJobStatus(int id, [FromBody] ChangeJobStatusDto dto)
         {
@@ -384,13 +423,13 @@ namespace api.Controllers
         }
 
         [HttpGet("employer/{id}/applicants")]
-        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}", 
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
                    Roles = "Employer")]
         public async Task<IActionResult> GetJobApplicants(int id,
-            [FromQuery] string? status = null,
-            [FromQuery] string? sort = "applied_date_desc",
-            [FromQuery] int page = 1,
-            [FromQuery] int pageSize = 20)
+    [FromQuery] string? status = null,
+    [FromQuery] string? sort = "applied_date_desc",
+    [FromQuery] int page = 1,
+    [FromQuery] int pageSize = 20)
         {
             try
             {
@@ -405,7 +444,7 @@ namespace api.Controllers
         }
 
         [HttpGet("employer/applications/{applicationId}")]
-        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}", 
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
                    Roles = "Employer")]
         public async Task<IActionResult> GetApplicationDetail(int applicationId)
         {
@@ -422,7 +461,7 @@ namespace api.Controllers
         }
 
         [HttpPatch("employer/applications/{applicationId}/status")]
-        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}", 
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
                    Roles = "Employer")]
         public async Task<IActionResult> UpdateApplicationStatus(int applicationId,
             [FromBody] UpdateApplicationStatusDto dto)
@@ -439,5 +478,6 @@ namespace api.Controllers
                 return StatusCode(ex.StatusCode, new { ex.Message });
             }
         }
+
     }
 }
