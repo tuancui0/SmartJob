@@ -8,13 +8,13 @@ namespace api.DTOs.Employer
         [StringLength(150, MinimumLength = 2, ErrorMessage = "Tên công ty từ 2 đến 150 ký tự")]
         public string? CompanyName { get; set; }
 
-        [Url(ErrorMessage = "Logo URL không hợp lệ")]
+        // [Url(ErrorMessage = "Logo URL không hợp lệ")]
         public string? CompanyLogo { get; set; }
 
         [StringLength(200, ErrorMessage = "Địa chỉ công ty không được vượt quá 200 ký tự")]
         public string? CompanyAddress { get; set; }
 
-        [Url(ErrorMessage = "Website không hợp lệ")]
+        // [Url(ErrorMessage = "Website không hợp lệ")]
         public string? Website { get; set; }
 
         public string? Description { get; set; }

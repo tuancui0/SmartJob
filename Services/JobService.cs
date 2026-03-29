@@ -207,6 +207,7 @@ namespace api.Services
                     JobId = a.JobId,
                     JobTitle = a.Job != null ? a.Job.Title : "",
                     CompanyName = a.Job != null && a.Job.Employer != null ? a.Job.Employer.CompanyName ?? "" : "",
+                    CompanyLogo = a.Job != null && a.Job.Employer != null ? a.Job.Employer.CompanyLogo : null,
                     Status = a.Status ?? "",
                     AppliedDate = a.AppliedDate,
                     ReviewedDate = a.ReviewedDate,

@@ -24,13 +24,20 @@ namespace api.Pages.Jobs
 
         public JobDetailDto? Job { get; set; }
         public string ErrorMessage { get; set; } = string.Empty;
+
         public bool IsAuthenticated => User.Identity?.IsAuthenticated ?? false;
         public string UserRole => User.FindFirst(ClaimTypes.Role)?.Value ?? "";
+
         public bool IsSaved { get; set; }
         public bool HasApplied { get; set; }
         public bool IsOwnerEmployer { get; set; }
 
-        // Thêm các property debug
+        // === Các property mới được thêm để fix lỗi Razor ===
+        public bool IsExpired { get; set; }
+        public decimal SalaryFrom { get; set; }
+        public decimal SalaryTo { get; set; }
+
+        // Debug properties
         public int? CurrentEmployerId { get; set; }
         public string? CurrentEmployerName { get; set; }
         public string? DebugMessage { get; set; }
@@ -59,9 +66,12 @@ namespace api.Pages.Jobs
                     Job = response.Data;
                     _logger.LogInformation("Job loaded: {Title}, EmployerId: {EmployerId}", Job.Title, Job.EmployerId);
 
-                    // ========== KIỂM TRA QUYỀN EMPLOYER ==========
-                    // Trong Detail.cshtml.cs, thay thế phần Employer check bằng:
+                    // Tính toán các giá trị dùng trong Razor
+                    IsExpired = Job.Deadline < DateTime.UtcNow;
+                    SalaryFrom = Job.SalaryFrom ?? 0;
+                    SalaryTo = Job.SalaryTo ?? 0;
 
+                    // ========== KIỂM TRA QUYỀN EMPLOYER ==========
                     if (IsAuthenticated && UserRole == "Employer")
                     {
                         try

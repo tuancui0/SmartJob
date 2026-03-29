@@ -726,7 +726,6 @@ D:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\api.xml
 D:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\api.pdb
 D:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\api.genruntimeconfig.cache
 D:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\ref\api.dll
-D:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\compressed\q1tmc51x0u-od2soqzfhc.gz
 D:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\compressed\37su008qbh-5ipweew5fc.gz
 D:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\compressed\n9bjp3zsw9-d6wslcl5f1.gz
 D:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\compressed\0pv84pg886-3k1ug6h99m.gz
@@ -738,3 +737,8 @@ D:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\compressed\qacxurootf-1av7ekjc44.gz
 D:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\compressed\2514a49rjv-boyddnzlxh.gz
 D:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\compressed\fhl4fn3qwh-q0aq3ldwsc.gz
 D:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\compressed\bpcq47mtqf-akbcorn411.gz
+D:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\compressed\n1g2755lq8-fzhalqesr8.gz
+D:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\compressed\bvllizje29-hr3w8d04tm.gz
+D:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\compressed\q1tmc51x0u-od2soqzfhc.gz
+D:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\compressed\iwpp4cltpy-x7ztlxmn8b.gz
+D:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\compressed\6gjbmsdgkd-117149dlwh.gz
