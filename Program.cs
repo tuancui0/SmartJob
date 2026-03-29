@@ -269,7 +269,7 @@ builder.Services.AddScoped<ICvService, api.Services.CvService>();
 builder.Services.AddScoped<IJobService, api.Services.JobService>();
 builder.Services.AddScoped<ICandidateProfileService, CandidateProfileService>();
 builder.Services.AddScoped<IEmployerService, EmployerService>();
-
+builder.Services.AddScoped<IAdminService, AdminService>();
 // Filters
 builder.Services.AddScoped<FormatResponseFilter>();
 
