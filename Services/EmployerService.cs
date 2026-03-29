@@ -178,12 +178,24 @@ namespace api.Services
                 };
             }
 
-            if (dto.CompanyName != null) employer.CompanyName = dto.CompanyName;
-            if (dto.CompanyLogo != null) employer.CompanyLogo = dto.CompanyLogo;
-            if (dto.CompanyAddress != null) employer.CompanyAddress = dto.CompanyAddress;
-            if (dto.Website != null) employer.Website = dto.Website;
-            if (dto.Description != null) employer.Description = dto.Description;
-            if (dto.TaxCode != null) employer.TaxCode = dto.TaxCode;
+            // Chỉ cập nhật các field có giá trị (không null và không rỗng)
+            if (!string.IsNullOrWhiteSpace(dto.CompanyName))
+                employer.CompanyName = dto.CompanyName;
+
+            if (!string.IsNullOrWhiteSpace(dto.CompanyLogo))
+                employer.CompanyLogo = dto.CompanyLogo;
+
+            if (!string.IsNullOrWhiteSpace(dto.CompanyAddress))
+                employer.CompanyAddress = dto.CompanyAddress;
+
+            if (!string.IsNullOrWhiteSpace(dto.Website))
+                employer.Website = dto.Website;
+
+            if (!string.IsNullOrWhiteSpace(dto.Description))
+                employer.Description = dto.Description;
+
+            if (!string.IsNullOrWhiteSpace(dto.TaxCode))
+                employer.TaxCode = dto.TaxCode;
 
             employer.UpdatedAt = DateTime.UtcNow;
 

@@ -5,1137 +5,982 @@
     ViewData["Title"] = "SmartJob - Tìm việc làm nhanh chóng";
 }
 
-<!-- Hero Section với Search Bar -->
-<section class="hero-section py-5 position-relative">
-    <!-- Background Image -->
-    <div class="hero-background">
-        <img src="/assets/img/background.png" alt="Background" class="hero-bg-img">
+<!-- ===== HERO SECTION ===== -->
+<section class="hero">
+    <div class="hero-bg">
+        <div class="hero-orb hero-orb-1"></div>
+        <div class="hero-orb hero-orb-2"></div>
+        <div class="hero-orb hero-orb-3"></div>
+        <div class="hero-grid"></div>
     </div>
-    
-    <div class="container position-relative" style="z-index: 2;">
-        <div class="row justify-content-center">
-            <div class="col-lg-8 text-center">
-                <h1 class="display-4 fw-bold text-white mb-4 animate__animated animate__fadeInDown">Tìm việc làm nhanh chóng</h1>
-                <p class="lead text-white mb-5 animate__animated animate__fadeInUp">Hàng ngàn cơ hội việc làm đang chờ bạn</p>
-                
-                <!-- Search bar -->
-                <form action="/Jobs" method="get" class="search-form animate__animated animate__fadeInUp">
-                    <div class="row g-2">
-                        <div class="col-md-5">
-                            <div class="input-group">
-                                <span class="input-group-text bg-white border-end-0">
-                                    <i class="fas fa-search text-secondary"></i>
-                                </span>
-                                <input type="text" name="keyword" class="form-control border-start-0 ps-0"
-                                       placeholder="Vị trí, công ty, kỹ năng...">
-                            </div>
-                        </div>
-                        <div class="col-md-5">
-                            <div class="input-group">
-                                <span class="input-group-text bg-white border-end-0">
-                                    <i class="fas fa-map-marker-alt text-secondary"></i>
-                                </span>
-                                <input type="text" name="location" class="form-control border-start-0 ps-0"
-                                       placeholder="Địa điểm (Hà Nội, TP.HCM...)">
-                            </div>
-                        </div>
-                        <div class="col-md-2">
-                            <button class="btn btn-primary w-100 py-2 text-white" type="submit">
-                                <i class="fas fa-search me-2"></i>
-                            </button>
-                        </div>
-                    </div>
-                </form>
+    <div class="container hero-container">
+        <div class="hero-badge">
+            <span class="badge-dot"></span>
+            Hơn 2,500 việc làm đang chờ bạn
+        </div>
+        <h1 class="hero-title">
+            Tìm công việc<br>
+            <span class="hero-title-accent">trong mơ</span> của bạn
+        </h1>
+        <p class="hero-sub">Kết nối hàng ngàn ứng viên tài năng với những công ty hàng đầu Việt Nam</p>
 
-                <!-- Tags phổ biến -->
-                <div class="mt-4 animate__animated animate__fadeInUp">
-                    <span class="text-white me-2">Phổ biến:</span>
-                    <a href="/Jobs?keyword=Java"
-                       class="badge bg-white text-dark border text-decoration-none me-2 p-2">Java</a>
-                    <a href="/Jobs?keyword=.NET"
-                       class="badge bg-white text-dark border text-decoration-none me-2 p-2">.NET</a>
-                    <a href="/Jobs?keyword=React"
-                       class="badge bg-white text-dark border text-decoration-none me-2 p-2">React</a>
-                    <a href="/Jobs?keyword=PHP"
-                       class="badge bg-white text-dark border text-decoration-none me-2 p-2">PHP</a>
-                    <a href="/Jobs?location=Hà Nội"
-                       class="badge bg-white text-dark border text-decoration-none me-2 p-2">Hà Nội</a>
-                    <a href="/Jobs?location=TP.HCM"
-                       class="badge bg-white text-dark border text-decoration-none me-2 p-2">TP.HCM</a>
+        <form action="/Jobs" method="get" class="search-box">
+            <div class="search-field">
+                <svg class="search-icon" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M15 15l-3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                <input type="text" name="keyword" placeholder="Vị trí, kỹ năng, công ty...">
+            </div>
+            <div class="search-divider"></div>
+            <div class="search-field">
+                <svg class="search-icon" viewBox="0 0 20 20" fill="none"><path d="M10 2C7.24 2 5 4.24 5 7c0 4.25 5 11 5 11s5-6.75 5-11c0-2.76-2.24-5-5-5zm0 6.5A1.5 1.5 0 1 1 10 5a1.5 1.5 0 0 1 0 3.5z" fill="currentColor" opacity=".6"/></svg>
+                <input type="text" name="location" placeholder="Hà Nội, TP.HCM, Đà Nẵng...">
+            </div>
+            <button type="submit" class="search-btn">
+                <svg viewBox="0 0 20 20" fill="none" width="18" height="18"><circle cx="9" cy="9" r="6" stroke="white" stroke-width="2"/><path d="M15 15l-3-3" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+                Tìm kiếm
+            </button>
+        </form>
+
+        <div class="hero-tags">
+            <span class="tags-label">Phổ biến:</span>
+            <a href="/Jobs?keyword=Java" class="tag">Java</a>
+            <a href="/Jobs?keyword=.NET" class="tag">.NET</a>
+            <a href="/Jobs?keyword=React" class="tag">React</a>
+            <a href="/Jobs?keyword=PHP" class="tag">PHP</a>
+            <a href="/Jobs?location=Hà Nội" class="tag">Hà Nội</a>
+            <a href="/Jobs?location=TP.HCM" class="tag">TP.HCM</a>
+        </div>
+    </div>
+
+    <!-- Stats floating bar -->
+    <div class="hero-stats-bar">
+        <div class="container">
+            <div class="stats-row">
+                <div class="stat-item">
+                    <svg viewBox="0 0 24 24" fill="none"><rect x="2" y="7" width="20" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" stroke="currentColor" stroke-width="1.5"/></svg>
+                    <div><strong class="stat-number" data-target="@Model.TotalJobs">0</strong><span>Việc làm</span></div>
+                </div>
+                <div class="stat-sep"></div>
+                <div class="stat-item">
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M3 21h18M5 21V7l7-4 7 4v14" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                    <div><strong class="stat-number" data-target="@Model.TotalEmployers">0</strong><span>Nhà tuyển dụng</span></div>
+                </div>
+                <div class="stat-sep"></div>
+                <div class="stat-item">
+                    <svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="1.5"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2" stroke="currentColor" stroke-width="1.5"/><circle cx="19" cy="11" r="2" stroke="currentColor" stroke-width="1.5"/><path d="M23 21v-1a2 2 0 0 0-2-2h-1" stroke="currentColor" stroke-width="1.5"/></svg>
+                    <div><strong class="stat-number" data-target="@Model.TotalCandidates">0</strong><span>Ứng viên</span></div>
+                </div>
+                <div class="stat-sep"></div>
+                <div class="stat-item">
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.5"/><path d="M14 2v6h6M8 13h8M8 17h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    <div><strong class="stat-number" data-target="@Model.TotalApplications">0</strong><span>Đơn ứng tuyển</span></div>
                 </div>
             </div>
         </div>
     </div>
 </section>
 
-<!-- Trust Badges -->
-<section class="py-5 bg-white">
+<!-- ===== TRUST BADGES ===== -->
+<section class="trust-section">
     <div class="container">
-        <div class="text-center mb-4">
-            <p class="text-muted">Được tin cậy bởi các công ty hàng đầu</p>
-        </div>
-        <div class="row align-items-center justify-content-center g-4">
-            <div class="col-6 col-md-3 text-center trust-item">
-                <i class="fas fa-shield-alt fa-3x text-primary"></i>
-                <p class="mt-2 small text-muted">Bảo mật thông tin</p>
+        <p class="trust-label">Được tin cậy bởi hàng nghìn doanh nghiệp</p>
+        <div class="trust-grid">
+            <div class="trust-card">
+                <div class="trust-icon-wrap trust-blue">
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                </div>
+                <h4>Bảo mật tuyệt đối</h4>
+                <p>Thông tin được mã hóa và bảo vệ tối đa</p>
             </div>
-            <div class="col-6 col-md-3 text-center trust-item">
-                <i class="fas fa-clock fa-3x text-primary"></i>
-                <p class="mt-2 small text-muted">Hỗ trợ 24/7</p>
+            <div class="trust-card">
+                <div class="trust-icon-wrap trust-green">
+                    <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5"/><path d="M12 6v6l4 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                </div>
+                <h4>Hỗ trợ 24/7</h4>
+                <p>Đội ngũ tư vấn sẵn sàng hỗ trợ bạn</p>
             </div>
-            <div class="col-6 col-md-3 text-center trust-item">
-                <i class="fas fa-gem fa-3x text-primary"></i>
-                <p class="mt-2 small text-muted">Chất lượng cao</p>
+            <div class="trust-card">
+                <div class="trust-icon-wrap trust-purple">
+                    <svg viewBox="0 0 24 24" fill="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                </div>
+                <h4>Chất lượng cao</h4>
+                <p>Việc làm được kiểm duyệt kỹ lưỡng</p>
             </div>
-            <div class="col-6 col-md-3 text-center trust-item">
-                <i class="fas fa-chart-line fa-3x text-primary"></i>
-                <p class="mt-2 small text-muted">Phát triển sự nghiệp</p>
+            <div class="trust-card">
+                <div class="trust-icon-wrap trust-orange">
+                    <svg viewBox="0 0 24 24" fill="none"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><polyline points="17 6 23 6 23 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <h4>Phát triển sự nghiệp</h4>
+                <p>Cơ hội thăng tiến không giới hạn</p>
             </div>
         </div>
     </div>
 </section>
 
-<!-- Công việc mới đăng tải -->
-<section class="py-5">
+<!-- ===== JOB LISTINGS ===== -->
+<section class="jobs-section">
     <div class="container">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2 class="fw-bold">Công việc mới đăng tải</h2>
-            <a href="/Jobs" class="btn btn-primary text-white px-4 py-2">
-                Xem tất cả <i class="fas fa-arrow-right ms-2"></i>
+        <div class="section-header">
+            <div>
+                <p class="section-eyebrow">Cập nhật mới nhất</p>
+                <h2 class="section-title">Việc làm mới đăng tải</h2>
+            </div>
+            <a href="/Jobs" class="btn-outline-primary">
+                Xem tất cả
+                <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><path d="M4 10h12M10 4l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </a>
         </div>
 
         @if (Model.LatestJobs != null && Model.LatestJobs.Any())
         {
-            <div class="row">
+            <div class="jobs-grid">
                 @foreach (var job in Model.LatestJobs)
                 {
-                    <div class="col-lg-4 col-md-6 mb-4">
-                        <div class="card job-card h-100 border-0 shadow-sm">
-                            <div class="card-body">
-                                <!-- Header: Logo và tiêu đề -->
-                                <div class="job-header">
-                                    <div class="company-logo">
-                                        @if (!string.IsNullOrEmpty(job.CompanyLogo))
-                                        {
-                                            <img src="@job.CompanyLogo" alt="@job.CompanyName" 
-                                                 onerror="this.src='/assets/img/icon/job-list1.png'">
-                                        }
-                                        else
-                                        {
-                                            <img src="/assets/img/icon/job-list1.png" alt="@job.CompanyName">
-                                        }
-                                    </div>
-                                    <div class="flex-grow-1">
-                                        <h5 class="card-title mb-1">
-                                            <a href="/jobs/detail/@job.Id" class="text-decoration-none text-dark fw-semibold" 
-                                               title="@job.Title">
-                                                @job.Title
-                                            </a>
-                                        </h5>
-                                        <p class="company-name mb-0 small" title="@job.CompanyName">@job.CompanyName</p>
-                                    </div>
-                                </div>
-
-                                <!-- Đường kẻ ngang -->
-                                <div class="divider"></div>
-
-                                <!-- Info: Địa điểm và lương -->
-                                <div class="job-info">
-                                    <span class="badge bg-light text-dark me-2 mb-2" title="@job.Location">
-                                        <i class="fas fa-map-marker-alt text-secondary me-1"></i>
-                                        <span>@job.Location</span>
-                                    </span>
-                                    @if (job.SalaryFrom.HasValue && job.SalaryTo.HasValue && job.SalaryFrom > 0 && job.SalaryTo > 0)
-                                    {
-                                        var salaryText = $"{job.SalaryFrom.Value.ToString("N0")} - {job.SalaryTo.Value.ToString("N0")} triệu";
-                                        <span class="badge bg-light text-dark mb-2" title="@salaryText">
-                                            <i class="fas fa-money-bill-alt text-success me-1"></i>
-                                            <span>@salaryText</span>
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-light text-dark">
-                                            <i class="fas fa-money-bill-alt text-success me-1"></i>
-                                            Thoả thuận
-                                        </span>
-                                    }
-                                </div>
-
-                                <!-- Type: Loại hình và cấp bậc -->
-                                <div class="job-type">
-                                    <span class="badge bg-light text-dark">@job.JobType</span>
-                                    <span class="badge bg-light text-dark">@job.ExperienceLevel</span>
-                                </div>
-
-                                <!-- Footer: Thời gian và nút -->
-                                <div class="job-footer">
-                                    <small class="time-text">
-                                        <i class="far fa-clock me-1"></i>
-                                        @{
-                                            var daysAgo = (DateTime.UtcNow - job.CreatedAt).Days;
-                                        }
-                                        @(daysAgo == 0 ? "Hôm nay" : daysAgo + " ngày trước")
-                                    </small>
-                                    <a href="/jobs/detail/@job.Id" class="btn btn-sm btn-primary text-white">
-                                        Chi tiết <i class="fas fa-chevron-right ms-1"></i>
-                                    </a>
-                                </div>
+                    <a href="/jobs/detail/@job.Id" class="job-card">
+                        <div class="job-card-top">
+                            <div class="job-logo">
+                                @if (!string.IsNullOrEmpty(job.CompanyLogo))
+                                {
+                                    <img src="@job.CompanyLogo" alt="@job.CompanyName" onerror="this.src='/assets/img/icon/job-list1.png'">
+                                }
+                                else
+                                {
+                                    <img src="/assets/img/icon/job-list1.png" alt="@job.CompanyName">
+                                }
+                            </div>
+                            <div class="job-card-badge">
+                                @{
+                                    var daysAgo = (DateTime.UtcNow - job.CreatedAt).Days;
+                                }
+                                @(daysAgo == 0 ? "Hôm nay" : daysAgo + " ngày trước")
                             </div>
                         </div>
-                    </div>
+
+                        <h3 class="job-title" title="@job.Title">@job.Title</h3>
+                        <p class="job-company" title="@job.CompanyName">@job.CompanyName</p>
+
+                        <div class="job-meta">
+                            <span class="job-meta-item">
+                                <svg viewBox="0 0 16 16" fill="none" width="12" height="12"><path d="M8 1.5A3.5 3.5 0 0 0 4.5 5C4.5 8.5 8 14.5 8 14.5S11.5 8.5 11.5 5A3.5 3.5 0 0 0 8 1.5zm0 5A1.5 1.5 0 1 1 8 3a1.5 1.5 0 0 1 0 3z" fill="currentColor"/></svg>
+                                @job.Location
+                            </span>
+                            @if (job.SalaryFrom.HasValue && job.SalaryTo.HasValue && job.SalaryFrom > 0 && job.SalaryTo > 0)
+                            {
+                                <span class="job-meta-item job-salary">
+                                    <svg viewBox="0 0 16 16" fill="none" width="12" height="12"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.2"/><path d="M8 4v8M6 6h3a1 1 0 0 1 0 2H6v2h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                                    @job.SalaryFrom.Value.ToString("N0") - @job.SalaryTo.Value.ToString("N0") tr
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="job-meta-item job-salary">
+                                    <svg viewBox="0 0 16 16" fill="none" width="12" height="12"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.2"/><path d="M8 4v8M6 6h3a1 1 0 0 1 0 2H6v2h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                                    Thỏa thuận
+                                </span>
+                            }
+                        </div>
+
+                        <div class="job-tags">
+                            <span class="job-tag">@job.JobType</span>
+                            <span class="job-tag">@job.ExperienceLevel</span>
+                        </div>
+
+                        <div class="job-card-footer">
+                            <span class="job-apply-btn">Xem chi tiết →</span>
+                        </div>
+                    </a>
                 }
             </div>
         }
         else
         {
-            <div class="alert alert-light text-center py-4">
-                <i class="fas fa-info-circle fa-2x mb-3 text-secondary"></i>
-                <p class="mb-0">Chưa có công việc nào được đăng tải.</p>
+            <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" width="48" height="48"><rect x="2" y="7" width="20" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" stroke="currentColor" stroke-width="1.5"/></svg>
+                <p>Chưa có công việc nào được đăng tải.</p>
             </div>
         }
     </div>
 </section>
 
-<!-- Các nhà tuyển dụng hàng đầu - Layout ngang -->
-<section class="py-5 bg-light">
+<!-- ===== EMPLOYERS ===== -->
+<section class="employers-section">
     <div class="container">
-        <div class="text-center mb-4">
-            <h2 class="fw-bold">Nhà tuyển dụng hàng đầu</h2>
-            <p class="text-secondary">Các công ty đang tuyển dụng nhiều vị trí hấp dẫn</p>
+        <div class="section-header">
+            <div>
+                <p class="section-eyebrow">Đối tác tuyển dụng</p>
+                <h2 class="section-title">Nhà tuyển dụng hàng đầu</h2>
+            </div>
+            <a href="/employer" class="btn-outline-primary">
+                Tất cả nhà tuyển dụng
+                <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><path d="M4 10h12M10 4l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
         </div>
 
         @if (Model.TopEmployers != null && Model.TopEmployers.Any())
         {
-            <div class="employers-slider">
-                <div class="employers-container">
+            <div class="employers-track-wrap">
+                <div class="employers-track" id="empTrack">
                     @foreach (var employer in Model.TopEmployers)
                     {
-                        <div class="employer-item">
-                            <a href="/jobs?employerId=@employer.Id" class="text-decoration-none">
-                                <div class="employer-card-horizontal">
-                                    <div class="employer-logo">
-                                        @if (!string.IsNullOrEmpty(employer.CompanyLogo))
-                                        {
-                                            <img src="@employer.CompanyLogo" alt="@employer.CompanyName"
-                                                 onerror="this.onerror=null; this.src='/assets/img/default-company.png'">
-                                        }
-                                        else
-                                        {
-                                            <div class="default-logo">
-                                                <span>@employer.CompanyName.Substring(0, 1).ToUpper()</span>
-                                            </div>
-                                        }
-                                    </div>
-                                    <div class="employer-info">
-                                        <h6 class="employer-name">@employer.CompanyName</h6>
-                                        <div class="employer-stats">
-                                            <i class="fas fa-briefcase"></i>
-                                            <span>@employer.TotalJobs việc làm</span>
-                                        </div>
-                                        <div class="employer-link">
-                                            Xem việc <i class="fas fa-arrow-right"></i>
-                                        </div>
-                                    </div>
-                                </div>
-                            </a>
-                        </div>
+                        <a href="/jobs?employerId=@employer.Id" class="employer-card">
+                            <div class="employer-logo-wrap">
+                                @if (!string.IsNullOrEmpty(employer.CompanyLogo))
+                                {
+                                    <img src="@employer.CompanyLogo" alt="@employer.CompanyName" onerror="this.onerror=null;this.parentElement.innerHTML='<div class=\'emp-initial\'>'+this.alt.charAt(0)+'</div>'">
+                                }
+                                else
+                                {
+                                    <div class="emp-initial">@employer.CompanyName.Substring(0, 1).ToUpper()</div>
+                                }
+                            </div>
+                            <h5 class="employer-name">@employer.CompanyName</h5>
+                            <span class="employer-jobs">@employer.TotalJobs việc làm</span>
+                            <span class="employer-cta">Xem ngay →</span>
+                        </a>
                     }
                 </div>
-            </div>
-            
-            <!-- Nút cuộn (tùy chọn) -->
-            <div class="text-center mt-4">
-                <button class="btn btn-outline-primary btn-sm scroll-btn" onclick="scrollEmployers(-300)">
-                    <i class="fas fa-chevron-left"></i>
+                <button class="emp-nav emp-prev" onclick="scrollEmp(-300)" aria-label="Trước">
+                    <svg viewBox="0 0 20 20" fill="none" width="18" height="18"><path d="M12 4l-6 6 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
-                <button class="btn btn-outline-primary btn-sm scroll-btn ms-2" onclick="scrollEmployers(300)">
-                    <i class="fas fa-chevron-right"></i>
+                <button class="emp-nav emp-next" onclick="scrollEmp(300)" aria-label="Sau">
+                    <svg viewBox="0 0 20 20" fill="none" width="18" height="18"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
             </div>
         }
-        else
-        {
-            <div class="text-center py-5">
-                <p class="text-secondary">Chưa có nhà tuyển dụng nào.</p>
-            </div>
-        }
-
-        <div class="text-center mt-4">
-            <a href="/employer" class="btn btn-primary text-white px-4 py-2">
-                Xem tất cả nhà tuyển dụng <i class="fas fa-arrow-right ms-2"></i>
-            </a>
-        </div>
     </div>
 </section>
 
-<!-- Thống kê nổi bật -->
-<section class="py-5 bg-light">
-    <div class="container">
-        <div class="row text-center">
-            <div class="col-md-3 col-6 mb-3">
-                <div class="stat-card p-3 bg-white rounded-3 shadow-sm">
-                    <div class="stat-icon mb-2">
-                        <i class="fas fa-briefcase fa-3x text-primary"></i>
-                    </div>
-                    <h4 class="fw-bold mb-0 stat-number" data-target="@Model.TotalJobs">0</h4>
-                    <p class="text-secondary small">Việc làm</p>
-                </div>
+<!-- ===== NEWSLETTER ===== -->
+<section class="newsletter-section">
+    <div class="newsletter-inner">
+        <div class="nl-orb nl-orb-1"></div>
+        <div class="nl-orb nl-orb-2"></div>
+        <div class="container nl-content">
+            <div class="nl-icon">
+                <svg viewBox="0 0 24 24" fill="none" width="28" height="28"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" stroke="white" stroke-width="1.5"/><polyline points="22,6 12,13 2,6" stroke="white" stroke-width="1.5"/></svg>
             </div>
-            <div class="col-md-3 col-6 mb-3">
-                <div class="stat-card p-3 bg-white rounded-3 shadow-sm">
-                    <div class="stat-icon mb-2">
-                        <i class="fas fa-building fa-3x text-primary"></i>
-                    </div>
-                    <h4 class="fw-bold mb-0 stat-number" data-target="@Model.TotalEmployers">0</h4>
-                    <p class="text-secondary small">Nhà tuyển dụng</p>
-                </div>
+            <div class="nl-text">
+                <h3>Đừng bỏ lỡ cơ hội việc làm mới</h3>
+                <p>Nhận thông báo việc làm phù hợp với kỹ năng của bạn qua email</p>
             </div>
-            <div class="col-md-3 col-6 mb-3">
-                <div class="stat-card p-3 bg-white rounded-3 shadow-sm">
-                    <div class="stat-icon mb-2">
-                        <i class="fas fa-users fa-3x text-primary"></i>
-                    </div>
-                    <h4 class="fw-bold mb-0 stat-number" data-target="@Model.TotalCandidates">0</h4>
-                    <p class="text-secondary small">Ứng viên</p>
-                </div>
-            </div>
-            <div class="col-md-3 col-6 mb-3">
-                <div class="stat-card p-3 bg-white rounded-3 shadow-sm">
-                    <div class="stat-icon mb-2">
-                        <i class="fas fa-file-alt fa-3x text-primary"></i>
-                    </div>
-                    <h4 class="fw-bold mb-0 stat-number" data-target="@Model.TotalApplications">0</h4>
-                    <p class="text-secondary small">Đơn ứng tuyển</p>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- Đăng ký nhận thông báo việc làm -->
-<section class="py-5 bg-light">
-    <div class="container">
-        <div class="row align-items-center">
-            <div class="col-lg-6 mb-4 mb-lg-0">
-                <h4 class="fw-bold mb-3">Đừng bỏ lỡ cơ hội việc làm mới</h4>
-                <p class="text-secondary mb-0">Nhận thông báo việc làm phù hợp với kỹ năng của bạn qua email</p>
-            </div>
-            <div class="col-lg-6">
-                <form class="newsletter-form" method="post" action="/Account/Register">
-                    <div class="input-group">
-                        <input type="email" class="form-control" placeholder="Nhập email của bạn" required>
-                        <button class="btn btn-primary text-white" type="submit">
-                            Đăng ký <i class="fas fa-paper-plane ms-2"></i>
-                        </button>
-                    </div>
-                </form>
-            </div>
+            <form class="nl-form" method="post" action="/Account/Register">
+                <input type="email" placeholder="Nhập địa chỉ email của bạn" required>
+                <button type="submit">
+                    Đăng ký ngay
+                    <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><path d="M3 10h14M10 4l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+            </form>
         </div>
     </div>
 </section>
 
 <style>
-    /* ========== ANIMATION ========== */
-    @@keyframes fadeInUp {
-        from {
-            opacity: 0;
-            transform: translateY(30px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
+/* ===========================
+   TOKENS
+=========================== */
+:root {
+    --blue: #2563EB;
+    --blue-light: #EFF6FF;
+    --blue-mid: #BFDBFE;
+    --blue-dark: #1D4ED8;
+    --indigo: #4F46E5;
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+    --text-muted: #94A3B8;
+    --bg: #F8FAFC;
+    --surface: #FFFFFF;
+    --border: #E2E8F0;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 20px;
+    --radius-xl: 28px;
+    --shadow-sm: 0 1px 3px rgba(15,23,42,.06), 0 1px 2px rgba(15,23,42,.04);
+    --shadow-md: 0 4px 16px rgba(15,23,42,.08), 0 2px 6px rgba(15,23,42,.04);
+    --shadow-lg: 0 12px 40px rgba(15,23,42,.1), 0 4px 12px rgba(15,23,42,.06);
+    --shadow-blue: 0 8px 32px rgba(37,99,235,.25);
+}
 
-    @@keyframes fadeInDown {
-        from {
-            opacity: 0;
-            transform: translateY(-30px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; color: var(--text-primary); background: var(--bg); }
+a { text-decoration: none; color: inherit; }
+img { display: block; }
+.container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
 
-    .animate__fadeInDown {
-        animation: fadeInDown 0.8s ease forwards;
-    }
-
-    .animate__fadeInUp {
-        animation: fadeInUp 0.8s ease forwards;
-    }
-
-    /* ========== HERO SECTION ========== */
-    .hero-section {
-        position: relative;
-        overflow: hidden;
-        background-color: rgba(0, 0, 0, 0.6);
-        min-height: 500px;
-        display: flex;
-        align-items: center;
-    }
-
-    .hero-background {
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        z-index: 1;
-    }
-
-    .hero-bg-img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-    }
-
-    .hero-section h1,
-    .hero-section p,
-    .hero-section .search-form,
-    .hero-section .mt-4 {
-        position: relative;
-        z-index: 2;
-    }
-    
-    .hero-section h1 {
-        color: #ffffff !important;
-        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
-    }
-    
-    .hero-section .lead {
-        color: #ffffff !important;
-        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
-    }
-    
-    .hero-section .mt-4 span {
-        color: #ffffff !important;
-    }
-.hero-background .overlay {
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: linear-gradient(135deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.5) 100%);
-        z-index: 2;
-    }
-
-    /* ========== SEARCH FORM ========== */
-    .search-form .input-group-text {
-        background-color: white;
-        border-right: none;
-    }
-
-    .search-form .form-control {
-        border-left: none;
-        padding-left: 0;
-    }
-
-    .search-form .form-control:focus {
-        box-shadow: none;
-        border-color: #ced4da;
-    }
-
-    .search-form .btn {
-        border-radius: 8px;
-        font-weight: 500;
-    }
-
-    /* ========== JOB CARDS ========== */
-    .job-card {
-        transition: all 0.3s ease;
-        border-radius: 12px;
-        background: white;
-        border: 1px solid #e9ecef;
-        height: 100%;
-        min-height: 280px;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .job-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1) !important;
-        border: 2px solid #0d6efd !important;
-        cursor: pointer;
-    }
-
-    .job-card:hover .card-title a {
-        color: #0d6efd;
-    }
-
-    .job-card .card-body {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        padding: 1rem 1.25rem;
-    }
-
-    /* Job Card Header */
-    .job-card .job-header {
-        display: flex;
-        margin-bottom: 12px;
-    }
-
-    .job-card .company-logo {
-        flex-shrink: 0;
-        margin-right: 12px;
-    }
-
-    .job-card .company-logo img {
-        width: 45px;
-        height: 45px;
-        object-fit: cover;
-        border-radius: 10px;
-        transition: transform 0.2s;
-        background-color: #f8f9fa;
-    }
-
-    .job-card:hover .company-logo img {
-        transform: scale(1.05);
-    }
-
-    .job-card .card-title {
-        margin-bottom: 4px;
-        line-height: 1.3;
-    }
-
-    .job-card .card-title a {
-        font-size: 0.95rem;
-        font-weight: 600;
-        color: #212529;
-        transition: color 0.2s;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        text-decoration: none;
-    }
-
-    .job-card .company-name {
-        color: #6c757d;
-        font-size: 0.75rem;
-        margin-bottom: 0;
-        display: -webkit-box;
-        -webkit-line-clamp: 1;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-    }
-
-    /* Job Card Info */
-    .job-card .job-info {
-        margin-bottom: 10px;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-    }
-
-    .job-card .divider {
-        border-top: 1px solid #e9ecef;
-        margin: 10px 0;
-    }
-
-    .job-card .job-type {
-        margin-bottom: 10px;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-    }
-
-    .job-card .job-footer {
-        margin-top: auto;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding-top: 10px;
-        border-top: 1px solid #e9ecef;
-    }
-
-    /* Badge Styling */
-    .job-card .badge {
-        font-weight: 500;
-        padding: 4px 10px;
-        font-size: 0.7rem;
-        border-radius: 20px;
-        background-color: #f8f9fa;
-        color: #495057;
-        border: 1px solid #e9ecef;
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        max-width: 100%;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .job-card .badge i {
-        font-size: 0.65rem;
-    }
-
-    .job-card .badge i + span,
-    .job-card .badge span {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        max-width: 120px;
-        display: inline-block;
-    }
-
-    .job-card .time-text {
-        font-size: 0.7rem;
-        color: #adb5bd;
-    }
-
-    .job-card .btn-sm {
-        padding: 4px 12px;
-        font-size: 0.7rem;
-        border-radius: 20px;
-        font-weight: 500;
-        transition: all 0.2s;
-    }
-
-    .job-card .btn-sm:hover {
-        transform: translateX(3px);
-    }
-
-   /* ========== EMPLOYER CARDS (HORIZONTAL SCROLL) ========== */
-.employers-slider {
+/* ===========================
+   HERO
+=========================== */
+.hero {
+    background: linear-gradient(145deg, #0F172A 0%, #1E3A5F 50%, #1E1B4B 100%);
+    min-height: 580px;
     position: relative;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scroll-behavior: smooth;
-    -webkit-overflow-scrolling: touch;
-    margin: 0 -15px;
-    padding: 10px 15px;
-}
-
-.employers-slider::-webkit-scrollbar {
-    height: 6px;
-}
-
-.employers-slider::-webkit-scrollbar-track {
-    background: #e9ecef;
-    border-radius: 3px;
-}
-
-.employers-slider::-webkit-scrollbar-thumb {
-    background: #0d6efd;
-    border-radius: 3px;
-}
-
-.employers-slider::-webkit-scrollbar-thumb:hover {
-    background: #0a58ca;
-}
-
-.employers-container {
-    display: flex;
-    gap: 20px;
-    min-width: min-content;
-}
-
-.employer-item {
-    flex: 0 0 auto;
-    width: 280px;
-}
-
-.employer-card-horizontal {
-    background: #fff;
-    border: 1px solid #e9ecef;
-    border-radius: 16px;
-    padding: 20px;
-    transition: all 0.3s ease;
-    height: 100%;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    align-items: center;
+    padding-bottom: 0;
+}
+
+.hero-bg {
+    position: absolute; inset: 0; pointer-events: none;
+}
+
+.hero-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: .35;
+}
+.hero-orb-1 { width: 500px; height: 500px; background: #3B82F6; top: -150px; right: -100px; }
+.hero-orb-2 { width: 350px; height: 350px; background: #6366F1; bottom: 40px; left: -80px; opacity: .25; }
+.hero-orb-3 { width: 200px; height: 200px; background: #22D3EE; top: 40%; left: 45%; opacity: .2; }
+
+.hero-grid {
+    position: absolute; inset: 0;
+    background-image:
+        linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+}
+
+.hero-container {
+    position: relative; z-index: 2;
+    padding-top: 80px;
+    padding-bottom: 60px;
     text-align: center;
 }
 
-.employer-card-horizontal:hover {
-    border-color: #0d6efd;
-    box-shadow: 0 8px 20px rgba(13, 110, 253, 0.1);
-    transform: translateY(-5px);
+.hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.15);
+    color: #BAE6FD;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 6px 16px;
+    border-radius: 999px;
+    margin-bottom: 28px;
+    backdrop-filter: blur(8px);
+}
+.badge-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #34D399;
+    box-shadow: 0 0 8px #34D399;
+    animation: pulse-dot 2s ease-in-out infinite;
+}
+@@keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+.hero-title {
+    font-size: clamp(2.4rem, 5vw, 3.8rem);
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.15;
+    margin-bottom: 16px;
+    letter-spacing: -0.02em;
+    animation: fadeUp .7s ease both;
+}
+.hero-title-accent {
+    background: linear-gradient(135deg, #60A5FA, #A78BFA);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
 }
 
-/* Logo hình vuông - HIỂN THỊ HẾT ẢNH */
-.employer-card-horizontal .employer-logo {
-    width: 80px;
-    height: 80px;
-    margin-bottom: 15px;
+.hero-sub {
+    font-size: 1.1rem;
+    color: rgba(255,255,255,.6);
+    margin-bottom: 40px;
+    animation: fadeUp .7s .1s ease both;
+}
+
+/* Search Box */
+.search-box {
+    display: flex;
+    align-items: center;
+    background: white;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg), 0 0 0 1px rgba(255,255,255,.15);
+    padding: 6px 6px 6px 20px;
+    gap: 0;
+    max-width: 720px;
+    margin: 0 auto 28px;
+    animation: fadeUp .7s .2s ease both;
+}
+
+.search-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+}
+.search-icon { color: var(--text-muted); flex-shrink: 0; width: 18px; height: 18px; }
+.search-field input {
+    border: none; outline: none;
+    font-size: 15px;
+    color: var(--text-primary);
+    background: transparent;
+    width: 100%;
+    font-family: inherit;
+}
+.search-field input::placeholder { color: var(--text-muted); }
+
+.search-divider {
+    width: 1px; height: 30px;
+    background: var(--border);
+    margin: 0 16px;
     flex-shrink: 0;
-    border-radius: 12px;
-    overflow: hidden;
-    background: #f8f9fa;
 }
 
-.employer-card-horizontal .employer-logo img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.3s ease;
+.search-btn {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--blue);
+    color: white;
+    border: none;
+    border-radius: var(--radius-md);
+    padding: 12px 24px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .2s, transform .15s;
+    font-family: inherit;
 }
+.search-btn:hover { background: var(--blue-dark); transform: scale(1.02); }
+.search-btn:active { transform: scale(.98); }
 
-.employer-card-horizontal:hover .employer-logo img {
-    transform: scale(1.05);
+/* Hero Tags */
+.hero-tags {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    animation: fadeUp .7s .3s ease both;
 }
+.tags-label { color: rgba(255,255,255,.5); font-size: 13px; }
+.tag {
+    background: rgba(255,255,255,.1);
+    border: 1px solid rgba(255,255,255,.15);
+    color: rgba(255,255,255,.8);
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    transition: background .2s, color .2s;
+}
+.tag:hover { background: rgba(255,255,255,.2); color: #fff; }
 
-/* Default logo (khi không có ảnh) */
-.employer-card-horizontal .default-logo {
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
-    border-radius: 12px;
+/* Stats Bar */
+.hero-stats-bar {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    position: relative; z-index: 2;
+}
+.stats-row {
     display: flex;
     align-items: center;
     justify-content: center;
+    gap: 0;
+    padding: 20px 0;
+    flex-wrap: wrap;
+}
+.stat-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 40px;
+}
+.stat-item svg { width: 22px; height: 22px; color: var(--blue); flex-shrink: 0; }
+.stat-item div { display: flex; flex-direction: column; }
+.stat-item strong {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1.1;
+}
+.stat-item span { font-size: 12px; color: var(--text-muted); }
+.stat-sep { width: 1px; height: 40px; background: var(--border); flex-shrink: 0; }
+
+/* ===========================
+   TRUST SECTION
+=========================== */
+.trust-section {
+    padding: 64px 0;
+    background: var(--surface);
+}
+.trust-label {
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    font-weight: 600;
+    margin-bottom: 32px;
+}
+.trust-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+}
+.trust-card {
+    background: var(--bg);
+    border-radius: var(--radius-lg);
+    padding: 28px 24px;
+    text-align: center;
+    border: 1px solid var(--border);
+    transition: box-shadow .2s, transform .2s;
+}
+.trust-card:hover { box-shadow: var(--shadow-md); transform: translateY(-3px); }
+.trust-icon-wrap {
+    width: 52px; height: 52px;
+    border-radius: var(--radius-md);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 16px;
+}
+.trust-icon-wrap svg { width: 24px; height: 24px; }
+.trust-blue  { background: #DBEAFE; color: #2563EB; }
+.trust-green { background: #DCFCE7; color: #16A34A; }
+.trust-purple{ background: #EDE9FE; color: #7C3AED; }
+.trust-orange{ background: #FEF3C7; color: #D97706; }
+.trust-card h4 { font-size: 15px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
+.trust-card p  { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+
+/* ===========================
+   SECTION SHARED
+=========================== */
+.section-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 36px;
+}
+.section-eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--blue);
+    margin-bottom: 4px;
+}
+.section-title {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -.02em;
+}
+.btn-outline-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1.5px solid var(--blue);
+    color: var(--blue);
+    padding: 9px 20px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 600;
+    transition: background .2s, color .2s;
+    white-space: nowrap;
+}
+.btn-outline-primary:hover { background: var(--blue); color: white; }
+
+/* ===========================
+   JOB CARDS
+=========================== */
+.jobs-section { padding: 72px 0; background: var(--bg); }
+
+.jobs-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
 }
 
-.employer-card-horizontal .default-logo span {
-    font-size: 32px;
-    font-weight: bold;
+.job-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: box-shadow .25s, border-color .25s, transform .25s;
+    position: relative;
+    overflow: hidden;
+}
+.job-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--blue), var(--indigo));
+    opacity: 0;
+    transition: opacity .25s;
+}
+.job-card:hover {
+    box-shadow: var(--shadow-lg);
+    border-color: #BFDBFE;
+    transform: translateY(-4px);
+}
+.job-card:hover::before { opacity: 1; }
+
+.job-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+}
+.job-logo {
+    width: 48px; height: 48px;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    flex-shrink: 0;
+}
+.job-logo img { width: 100%; height: 100%; object-fit: cover; }
+
+.job-card-badge {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--bg);
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+}
+
+.job-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.job-card:hover .job-title { color: var(--blue); }
+
+.job-company {
+    font-size: 13px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.job-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 2px;
+}
+.job-meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+.job-salary { color: #16A34A; font-weight: 600; }
+
+.job-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+}
+.job-tag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--blue-light);
+    color: var(--blue);
+}
+
+.job-card-footer {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+.job-apply-btn {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--blue);
+    transition: gap .2s;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 60px 0;
+    color: var(--text-muted);
+}
+.empty-state svg { margin: 0 auto 16px; color: var(--border); }
+
+/* ===========================
+   EMPLOYERS
+=========================== */
+.employers-section {
+    padding: 72px 0;
+    background: var(--surface);
+}
+
+.employers-track-wrap {
+    position: relative;
+}
+.employers-track {
+    display: flex;
+    gap: 18px;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    padding: 8px 4px 20px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+.employers-track::-webkit-scrollbar { display: none; }
+
+.employer-card {
+    flex: 0 0 200px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px 16px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transition: box-shadow .2s, border-color .2s, transform .2s;
+}
+.employer-card:hover {
+    box-shadow: var(--shadow-md);
+    border-color: var(--blue-mid);
+    transform: translateY(-4px);
+}
+
+.employer-logo-wrap {
+    width: 68px; height: 68px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    display: flex; align-items: center; justify-content: center;
+}
+.employer-logo-wrap img { width: 100%; height: 100%; object-fit: cover; }
+
+.emp-initial {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--blue), var(--indigo));
     color: white;
 }
 
-/* Thông tin */
-.employer-card-horizontal .employer-info {
-    flex: 1;
-    width: 100%;
-}
-
-.employer-card-horizontal .employer-name {
-    font-size: 1rem;
-    font-weight: 600;
-    color: #212529;
-    margin-bottom: 8px;
+.employer-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-align: center;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
     line-height: 1.4;
-    min-height: 44px;
+    min-height: 36px;
+}
+.employer-jobs {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+.employer-cta {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--blue);
+    margin-top: 4px;
 }
 
-.employer-card-horizontal .employer-stats {
+.emp-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: all .2s;
+    color: var(--text-primary);
+    box-shadow: var(--shadow-sm);
+}
+.emp-nav:hover { border-color: var(--blue); color: var(--blue); box-shadow: var(--shadow-md); }
+.emp-prev { left: -20px; }
+.emp-next { right: -20px; }
+
+/* ===========================
+   NEWSLETTER
+=========================== */
+.newsletter-section { padding: 0 0 72px; }
+.newsletter-inner {
+    background: linear-gradient(135deg, #1E40AF 0%, #4338CA 100%);
+    border-radius: var(--radius-xl);
+    padding: 56px 48px;
+    position: relative;
+    overflow: hidden;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: calc(100% - 48px);
+}
+.nl-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(60px);
+}
+.nl-orb-1 { width: 300px; height: 300px; background: rgba(255,255,255,.1); top: -80px; right: -60px; }
+.nl-orb-2 { width: 200px; height: 200px; background: rgba(255,255,255,.07); bottom: -40px; left: 10%; }
+
+.nl-content {
+    position: relative; z-index: 1;
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
-    margin-bottom: 12px;
+    gap: 40px;
+    flex-wrap: wrap;
 }
-
-.employer-card-horizontal .employer-stats i {
-    color: #0d6efd;
-    font-size: 0.75rem;
+.nl-icon {
+    width: 60px; height: 60px;
+    border-radius: var(--radius-md);
+    background: rgba(255,255,255,.15);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    border: 1px solid rgba(255,255,255,.2);
 }
+.nl-text { flex: 1; min-width: 200px; }
+.nl-text h3 { font-size: 1.3rem; font-weight: 800; color: white; margin-bottom: 6px; }
+.nl-text p  { font-size: 14px; color: rgba(255,255,255,.65); }
 
-.employer-card-horizontal .employer-stats span {
-    font-size: 0.75rem;
-    color: #6c757d;
+.nl-form {
+    display: flex;
+    gap: 10px;
+    flex: 1.5;
+    min-width: 280px;
 }
-
-.employer-card-horizontal .employer-link {
-    font-size: 0.75rem;
-    color: #0d6efd;
-    font-weight: 500;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    transition: gap 0.2s;
-}
-
-.employer-card-horizontal:hover .employer-link {
-    gap: 8px;
-}
-
-.employer-card-horizontal .employer-link i {
-    font-size: 0.7rem;
-    transition: transform 0.2s;
-}
-
-.employer-card-horizontal:hover .employer-link i {
-    transform: translateX(3px);
-}
-
-/* Scroll Buttons */
-.scroll-btn {
-    width: 36px;
-    height: 36px;
-    padding: 0;
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.3s ease;
-}
-
-.scroll-btn:hover {
-    background-color: #0d6efd;
+.nl-form input {
+    flex: 1;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 12px 18px;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    background: rgba(255,255,255,.15);
     color: white;
- 
-   transform: scale(1.05);
+    border: 1px solid rgba(255,255,255,.2);
+    backdrop-filter: blur(8px);
 }
+.nl-form input::placeholder { color: rgba(255,255,255,.5); }
+.nl-form button {
+    display: flex; align-items: center; gap: 8px;
+    background: white;
+    color: var(--blue-dark);
+    border: none;
+    padding: 12px 22px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform .15s, box-shadow .15s;
+    white-space: nowrap;
+}
+.nl-form button:hover { transform: scale(1.03); box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+
+/* ===========================
+   ANIMATIONS
+=========================== */
+@@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.job-card, .trust-card, .employer-card {
+    animation: fadeUp .5s ease both;
+}
+.jobs-grid .job-card:nth-child(1) { animation-delay: .05s; }
+.jobs-grid .job-card:nth-child(2) { animation-delay: .1s; }
+.jobs-grid .job-card:nth-child(3) { animation-delay: .15s; }
+.jobs-grid .job-card:nth-child(4) { animation-delay: .2s; }
+.jobs-grid .job-card:nth-child(5) { animation-delay: .25s; }
+.jobs-grid .job-card:nth-child(6) { animation-delay: .3s; }
+.trust-card:nth-child(1) { animation-delay: .05s; }
+.trust-card:nth-child(2) { animation-delay: .1s; }
+.trust-card:nth-child(3) { animation-delay: .15s; }
+.trust-card:nth-child(4) { animation-delay: .2s; }
+
+/* ===========================
+   RESPONSIVE
+=========================== */
+@@media (max-width: 992px) {
+    .jobs-grid { grid-template-columns: repeat(2, 1fr); }
+    .trust-grid { grid-template-columns: repeat(2, 1fr); }
+    .stat-item { padding: 8px 20px; }
+}
+
 @@media (max-width: 768px) {
-    .employer-card-horizontal .employer-logo {
-        width: 70px;
-        height: 70px;
-    }
-    
-    .employer-card-horizontal .default-logo span {
-        font-size: 28px;
-    }
+    .hero-container { padding-top: 56px; padding-bottom: 48px; }
+    .search-box { flex-direction: column; padding: 16px; gap: 12px; }
+    .search-divider { display: none; }
+    .search-btn { width: 100%; justify-content: center; }
+    .stats-row { gap: 0; }
+    .stat-item { padding: 10px 16px; }
+    .stat-sep { height: 28px; }
+    .jobs-grid { grid-template-columns: 1fr; }
+    .section-header { flex-direction: column; align-items: flex-start; gap: 16px; }
+    .newsletter-inner { padding: 36px 24px; width: calc(100% - 32px); }
+    .nl-content { flex-direction: column; gap: 24px; }
+    .nl-form { width: 100%; }
+    .nl-form button { padding: 12px 16px; }
+    .emp-prev { left: -4px; }
+    .emp-next { right: -4px; }
+    .trust-grid { grid-template-columns: 1fr 1fr; }
 }
 
-@@media (max-width: 576px) {
-    .employer-card-horizontal .employer-logo {
-        width: 60px;
-        height: 60px;
-    }
-    
-    .employer-card-horizontal .default-logo span {
-        font-size: 24px;
-    }
+@@media (max-width: 480px) {
+    .trust-grid { grid-template-columns: 1fr; }
+    .stats-row { flex-direction: column; gap: 4px; }
+    .stat-sep { width: 40px; height: 1px; margin: 0 auto; }
+    .nl-form { flex-direction: column; }
 }
-    /* ========== TRUST ITEMS ========== */
-    .trust-item {
-        transition: all 0.3s;
-    }
-    .trust-item:hover {
-        transform: translateY(-5px);
-    }
-    .trust-item i {
-        transition: transform 0.3s;
-    }
-    .trust-item:hover i {
-        transform: scale(1.1);
-    }
-
-    /* ========== STAT CARDS ========== */
-    .stat-card {
-        transition: all 0.3s;
-    }
-    .stat-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 10px 25px rgba(0,0,0,0.1) !important;
-    }
-    .stat-number {
-        font-size: 2rem;
-        font-weight: bold;
-        color: #0d6efd;
-    }
-
-    /* ========== GRADIENT BACKGROUND ========== */
-    .bg-gradient-primary {
-        background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
-    }
-
-    /* ========== BUTTON STYLES ========== */
-    .btn-primary {
-        background-color: #0d6efd;
-        border-color: #0d6efd;
-    }
-
-    .btn-primary:hover {
-        background-color: #0b5ed7;
-        border-color: #0a58ca;
-    }
-
-    .btn-primary.text-white {
-        color: #ffffff !important;
-    }
-
-    /* ========== NEWSLETTER ========== */
-    .newsletter-form .form-control {
-        border-right: none;
-    }
-
-    .newsletter-form .btn {
-        border-radius: 0 8px 8px 0;
-    }
-
-    /* ========== SMOOTH SCROLL ========== */
-    html {
-        scroll-behavior: smooth;
-    }
-
-    /* ========== ANIMATION DELAYS ========== */
-    .job-card, .employer-card-horizontal, .stat-card, .trust-item {
-        transition: all 0.3s ease;
-        animation: fadeInUp 0.6s ease forwards;
-        opacity: 0;
-    }
-
-    .job-card:nth-child(1) { animation-delay: 0.1s; }
-    .job-card:nth-child(2) { animation-delay: 0.2s; }
-    .job-card:nth-child(3) { animation-delay: 0.3s; }
-    .employer-item:nth-child(1) { animation-delay: 0.1s; }
-    .employer-item:nth-child(2) { animation-delay: 0.2s; }
-    .employer-item:nth-child(3) { animation-delay: 0.3s; }
-    .employer-item:nth-child(4) { animation-delay: 0.4s; }
-    .trust-item:nth-child(1) { animation-delay: 0.1s; }
-    .trust-item:nth-child(2) { animation-delay: 0.2s; }
-    .trust-item:nth-child(3) { animation-delay: 0.3s; }
-    .trust-item:nth-child(4) { animation-delay: 0.4s; }
-
-    /* ========== TEXT TRUNCATION ========== */
-    .job-card .card-title a {
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        word-break: break-word;
-        line-height: 1.4;
-        max-height: 2.8em;
-    }
-
-    .job-card .company-name {
-        display: -webkit-box;
-        -webkit-line-clamp: 1;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: normal;
-        word-break: break-word;
-    }
-
-    /* Tooltip */
-    .job-card .card-title a,
-    .job-card .company-name,
-    .job-card .badge span,
-    .job-card .badge i + span {
-        cursor: pointer;
-        position: relative;
-    }
-
-    .job-card .card-title a:hover::after,
-    .job-card .company-name:hover::after {
-        content: attr(title);
-        position: absolute;
-        bottom: 100%;
-        left: 0;
-        background: #333;
-        color: #fff;
-        padding: 5px 10px;
-        border-radius: 5px;
-        font-size: 12px;
-        white-space: nowrap;
-        z-index: 1000;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-        pointer-events: none;
-    }
-
-    /* ========== RESPONSIVE ========== */
-    @@media (max-width: 992px) {
-        .job-card {
-            min-height: 320px;
-        }
-        .job-card .card-title a {
-            font-size: 1rem;
-        }
-        .job-card .badge {
-            padding: 4px 10px;
-            font-size: 0.7rem;
-        }
-        .employer-item {
-            width: 260px;
-        }
-    }
-
-    @@media (max-width: 768px) {
-        .hero-section {
-            min-height: 450px;
-        }
-        
-        .hero-section h1 {
-            font-size: 1.8rem;
-        }
-        
-        .hero-section .lead {
-            font-size: 1rem;
-        }
-        
-        .job-card {
-            min-height: 300px;
-        }
-        
-        .job-card .card-body {
-            padding: 1rem;
-        }
-        
-        .job-card .card-title a {
-            font-size: 0.95rem;
-        }
-        
-        .company-logo img {
-            width: 40px;
-            height: 40px;
-        }
-        
-        .job-card .badge {
-            padding: 3px 8px;
-            font-size: 0.65rem;
-            max-width: calc(100% - 10px);
-            white-space: normal;
-            word-break: break-word;
-            line-height: 1.3;
-        }
-        
-        .job-card .badge i + span,
-        .job-card .badge span {
-            white-space: normal;
-            max-width: 100%;
-        }
-        
-        .job-card .job-info,
-        .job-card .job-type {
-            flex-wrap: wrap;
-        }
-        
-        .stat-number {
-            font-size: 1.5rem;
-        }
-        
-        .employer-item {
-            width: 240px;
-        }
-        
-        .employer-card-horizontal .employer-logo {
-            width: 70px;
-            height: 70px;
-        }
-        
-        .employer-card-horizontal .default-logo span {
-            font-size: 28px;
-        }
-        
-        .employer-card-horizontal .employer-name {
-            font-size: 0.9rem;
-            min-height: 40px;
-        }
-        
-        .employers-slider {
-            margin: 0 -10px;
-            padding: 10px 10px;
-        }
-        
-        .employers-container {
-            gap: 15px;
-        }
-    }
 </style>
+
 @section Scripts {
-    <script>
-        // Counter animation cho số liệu thống kê
-        function animateNumbers() {
-            const counters = document.querySelectorAll('.stat-number');
-            counters.forEach(counter => {
-                const target = parseInt(counter.getAttribute('data-target'));
-                let current = 0;
-                const increment = target / 50;
-                const updateCounter = () => {
-                    current += increment;
-                    if (current < target) {
-                        counter.innerText = Math.ceil(current);
-                        setTimeout(updateCounter, 30);
-                    } else {
-                        counter.innerText = target.toLocaleString();
-                    }
-                };
-                updateCounter();
-            });
-        }
-
-        // Kích hoạt counter khi scroll vào view
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    animateNumbers();
-                    observer.unobserve(entry.target);
-                }
-            });
-        });
-
-        // Lắng nghe phần thống kê
-        const statSection = document.querySelector('.stat-card');
-        if (statSection) {
-            observer.observe(statSection.parentElement);
-        }
-
-        // Hiệu ứng scroll smooth cho các link
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', function (e) {
-                e.preventDefault();
-                const target = document.querySelector(this.getAttribute('href'));
-                if (target) {
-                    target.scrollIntoView({ behavior: 'smooth' });
-                }
-            });
-        });
-        
-        // Xử lý ảnh lỗi
-        document.querySelectorAll('.employer-logo img').forEach(img => {
-            img.onerror = function() {
-                this.style.display = 'none';
-                const parent = this.parentElement;
-                const defaultLogo = document.createElement('div');
-                defaultLogo.className = 'bg-light rounded d-flex align-items-center justify-content-center';
-                defaultLogo.style.width = '60px';
-                defaultLogo.style.height = '60px';
-                defaultLogo.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
-                defaultLogo.innerHTML = `<span class="fw-bold text-white fs-4">${parent.parentElement.querySelector('h6')?.innerText?.charAt(0) || 'C'}</span>`;
-                parent.appendChild(defaultLogo);
-            };
-        });
-    function scrollEmployers(distance) {
-    const slider = document.querySelector('.employers-slider');
-    if (slider) {
-        slider.scrollBy({
-            left: distance,
-            behavior: 'smooth'
-        });
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // Counter animation
+    function animateCount(el) {
+        const target = parseInt(el.getAttribute('data-target')) || 0;
+        let start = 0;
+        const duration = 1400;
+        const step = timestamp => {
+            if (!start) start = timestamp;
+            const progress = Math.min((timestamp - start) / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            el.textContent = Math.floor(eased * target).toLocaleString('vi-VN');
+            if (progress < 1) requestAnimationFrame(step);
+            else el.textContent = target.toLocaleString('vi-VN');
+        };
+        requestAnimationFrame(step);
     }
-}
 
-// Auto scroll khi hover vào cạnh (tùy chọn)
-let autoScrollInterval;
-function startAutoScroll(direction) {
-    stopAutoScroll();
-    autoScrollInterval = setInterval(() => {
-        scrollEmployers(direction * 20);
-    }, 50);
-}
-
-function stopAutoScroll() {
-    if (autoScrollInterval) {
-        clearInterval(autoScrollInterval);
-    }
-}
-
-// Thêm sự kiện hover vào cạnh (tùy chọn)
-document.addEventListener('DOMContentLoaded', function() {
-    const slider = document.querySelector('.employers-slider');
-    if (slider) {
-        const leftEdge = slider.getBoundingClientRect().left;
-        const rightEdge = slider.getBoundingClientRect().right;
-        
-        slider.addEventListener('mousemove', function(e) {
-            const mouseX = e.clientX;
-            if (mouseX - leftEdge < 50) {
-                startAutoScroll(-1);
-            } else if (rightEdge - mouseX < 50) {
-                startAutoScroll(1);
-            } else {
-                stopAutoScroll();
-            }
-        });
-        
-        slider.addEventListener('mouseleave', stopAutoScroll);
-    }
+    const statNums = document.querySelectorAll('.stat-number');
+    const io = new IntersectionObserver(entries => {
+        entries.forEach(e => { if (e.isIntersecting) { animateCount(e.target); io.unobserve(e.target); } });
+    }, { threshold: 0.4 });
+    statNums.forEach(n => io.observe(n));
 });
-    </script>
+
+function scrollEmp(dist) {
+    document.getElementById('empTrack').scrollBy({ left: dist, behavior: 'smooth' });
+}
+</script>
 }

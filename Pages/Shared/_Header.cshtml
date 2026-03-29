@@ -3,6 +3,7 @@
 @using api.Services.Frontend
 @using System.Text.Json
 @inject IHttpContextAccessor HttpContextAccessor
+@inject JobService JobService
 
 @{
     // Lấy thông tin user từ Session
@@ -16,9 +17,44 @@
     var isAuthenticated = currentUser != null;
     var userRole = currentUser?.PrimaryRole ?? "";
     var userEmail = currentUser?.Email ?? "";
-    var userName = !string.IsNullOrEmpty(currentUser?.FullName) && currentUser.FullName != "string"
-        ? currentUser.FullName
-        : currentUser?.Email?.Split('@')[0] ?? "User";
+    
+    // Biến lưu tên hiển thị và logo
+    var displayName = "";
+    var employerName = "";
+    var employerLogo = "";
+    
+    if (isAuthenticated && userRole == "Employer")
+    {
+        try
+        {
+            // Gọi API để lấy thông tin employer
+            var employerResponse = await JobService.GetCurrentEmployerInfoAsync();
+            if (employerResponse.Success && employerResponse.Data != null)
+            {
+                employerName = employerResponse.Data.CompanyName;
+                employerLogo = employerResponse.Data.CompanyLogo ?? "";
+                displayName = !string.IsNullOrEmpty(employerName) && employerName != "string"
+                    ? employerName
+                    : currentUser?.FullName ?? currentUser?.Email?.Split('@')[0] ?? "Employer";
+            }
+            else
+            {
+                displayName = currentUser?.FullName ?? currentUser?.Email?.Split('@')[0] ?? "Employer";
+            }
+        }
+        catch
+        {
+            displayName = currentUser?.FullName ?? currentUser?.Email?.Split('@')[0] ?? "Employer";
+        }
+    }
+    else if (isAuthenticated && userRole == "Candidate")
+    {
+        displayName = currentUser?.FullName ?? currentUser?.Email?.Split('@')[0] ?? "Candidate";
+    }
+    else
+    {
+        displayName = currentUser?.FullName ?? currentUser?.Email?.Split('@')[0] ?? "User";
+    }
 }
 
 <!-- Header Area Start -->
@@ -47,8 +83,6 @@
                                 {
                                     @if (userRole == "Candidate")
                                     {
-                                        @* <li><a href="/candidate/applications">Đã ứng tuyển</a></li>
-                                        <li><a href="/Candidate/CV/Templates">Đã lưu</a></li> *@
                                         <li><a href="/Candidate/CV/Index">Quản lý CV</a></li>
                                     }
                                     else if (userRole == "Employer")
@@ -76,16 +110,48 @@
                             <div class="user-dropdown">
                                 <a href="#" class="user-btn" id="userDropdown">
                                     <div class="user-avatar">
-                                        <i class="fas fa-user-circle"></i>
+                                        @if (userRole == "Employer" && !string.IsNullOrEmpty(employerLogo))
+                                        {
+                                            <img src="@employerLogo" alt="@employerName"
+                                                 style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;"
+                                                 onerror="this.onerror=null; this.src='/assets/img/default-avatar.png'">
+                                        }
+                                        else if (userRole == "Employer" && !string.IsNullOrEmpty(employerName))
+                                        {
+                                            <div class="avatar-placeholder"
+                                                 style="width: 32px; height: 32px; background: linear-gradient(135deg, #0d6efd, #0a58ca); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
+                                                @(employerName.Substring(0, 1).ToUpper())
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <i class="fas fa-user-circle"></i>
+                                        }
                                     </div>
-                                    <span class="user-name">@userName</span>
+                                    <span class="user-name">@displayName</span>
                                     <i class="fas fa-chevron-down arrow"></i>
                                 </a>
                                 <div class="dropdown-menu" id="userDropdownMenu">
                                     <div class="dropdown-header">
                                         <div class="user-info">
-                                            <span class="user-fullname">@userName</span>
-                                            <span class="user-email">@userEmail</span>
+                                            <div class="d-flex align-items-center gap-2">
+                                                @if (userRole == "Employer" && !string.IsNullOrEmpty(employerLogo))
+                                                {
+                                                    @* <img src="@employerLogo" alt="@employerName"
+                                                         style="width: 40px; height: 40px; border-radius: 10px; object-fit: cover;"
+                                                         onerror="this.onerror=null; this.src='/assets/img/default-company.png'"> *@
+                                                }
+                                                else if (userRole == "Employer" && !string.IsNullOrEmpty(employerName))
+                                                {
+                                                    @* <div class="company-avatar-placeholder"
+                                                         style="width: 40px; height: 40px; background: linear-gradient(135deg, #0d6efd, #0a58ca); border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
+                                                        @(employerName.Substring(0, 1).ToUpper())
+                                                    </div> *@
+                                                }
+                                                <div>
+                                                    <span class="user-email">@userEmail</span>
+                                                </div>
+                                            </div>
                                             <span class="user-role">@userRole</span>
                                         </div>
                                     </div>
@@ -126,7 +192,7 @@
                                     </div>
                                     <div class="dropdown-footer">
                                         <a class="dropdown-item text-danger" href="/account/logout"
-                                            onclick="return confirm('Bạn có chắc muốn đăng xuất?')">
+                                               onclick="return confirm('Bạn có chắc muốn đăng xuất?')">
                                             <i class="fas fa-sign-out-alt me-2"></i> Đăng xuất
                                         </a>
                                     </div>
@@ -154,9 +220,182 @@
 </header>
 <!-- Header Area End -->
 
-
 <!-- Font Awesome -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+<style>
+    .dropdown-item.text-danger {
+        background-color: #dc3545;
+    }
+
+    .user-dropdown {
+        position: relative;
+    }
+    
+    .user-btn {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+        color: #333;
+        padding: 5px 10px;
+        border-radius: 40px;
+        background: #f8f9fa;
+        transition: all 0.2s;
+    }
+    
+    .user-btn:hover {
+        background: #e9ecef;
+    }
+    
+    .user-avatar {
+        font-size: 24px;
+        color: #0d6efd;
+    }
+    
+    .user-name {
+        font-size: 14px;
+        font-weight: 500;
+        max-width: 120px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    
+    .arrow {
+        font-size: 12px;
+        transition: transform 0.2s;
+    }
+    
+    .user-btn:hover .arrow {
+        transform: rotate(180deg);
+    }
+    
+    .dropdown-menu {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        min-width: 280px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.2s;
+        z-index: 1000;
+        margin-top: 10px;
+    }
+    
+    .dropdown-menu.show {
+        opacity: 1;
+        visibility: visible;
+    }
+    
+    .dropdown-header {
+        padding: 16px;
+        border-bottom: 1px solid #e9ecef;
+        background: #f8f9fa;
+        border-radius: 12px 12px 0 0;
+    }
+    
+    .user-info {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    
+    .user-fullname {
+        font-weight: 600;
+        color: #1e293b;
+    }
+    
+    .user-email {
+        font-size: 12px;
+        color: #64748b;
+    }
+    
+    .user-role {
+        font-size: 11px;
+        background: #e2e8f0;
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 20px;
+        width: fit-content;
+    }
+    
+    .user-company {
+        font-size: 12px;
+        color: #0d6efd;
+        margin-top: 4px;
+    }
+    
+    .dropdown-body {
+        padding: 8px 0;
+    }
+    
+    .dropdown-item {
+        display: flex;
+        align-items: center;
+        padding: 10px 16px;
+        text-decoration: none;
+        color: #334155;
+        transition: background 0.2s;
+        font-size: 14px;
+    }
+    
+    .dropdown-item:hover {
+        background: #f1f5f9;
+    }
+    
+    .dropdown-footer {
+        padding: 8px 0;
+        border-top: 1px solid #e9ecef;
+    }
+    
+    .avatar-placeholder,
+    .company-avatar-placeholder {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+    }
+    
+    /* Auth Links */
+    .auth-links {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .auth-link {
+        text-decoration: none;
+        color: #0d6efd;
+        font-weight: 500;
+        transition: color 0.2s;
+    }
+    
+    .auth-link:hover {
+        color: #0a58ca;
+    }
+    
+    .auth-separator {
+        color: #cbd5e1;
+    }
+    
+    /* Responsive */
+    @@media (max-width: 768px) {
+        .user-name {
+            max-width: 80px;
+            font-size: 12px;
+        }
+        
+        .dropdown-menu {
+            min-width: 260px;
+            right: -10px;
+        }
+    }
+</style>
 
 <script>
     // Toggle user dropdown

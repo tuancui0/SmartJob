@@ -1,0 +1,381 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CV - </title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px 20px;
+        }
+
+        .cv-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        /* Header */
+        .cv-header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+            position: relative;
+        }
+
+        .cv-header h1 {
+            font-size: 42px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+
+        .cv-header .position {
+            font-size: 20px;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+
+        /* Content Layout */
+        .cv-content {
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 33%;
+            background: #f8fafc;
+            padding: 30px;
+        }
+
+        /* Main Content */
+        .main-content {
+            width: 67%;
+            padding: 30px;
+        }
+
+        /* Section Styles */
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1e3c72;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 3px solid #1e3c72;
+            position: relative;
+        }
+
+        .section-title i {
+            margin-right: 8px;
+            color: #2a5298;
+        }
+
+        /* Contact Info */
+        .contact-info {
+            margin-bottom: 25px;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            color: #334155;
+        }
+
+        .contact-icon {
+            width: 30px;
+            color: #1e3c72;
+            font-size: 16px;
+        }
+
+        .contact-text {
+            flex: 1;
+        }
+
+        /* Skills */
+        .skills-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .skill-tag {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 25px;
+            font-size: 13px;
+            font-weight: 500;
+            transition: transform 0.2s;
+            display: inline-block;
+        }
+
+        .skill-tag:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Languages */
+        .language-item {
+            margin-bottom: 12px;
+        }
+
+        .language-name {
+            font-weight: 600;
+            color: #1e3c72;
+            margin-bottom: 5px;
+        }
+
+        .language-level {
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        /* Experience, Education, Project Items */
+        .experience-item, .education-item, .project-item, .certificate-item, .award-item, .activity-item {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .experience-item:last-child, .education-item:last-child, .project-item:last-child {
+            border-bottom: none;
+        }
+
+        .item-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 5px;
+        }
+
+        .item-subtitle {
+            font-weight: 600;
+            color: #2a5298;
+            margin-bottom: 5px;
+        }
+
+        .item-date {
+            font-size: 13px;
+            color: #94a3b8;
+            margin-bottom: 8px;
+        }
+
+        .item-description {
+            color: #475569;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        /* Goal Section */
+        .goal-section {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e6f7ff 100%);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        .goal-title {
+            font-weight: 700;
+            color: #1e3c72;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .goal-text {
+            color: #334155;
+            line-height: 1.6;
+        }
+
+        /* Badge */
+        .badge {
+            display: inline-block;
+            background: #e2e8f0;
+            color: #1e3c72;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+
+        /* Editable field styles */
+        .editable-field {
+            display: inline-block;
+            min-width: 50px;
+            cursor: pointer;
+            transition: all 0.15s;
+            background: transparent;
+            border: 1px dashed transparent;
+            padding: 2px 5px;
+            border-radius: 4px;
+        }
+        
+        .editable-field:empty::before {
+            content: attr(data-placeholder);
+            color: #adb5bd;
+            font-style: italic;
+        }
+        
+        .editable-field:hover {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+        }
+        
+        .editable-field[contenteditable="true"] {
+            color: #0f172a !important;
+            background: #fffbeb !important;
+            border: 1.5px solid #2563eb !important;
+            outline: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar, .main-content {
+                width: 100%;
+            }
+            .cv-header h1 {
+                font-size: 32px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="cv-container">
+        <!-- Header -->
+        <div class="cv-header">
+            <h1></h1>
+            <div class="position"></div>
+        </div>
+
+        <div class="cv-content">
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <!-- Contact Info -->
+                <div class="section">
+                    <div class="section-title">
+                        <i>📞</i> LIÊN HỆ
+                    </div>
+                    <div class="contact-info">
+                        <div class="contact-item">
+                            <div class="contact-icon">📧</div>
+                            <div class="contact-text"></div>
+                        </div>
+                        <div class="contact-item">
+                            <div class="contact-icon">📱</div>
+                            <div class="contact-text"></div>
+                        </div>
+                        <div class="contact-item">
+                            <div class="contact-icon">📍</div>
+                            <div class="contact-text"></div>
+                        </div>
+                        <div class="contact-item">
+                            <div class="contact-icon">🎂</div>
+                            <div class="contact-text"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Skills -->
+                <div class="section">
+                    <div class="section-title">
+                        <i>⚡</i> KỸ NĂNG
+                    </div>
+                    <div class="skills-list">
+                        
+                    </div>
+                </div>
+
+                <!-- Languages -->
+                <div class="section">
+                    <div class="section-title">
+                        <i>🌐</i> NGÔN NGỮ
+                    </div>
+                    
+                </div>
+
+                <!-- Certificates -->
+                <div class="section">
+                    <div class="section-title">
+                        <i>🏆</i> CHỨNG CHỈ
+                    </div>
+                    
+                </div>
+
+                <!-- Awards -->
+                <div class="section">
+                    <div class="section-title">
+                        <i>⭐</i> GIẢI THƯỞNG
+                    </div>
+                    
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="main-content">
+                <!-- Career Goal -->
+                <div class="goal-section">
+                    <div class="goal-title">🎯 MỤC TIÊU NGHỀ NGHIỆP</div>
+                    <div class="goal-text"></div>
+                </div>
+
+                <!-- Summary -->
+                <div class="section">
+                    <div class="section-title">
+                        <i>📝</i> GIỚI THIỆU
+                    </div>
+                    
+                </div>
+
+                <!-- Experience -->
+                <div class="section">
+                    <div class="section-title">
+                        <i>💼</i> KINH NGHIỆM LÀM VIỆC
+                    </div>
+                    
+                </div>
+
+                <!-- Education -->
+                <div class="section">
+                    <div class="section-title">
+                        <i>🎓</i> HỌC VẤN
+                    </div>
+                    
+                </div>
+
+                <!-- Projects -->
+                <div class="section">
+                    <div class="section-title">
+                        <i>🚀</i> DỰ ÁN
+                    </div>
+                    
+                </div>
+
+                <!-- Activities -->
+                <div class="section">
+                    <div class="section-title">
+                        <i>🌟</i> HOẠT ĐỘNG
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

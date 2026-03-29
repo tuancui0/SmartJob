@@ -7,6 +7,7 @@ namespace api.DTOs.Job
         public int JobId { get; set; }
         public string JobTitle { get; set; } = string.Empty;
         public string CompanyName { get; set; } = string.Empty;
+        public string CompanyLogo { get; set; } = string.Empty;
         
         // Thông tin ứng viên
         public string CandidateName { get; set; } = string.Empty;

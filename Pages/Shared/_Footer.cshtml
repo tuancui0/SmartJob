@@ -1,133 +1,173 @@
-<!-- Footer Start-->
-<div class="footer-area footer-bg footer-padding">
-    <div class="container">
-        <div class="row d-flex justify-content-between">
-            <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6">
-                <div class="single-footer-caption mb-50">
-                    <div class="single-footer-caption mb-30">
-                        <div class="footer-tittle">
-                            <h4>About Us</h4>
-                            <div class="footer-pera">
-                                <p>Heaven frucvitful doesn't cover lesser dvsays appear creeping seasons so behold.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+<style>
+.smartjob-footer {
+    background: #0f172a;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    color: #94a3b8;
+    border-top: 1px solid rgba(255,255,255,0.07);
+    margin-top: auto;
+}
+.ftr-top {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 60px 24px 48px;
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 48px;
+}
+.ftr-brand-logo {
+    display: flex; align-items: center; gap: 10px;
+    text-decoration: none; margin-bottom: 16px;
+}
+.ftr-brand-logo-text { font-size: 20px; font-weight: 700; color: #fff; letter-spacing: -0.5px; }
+.ftr-brand-logo-text span { color: #818cf8; }
+.ftr-brand-desc {
+    font-size: 14px; line-height: 1.7; color: #64748b;
+    margin-bottom: 24px; max-width: 280px;
+}
+.ftr-social { display: flex; gap: 10px; }
+.ftr-social a {
+    width: 36px; height: 36px; border-radius: 8px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.07);
+    display: flex; align-items: center; justify-content: center;
+    color: #64748b; text-decoration: none; font-size: 14px; transition: all 0.2s;
+}
+.ftr-social a:hover { background: rgba(99,102,241,0.2); border-color: #6366f1; color: #818cf8; transform: translateY(-2px); }
+.ftr-app-badges { display: flex; gap: 8px; margin-top: 20px; }
+.ftr-app-badge {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 14px; border-radius: 8px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    text-decoration: none; transition: all 0.2s;
+}
+.ftr-app-badge:hover { border-color: #6366f1; background: rgba(99,102,241,0.1); }
+.ftr-app-badge i { font-size: 18px; color: #e2e8f0; }
+.ftr-app-badge-text { display: flex; flex-direction: column; }
+.ftr-app-badge-sub { font-size: 9px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+.ftr-app-badge-name { font-size: 12px; font-weight: 600; color: #e2e8f0; }
+.ftr-col-title {
+    font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1px; color: #e2e8f0; margin-bottom: 18px;
+}
+.ftr-col ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.ftr-col ul li a {
+    color: #64748b; text-decoration: none; font-size: 14px; transition: all 0.2s;
+}
+.ftr-col ul li a:hover { color: #818cf8; padding-left: 4px; }
+.ftr-contact { display: flex; flex-direction: column; gap: 10px; }
+.ftr-contact-item { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; color: #64748b; }
+.ftr-contact-item i { color: #6366f1; width: 16px; margin-top: 2px; font-size: 13px; }
+.ftr-divider { max-width: 1280px; margin: 0 auto; height: 1px; background: rgba(255,255,255,0.07); }
+.ftr-bottom {
+    max-width: 1280px; margin: 0 auto; padding: 20px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.ftr-copyright { font-size: 13px; color: #475569; }
+.ftr-copyright a { color: #6366f1; text-decoration: none; }
+.ftr-copyright a:hover { color: #818cf8; }
+.ftr-bottom-links { display: flex; gap: 20px; }
+.ftr-bottom-links a { font-size: 13px; color: #475569; text-decoration: none; transition: color 0.2s; }
+.ftr-bottom-links a:hover { color: #818cf8; }
+@@media (max-width: 991px) {
+    .ftr-top { grid-template-columns: 1fr 1fr; gap: 36px; }
+    .ftr-brand { grid-column: 1 / -1; }
+}
+@@media (max-width: 575px) {
+    .ftr-top { grid-template-columns: 1fr; }
+    .ftr-bottom { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .ftr-bottom-links { flex-wrap: wrap; gap: 12px; }
+}
+</style>
 
-            <div class="col-xl-3 col-lg-3 col-md-4 col-sm-5">
-                <div class="single-footer-caption mb-50">
-                    <div class="footer-tittle">
-                        <h4>Contact Info</h4>
-                        <ul>
-                            <li>
-                                <p>Address :Your address goes here, your demo address.</p>
-                            </li>
-                            <li><a href="#">Phone : 0387463250</a></li>
-                            <li><a href="#">Email : dotuananhforwork@gmail.com</a></li>
-                        </ul>
-                    </div>
-                </div>
+<footer class="smartjob-footer">
+    <div class="ftr-top">
+        <div class="ftr-brand">
+            <a href="/" class="ftr-brand-logo">
+                <img src="/assets/img/logo/logo.png" alt="SmartJob" style="height:32px;" onerror="this.style.display='none'">
+                <span class="ftr-brand-logo-text">Smart<span>Job</span></span>
+            </a>
+            <p class="ftr-brand-desc">
+                Nền tảng kết nối ứng viên tài năng với nhà tuyển dụng hàng đầu Việt Nam. Tìm kiếm cơ hội nghề nghiệp phù hợp ngay hôm nay.
+            </p>
+            <div class="ftr-social">
+                <a href="#" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+                <a href="#" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                <a href="#" title="YouTube"><i class="fab fa-youtube"></i></a>
+                <a href="#" title="Zalo"><i class="fas fa-comment-dots"></i></a>
             </div>
-
-            <div class="col-xl-3 col-lg-3 col-md-4 col-sm-5">
-                <div class="single-footer-caption mb-50">
-                    <div class="footer-tittle">
-                        <h4>Important Link</h4>
-                        <ul>
-                            <li><a href="#">View Project</a></li>
-                            <li><a href="#">Contact Us</a></li>
-                            <li><a href="#">Testimonial</a></li>
-                            <li><a href="#">Proparties</a></li>
-                            <li><a href="#">Support</a></li>
-                        </ul>
+            <div class="ftr-app-badges">
+                <a href="#" class="ftr-app-badge">
+                    <i class="fab fa-apple"></i>
+                    <div class="ftr-app-badge-text">
+                        <span class="ftr-app-badge-sub">Tải trên</span>
+                        <span class="ftr-app-badge-name">App Store</span>
                     </div>
-                </div>
-            </div>
-
-            <div class="col-xl-3 col-lg-3 col-md-4 col-sm-5">
-                <div class="single-footer-caption mb-50">
-                    <div class="footer-tittle">
-                        <h4>Newsletter</h4>
-                        <div class="footer-pera footer-pera2">
-                            <p>Heaven fruitful doesn't over lesser in days. Appear creeping.</p>
-                        </div>
-                        <!-- Newsletter Form -->
-                        <div class="footer-form">
-                            <div id="mc_embed_signup">
-                                <form target="_blank" action="https://spondonit.us12.list-manage.com/subscribe/post?u=1462626880ade1ac87bd9c93a&amp;id=92a4423d01"
-                                      method="get" class="subscribe_form relative mail_part">
-                                    <input type="email" name="email" id="newsletter-form-email" placeholder="Email Address"
-                                           class="placeholder hide-on-focus" onfocus="this.placeholder = ''"
-                                           onblur="this.placeholder = ' Email Address '">
-                                    <div class="form-icon">
-                                        <button type="submit" name="submit" id="newsletter-submit"
-                                                class="email_icon newsletter-submit button-contactForm">
-                                            <img src="~/assets/img/icon/form.png" alt="Submit">
-                                        </button>
-                                    </div>
-                                    <div class="mt-10 info"></div>
-                                </form>
-                            </div>
-                        </div>
+                </a>
+                <a href="#" class="ftr-app-badge">
+                    <i class="fab fa-google-play"></i>
+                    <div class="ftr-app-badge-text">
+                        <span class="ftr-app-badge-sub">Tải trên</span>
+                        <span class="ftr-app-badge-name">Google Play</span>
                     </div>
-                </div>
+                </a>
             </div>
         </div>
 
-        <!-- Footer bottom stats -->
-        <div class="row footer-wejed justify-content-between">
-            <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6">
-                <div class="footer-logo mb-20">
-                    <a href="/">
-                        <img src="/assets/img/logo/logo.png" alt="Footer Logo">
-                    </a>
+        <div class="ftr-col">
+            <div class="ftr-col-title">Ứng viên</div>
+            <ul>
+                <li><a href="/jobs">Tìm việc làm</a></li>
+                <li><a href="/candidate/profile">Hồ sơ cá nhân</a></li>
+                <li><a href="/Candidate/CV/Index">Quản lý CV</a></li>
+                <li><a href="/candidate/applications">Việc đã ứng tuyển</a></li>
+                <li><a href="/candidate/saved">Việc đã lưu</a></li>
+            </ul>
+        </div>
+
+        <div class="ftr-col">
+            <div class="ftr-col-title">Nhà tuyển dụng</div>
+            <ul>
+                <li><a href="/employer/jobs/create">Đăng tin tuyển dụng</a></li>
+                <li><a href="/employer/jobs">Quản lý tin đăng</a></li>
+                <li><a href="/employer/profile">Hồ sơ công ty</a></li>
+                <li><a href="/Account/Register">Đăng ký tài khoản</a></li>
+            </ul>
+        </div>
+
+        <div class="ftr-col">
+            <div class="ftr-col-title">Liên hệ</div>
+            <div class="ftr-contact">
+                <div class="ftr-contact-item">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span>123 Đường ABC, Quận 1, TP. Hồ Chí Minh</span>
                 </div>
-            </div>
-            <div class="col-xl-3 col-lg-3 col-md-4 col-sm-5">
-                <div class="footer-tittle-bottom">
-                    <span>5000+</span>
-                    <p>Talented Hunter</p>
+                <div class="ftr-contact-item">
+                    <i class="fas fa-phone"></i>
+                    <span>1800 1234</span>
                 </div>
-            </div>
-            <div class="col-xl-3 col-lg-3 col-md-4 col-sm-5">
-                <div class="footer-tittle-bottom">
-                    <span>451</span>
-                    <p>Talented Hunter</p>
+                <div class="ftr-contact-item">
+                    <i class="fas fa-envelope"></i>
+                    <span>support@smartjob.vn</span>
                 </div>
-            </div>
-            <div class="col-xl-3 col-lg-3 col-md-4 col-sm-5">
-                <div class="footer-tittle-bottom">
-                    <span>568</span>
-                    <p>Talented Hunter</p>
+                <div class="ftr-contact-item">
+                    <i class="fas fa-clock"></i>
+                    <span>Thứ 2 – Thứ 6, 8:00 – 18:00</span>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Footer bottom copyright -->
-<div class="footer-bottom-area footer-bg">
-    <div class="container">
-        <div class="footer-border">
-            <div class="row d-flex justify-content-between align-items-center">
-                <div class="col-xl-10 col-lg-10">
-                    <div class="footer-copy-right">
-                        <p>
-                            Copyright &copy;<script>document.write(new Date().getFullYear());</script> All rights reserved 
-                        </p>
-                    </div>
-                </div>
-                <div class="col-xl-2 col-lg-2">
-                    <div class="footer-social f-right">
-                        <a href="#"><i class="fab fa-facebook-f"></i></a>
-                        <a href="#"><i class="fab fa-twitter"></i></a>
-                        <a href="#"><i class="fas fa-globe"></i></a>
-                        <a href="#"><i class="fab fa-behance"></i></a>
-                    </div>
-                </div>
-            </div>
+    <div class="ftr-divider"></div>
+
+    <div class="ftr-bottom">
+        <p class="ftr-copyright">
+            &copy; @DateTime.Now.Year <a href="/">SmartJob</a>. Bản quyền được bảo lưu.
+        </p>
+        <div class="ftr-bottom-links">
+            <a href="/privacy">Chính sách bảo mật</a>
+            <a href="/terms">Điều khoản sử dụng</a>
+            <a href="/sitemap">Sơ đồ trang</a>
         </div>
     </div>
-</div>
-<!-- Footer End-->
+</footer>

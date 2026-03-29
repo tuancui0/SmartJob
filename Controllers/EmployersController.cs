@@ -146,5 +146,155 @@ namespace api.Controllers
                 });
             }
         }
+        [HttpPut("current")]
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
+           Roles = "Employer")]
+        public async Task<IActionResult> UpdateCurrentEmployer([FromBody] UpdateEmployerDto dto)
+        {
+            try
+            {
+                // Lấy UserId từ claim - giống như trong GetCurrentEmployer
+                var userId = User.FindFirst("uid")?.Value
+                          ?? User.FindFirst("ProfileId")?.Value
+                          ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+                _logger.LogInformation("Updating employer info for UserId: {UserId}", userId);
+
+                if (string.IsNullOrEmpty(userId))
+                {
+                    _logger.LogWarning("No user identifier found in claims");
+                    return Unauthorized(new ApiResponse<object>
+                    {
+                        StatusCode = 401,
+                        Success = false,
+                        Message = "Không tìm thấy thông tin người dùng"
+                    });
+                }
+
+                // Lấy employer từ database
+                var employer = await _context.Employers
+                    .Include(e => e.Jobs)
+                    .FirstOrDefaultAsync(e => e.UserId == userId);
+
+                if (employer == null)
+                {
+                    _logger.LogWarning("No employer found for UserId: {UserId}", userId);
+                    return NotFound(new ApiResponse<object>
+                    {
+                        StatusCode = 404,
+                        Success = false,
+                        Message = "Không tìm thấy thông tin nhà tuyển dụng"
+                    });
+                }
+
+                // Chỉ cập nhật các field có giá trị (không null và không rỗng)
+                bool hasChanges = false;
+
+                if (!string.IsNullOrWhiteSpace(dto.CompanyName))
+                {
+                    employer.CompanyName = dto.CompanyName;
+                    hasChanges = true;
+                    _logger.LogInformation("Updated CompanyName to: {CompanyName}", dto.CompanyName);
+                }
+
+                if (!string.IsNullOrWhiteSpace(dto.CompanyLogo))
+                {
+                    employer.CompanyLogo = dto.CompanyLogo;
+                    hasChanges = true;
+                    _logger.LogInformation("Updated CompanyLogo");
+                }
+
+                if (!string.IsNullOrWhiteSpace(dto.CompanyAddress))
+                {
+                    employer.CompanyAddress = dto.CompanyAddress;
+                    hasChanges = true;
+                    _logger.LogInformation("Updated CompanyAddress to: {CompanyAddress}", dto.CompanyAddress);
+                }
+
+                if (!string.IsNullOrWhiteSpace(dto.Website))
+                {
+                    employer.Website = dto.Website;
+                    hasChanges = true;
+                    _logger.LogInformation("Updated Website to: {Website}", dto.Website);
+                }
+
+                if (!string.IsNullOrWhiteSpace(dto.Description))
+                {
+                    employer.Description = dto.Description;
+                    hasChanges = true;
+                    _logger.LogInformation("Updated Description");
+                }
+
+                if (!string.IsNullOrWhiteSpace(dto.TaxCode))
+                {
+                    employer.TaxCode = dto.TaxCode;
+                    hasChanges = true;
+                    _logger.LogInformation("Updated TaxCode to: {TaxCode}", dto.TaxCode);
+                }
+
+                if (!hasChanges)
+                {
+                    _logger.LogInformation("No changes detected in update request");
+                    return Ok(new ApiResponse<EmployerDto>
+                    {
+                        StatusCode = 200,
+                        Success = true,
+                        Message = "Không có thay đổi nào được thực hiện",
+                        Data = new EmployerDto
+                        {
+                            Id = employer.Id,
+                            UserId = employer.UserId,
+                            CompanyName = employer.CompanyName,
+                            CompanyLogo = employer.CompanyLogo,
+                            CompanyAddress = employer.CompanyAddress,
+                            Website = employer.Website,
+                            Description = employer.Description,
+                            TaxCode = employer.TaxCode,
+                            CreatedAt = employer.CreatedAt,
+                            UpdatedAt = employer.UpdatedAt,
+                            TotalJobs = employer.Jobs?.Count(j => j.IsActive) ?? 0
+                        }
+                    });
+                }
+
+                employer.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation("Successfully updated employer profile for UserId: {UserId}", userId);
+
+                var response = new ApiResponse<EmployerDto>
+                {
+                    StatusCode = 200,
+                    Success = true,
+                    Message = "Cập nhật thông tin nhà tuyển dụng thành công",
+                    Data = new EmployerDto
+                    {
+                        Id = employer.Id,
+                        UserId = employer.UserId,
+                        CompanyName = employer.CompanyName,
+                        CompanyLogo = employer.CompanyLogo,
+                        CompanyAddress = employer.CompanyAddress,
+                        Website = employer.Website,
+                        Description = employer.Description,
+                        TaxCode = employer.TaxCode,
+                        CreatedAt = employer.CreatedAt,
+                        UpdatedAt = employer.UpdatedAt,
+                        TotalJobs = employer.Jobs?.Count(j => j.IsActive) ?? 0
+                    }
+                };
+
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error updating current employer");
+                return StatusCode(500, new ApiResponse<object>
+                {
+                    StatusCode = 500,
+                    Success = false,
+                    Message = "Có lỗi xảy ra khi cập nhật thông tin nhà tuyển dụng"
+                });
+            }
+        }
     }
 }
