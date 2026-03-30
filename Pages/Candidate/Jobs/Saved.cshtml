@@ -1,211 +1,446 @@
 @page
-@model api.Pages.Candidate.Jobs.SavedModel
+@model api.Pages.Candidate.SavedJobsModel
 @{
     Layout = "_Layout";
     ViewData["Title"] = "Việc làm đã lưu";
 }
 
-<div class="container py-4">
-    <div class="row">
-        <div class="col-12">
-            <div class="card shadow">
-                <div class="card-header bg-primary text-white">
-                    <h4 class="mb-0">
-                        <i class="fas fa-bookmark me-2"></i> Việc làm đã lưu
-                    </h4>
-                </div>
-                <div class="card-body">
-                    @if (TempData["SuccessMessage"] != null)
-                    {
-                        <div class="alert alert-success alert-dismissible fade show" role="alert">
-                            <i class="fas fa-check-circle me-2"></i> @TempData["SuccessMessage"]
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                        </div>
-                    }
-
-                    @if (TempData["ErrorMessage"] != null)
-                    {
-                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                            <i class="fas fa-exclamation-circle me-2"></i> @TempData["ErrorMessage"]
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                        </div>
-                    }
-
-                    @if (Model.Jobs != null && Model.Jobs.Items.Any())
-                    {
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>ID</th>
-                                        <th>Tiêu đề</th>
-                                        <th>Công ty</th>
-                                        <th>Địa điểm</th>
-                                        <th>Loại hình</th>
-                                        <th>Mức lương</th>
-                                        <th>Hạn nộp</th>
-                                        <th>Thao tác</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var job in Model.Jobs.Items)
-                                    {
-                                        <tr>
-                                            <td>@job.Id</td>
-                                            <td>
-                                                <a href="/jobs/detail/@job.Id" class="text-decoration-none fw-bold">
-                                                    @job.Title
-                                                </a>
-                                            </td>
-                                            <td>@job.CompanyName</td>
-                                            <td>@job.Location</td>
-                                            <td><span class="badge bg-info">@job.JobType</span></td>
-                                            <td>
-                                                @if (job.SalaryFrom.HasValue && job.SalaryTo.HasValue && job.SalaryFrom > 0)
-                                                {
-                                                    <span>@job.SalaryFrom.Value.ToString("N0") - @job.SalaryTo.Value.ToString("N0") VNĐ</span>
-                                                }
-                                                else
-                                                {
-                                                    <span class="text-muted">Thỏa thuận</span>
-                                                }
-                                            </td>
-                                            <td>
-                                                @if (job.Deadline < DateTime.UtcNow)
-                                                {
-                                                    <span class="text-danger">@job.Deadline.ToString("dd/MM/yyyy")</span>
-                                                }
-                                                else
-                                                {
-                                                    <span>@job.Deadline.ToString("dd/MM/yyyy")</span>
-                                                }
-                                            </td>
-                                            <td>
-                                                <div class="btn-group btn-group-sm">
-                                                    <a href="/jobs/detail/@job.Id" class="btn btn-info" title="Xem chi tiết">
-                                                        <i class="fas fa-eye"></i>
-                                                    </a>
-                                                    <button type="button" class="btn btn-danger" 
-                                                            onclick="unsaveJob(@job.Id)" title="Bỏ lưu">
-                                                        <i class="fas fa-trash-alt"></i>
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <!-- Pagination -->
-                        @if (Model.Jobs.TotalPages > 1)
-                        {
-                            <nav aria-label="Page navigation">
-                                <ul class="pagination justify-content-center">
-                                    @if (Model.Jobs.HasPreviousPage)
-                                    {
-                                        <li class="page-item">
-                                            <a class="page-link" asp-page="./Saved" asp-route-page="@(Model.Jobs.Page - 1)">
-                                                <i class="fas fa-chevron-left"></i> Trước
-                                            </a>
-                                        </li>
-                                    }
-                                    @for (int i = 1; i <= Model.Jobs.TotalPages; i++)
-                                    {
-                                        <li class="page-item @(Model.Jobs.Page == i ? "active" : "")">
-                                            <a class="page-link" asp-page="./Saved" asp-route-page="@i">@i</a>
-                                        </li>
-                                    }
-                                    @if (Model.Jobs.HasNextPage)
-                                    {
-                                        <li class="page-item">
-                                            <a class="page-link" asp-page="./Saved" asp-route-page="@(Model.Jobs.Page + 1)">
-                                                Sau <i class="fas fa-chevron-right"></i>
-                                            </a>
-                                        </li>
-                                    }
-                                </ul>
-                            </nav>
-                        }
-
-                        <div class="text-muted text-center mt-3 small">
-                            Hiển thị @Model.Jobs.Items.Count / @Model.Jobs.TotalCount việc làm đã lưu
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="text-center py-5">
-                            <i class="fas fa-bookmark fa-4x text-muted mb-3"></i>
-                            <h5 class="text-muted">Chưa có việc làm nào được lưu</h5>
-                            <p class="text-muted">Hãy lưu những công việc bạn quan tâm để xem lại sau</p>
-                            <a href="/jobs" class="btn btn-primary mt-2">
-                                <i class="fas fa-search"></i> Tìm việc làm
-                            </a>
-                        </div>
-                    }
+<main>
+    <!-- Hero Section -->
+    <div class="hero-section py-5" style="background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);">
+        <div class="container">
+            <div class="row">
+                <div class="col-12 text-center">
+                    <h1 class="display-5 fw-bold text-white mb-3">Việc làm đã lưu</h1>
+                    <p class="lead text-white-50">Danh sách các công việc bạn đã lưu để ứng tuyển sau</p>
+                    <div class="mt-3">
+                        <span class="badge bg-light text-dark fs-6 px-3 py-2 rounded-pill">
+                            <i class="fas fa-bookmark me-2 text-primary"></i>
+                            @Model.SavedJobs.TotalCount việc làm đã lưu
+                        </span>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-@section Scripts {
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script>
-        const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+    <!-- Saved Jobs Area -->
+    <div class="saved-jobs-area py-5">
+        <div class="container">
+            <!-- Messages -->
+            @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i> @Model.SuccessMessage
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
 
-        function unsaveJob(jobId) {
-            Swal.fire({
-                title: 'Bỏ lưu việc làm?',
-                text: "Bạn có chắc chắn muốn bỏ lưu việc làm này?",
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonText: 'Đồng ý',
-                cancelButtonText: 'Hủy',
-                confirmButtonColor: '#dc3545'
-            }).then((result) => {
-                if (!result.isConfirmed) return;
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i> @Model.ErrorMessage
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
 
-                Swal.fire({
-                    title: 'Đang xử lý...',
-                    allowOutsideClick: false,
-                    didOpen: () => Swal.showLoading()
-                });
+            @if (Model.SavedJobs.Items != null && Model.SavedJobs.Items.Any())
+            {
+                <div class="row g-4">
+                    @foreach (var job in Model.SavedJobs.Items)
+                    {
+                        var isExpired = job.Deadline < DateTime.UtcNow;
+                        var daysLeft = (job.Deadline - DateTime.UtcNow).Days;
+                        
+                        <div class="col-lg-6 col-xl-4">
+                            <div class="card job-card h-100 border-0 shadow-sm hover-lift">
+                                <div class="card-body p-4">
+                                    <!-- Header: Logo và tiêu đề -->
+                                    <div class="d-flex mb-3">
+                                        <div class="company-logo-wrapper me-3">
+                                            @if (!string.IsNullOrEmpty(job.CompanyLogo))
+                                            {
+                                                <img src="@job.CompanyLogo" alt="@job.CompanyName" class="company-logo-img"
+                                                     onerror="this.src='/assets/img/icon/job-list1.png'">
+                                            }
+                                            else
+                                            {
+                                                <div class="company-logo-placeholder">
+                                                    <span>@(job.CompanyName?.Length > 0 ? job.CompanyName.Substring(0, 1).ToUpper()
+                                                                                                                                                            : "C")</span>
+                                                    </div>
+                                                }
+                                            </div>
+                                            <div class="flex-grow-1">
+                                                <h5 class="card-title mb-1">
+                                                    <a href="/jobs/detail/@job.Id"
+                                                           class="text-decoration-none text-dark fw-semibold job-title">
+                                                        @job.Title
+                                                    </a>
+                                                </h5>
+                                                <p class="company-name mb-0 text-muted small" title="@job.CompanyName">
+                                                    <i class="fas fa-building me-1"></i> @job.CompanyName
+                                                </p>
+                                            </div>
+                                        </div>
 
-                fetch(`/api/job/${jobId}/save`, {
-                    method: 'DELETE',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'RequestVerificationToken': token
+                                        <!-- Info: Địa điểm và lương -->
+                                        <div class="job-info mb-3">
+                                            <span class="job-badge">
+                                                <i class="fas fa-map-marker-alt text-primary me-1"></i>
+                                                @(string.IsNullOrEmpty(job.Location) ? "Toàn quốc" : job.Location)
+                                            </span>
+                                            @if (job.SalaryFrom.HasValue && job.SalaryTo.HasValue && job.SalaryFrom > 0)
+                                            {
+                                                <span class="job-badge">
+                                                    <i class="fas fa-money-bill-alt text-success me-1"></i>
+                                                    @job.SalaryFrom.Value.ToString("N0") - @job.SalaryTo.Value.ToString("N0") triệu
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="job-badge">
+                                                    <i class="fas fa-money-bill-alt text-success me-1"></i>
+                                                    Thỏa thuận
+                                                </span>
+                                            }
+                                        </div>
+
+                                        <!-- Type: Loại hình và cấp bậc -->
+                                        <div class="d-flex gap-2 mb-3 flex-wrap">
+                                            <span class="job-type-badge">
+                                                <i class="fas fa-clock me-1"></i> @job.JobType
+                                            </span>
+                                            <span class="job-type-badge">
+                                                <i class="fas fa-chart-line me-1"></i> @job.ExperienceLevel
+                                            </span>
+                                            @if (isExpired)
+                                            {
+                                                <span class="job-type-badge bg-danger text-white">
+                                                    <i class="fas fa-exclamation-circle me-1"></i> Hết hạn
+                                                </span>
+                                            }
+                                            else if (daysLeft <= 7)
+                                            {
+                                                <span class="job-type-badge bg-warning text-dark">
+                                                    <i class="fas fa-hourglass-half me-1"></i> Còn @daysLeft ngày
+                                                </span>
+                                            }
+                                        </div>
+
+                                        <!-- Footer: Thời gian và nút -->
+                                        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                                            <div>
+                                                <small class="text-muted d-block">
+                                                    <i class="far fa-calendar-alt me-1"></i>
+                                                    Đăng: @job.CreatedAt.ToString("dd/MM/yyyy")
+                                                </small>
+                                                <small class="text-muted">
+                                                    <i class="fas fa-eye me-1"></i>
+                                                    @job.Views lượt xem
+                                                </small>
+                                            </div>
+                                            <div class="btn-group">
+                                                <a href="/jobs/detail/@job.Id" class="btn btn-sm btn-primary rounded-pill px-3">
+                                                    <i class="fas fa-eye me-1"></i> Chi tiết
+                                                </a>
+                                                <button type="button" class="btn btn-sm btn-outline-danger rounded-pill"
+                                                        onclick="unsaveJob(@job.Id)" title="Bỏ lưu">
+                                                    <i class="fas fa-trash-alt"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Pagination -->
+                    @if (Model.SavedJobs.TotalPages > 1)
+                    {
+                        <nav class="mt-5">
+                            <ul class="pagination justify-content-center">
+                                @if (Model.SavedJobs.HasPreviousPage)
+                                {
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page=@(Model.SavedJobs.Page - 1)&pageSize=@Model.PageSize">
+                                            <i class="fas fa-chevron-left"></i> Trước
+                                        </a>
+                                    </li>
+                                }
+                                @{
+                                    int startPage = Math.Max(1, Model.SavedJobs.Page - 2);
+                                    int endPage = Math.Min(Model.SavedJobs.TotalPages, startPage + 4);
+                                }
+                                @if (startPage > 1)
+                                {
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page=1&pageSize=@Model.PageSize">1</a>
+                                    </li>
+                                    @if (startPage > 2)
+                                    {
+                                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                                    }
+                                }
+                                @for (int i = startPage; i <= endPage; i++)
+                                {
+                                    <li class="page-item @(i == Model.SavedJobs.Page ? "active" : "")">
+                                        <a class="page-link" href="?page=@i&pageSize=@Model.PageSize">@i</a>
+                                    </li>
+                                }
+                                @if (endPage < Model.SavedJobs.TotalPages)
+                                {
+                                    @if (endPage < Model.SavedJobs.TotalPages - 1)
+                                    {
+                                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                                    }
+                                    <li class="page-item">
+                                        <a class="page-link"
+                                           href="?page=@Model.SavedJobs.TotalPages&pageSize=@Model.PageSize">@Model.SavedJobs.TotalPages</a>
+                                    </li>
+                                }
+                                @if (Model.SavedJobs.HasNextPage)
+                                {
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page=@(Model.SavedJobs.Page + 1)&pageSize=@Model.PageSize">
+                                            Sau <i class="fas fa-chevron-right"></i>
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
+                        </nav>
                     }
-                })
-                .then(res => res.json())
-                .then(data => {
-                    if (data.success) {
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Thành công!',
-                            text: 'Đã bỏ lưu việc làm',
-                            confirmButtonColor: '#0d6efd'
-                        }).then(() => location.reload());
-                    } else {
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Lỗi!',
-                            text: data.message || 'Không thể bỏ lưu',
-                            confirmButtonColor: '#0d6efd'
-                        });
-                    }
-                })
-                .catch(error => {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Lỗi!',
-                        text: error.message || 'Có lỗi xảy ra',
-                        confirmButtonColor: '#0d6efd'
-                    });
-                });
-            });
+
+                    <!-- Summary -->
+                    <div class="text-muted text-center mt-3 small">
+                        Hiển thị <strong>@Model.SavedJobs.Items.Count</strong> / <strong>@Model.SavedJobs.TotalCount</strong>
+                        việc làm đã lưu
+                        (Trang @Model.SavedJobs.Page / @Model.SavedJobs.TotalPages)
+                    </div>
+                }
+            else
+                {
+                    <!-- Empty State -->
+                    <div class="empty-state text-center py-5">
+                        <div class="empty-icon mb-4">
+                            <i class="fas fa-bookmark fa-4x text-muted"></i>
+                        </div>
+                        <h3 class="empty-title">Chưa có việc làm nào được lưu</h3>
+                        <p class="empty-description">Bạn chưa lưu việc làm nào. Hãy tìm kiếm và lưu lại những công việc phù hợp.
+                        </p>
+                        <a href="/jobs" class="btn btn-primary btn-lg px-4 py-2 rounded-pill">
+                            <i class="fas fa-search me-2"></i> Tìm việc ngay
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </main>
+
+    <style>
+        /* Job Cards */
+        .job-card {
+            transition: all 0.3s ease;
+            border-radius: 16px;
+            overflow: hidden;
         }
-    </script>
-}
+    
+        .hover-lift:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.1) !important;
+        }
+    
+        .company-logo-wrapper {
+            flex-shrink: 0;
+        }
+    
+        .company-logo-img {
+            width: 55px;
+            height: 55px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 1px solid #e9ecef;
+            background: #f8f9fa;
+        }
+    
+        .company-logo-placeholder {
+            width: 55px;
+            height: 55px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 24px;
+        }
+    
+        .job-title {
+            transition: color 0.2s;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+    
+        .job-title:hover {
+            color: #0d6efd !important;
+        }
+    
+        .company-name {
+            display: -webkit-box;
+            -webkit-line-clamp: 1;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+    
+        .job-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 12px;
+            background: #f8f9fa;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            color: #495057;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+    
+        .job-type-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 12px;
+            background: #e9ecef;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: #495057;
+        }
+    
+        /* Empty State */
+        .empty-state {
+            background: white;
+            border-radius: 24px;
+            padding: 60px 20px;
+            border: 1px solid #eef2f6;
+        }
+    
+        .empty-icon i {
+            color: #cbd5e1;
+        }
+    
+        .empty-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 12px;
+        }
+    
+        .empty-description {
+            color: #64748b;
+            margin-bottom: 24px;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+    
+        /* Pagination */
+        .pagination .page-item.active .page-link {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+            color: white;
+        }
+    
+        .pagination .page-link {
+            color: #0d6efd;
+            border-radius: 8px;
+            margin: 0 3px;
+        }
+    
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .hero-title {
+                font-size: 1.8rem;
+            }
+        
+            .company-logo-img,
+            .company-logo-placeholder {
+                width: 45px;
+                height: 45px;
+                font-size: 18px;
+            }
+        
+            .job-badge,
+            .job-type-badge {
+                font-size: 0.65rem;
+                padding: 3px 8px;
+            }
+        
+            .btn-group {
+                display: flex;
+                gap: 8px;
+            }
+        
+            .btn-group .btn {
+                border-radius: 20px !important;
+                padding: 4px 12px;
+                font-size: 0.75rem;
+            }
+        
+            .job-card .card-body {
+                padding: 1rem;
+            }
+        }
+    </style>
+
+    @section Scripts {
+        <script>
+            // Thêm console.log để debug
+            console.log('SavedJobs page loaded');
+        
+            async function unsaveJob(jobId) {
+                console.log('unsaveJob called', jobId);
+                // ...
+            }
+        
+            // Kiểm tra xem có lỗi gì không
+            window.addEventListener('error', function (e) {
+                console.error('Global error:', e.message);
+            });
+        </script>
+        <script>
+            async function unsaveJob(jobId) {
+                if (!confirm('Bạn có chắc chắn muốn bỏ lưu việc làm này?')) {
+                    return;
+                }
+            
+                const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+            
+                try {
+                    const response = await fetch(`/api/job/${jobId}/save`, {
+                        method: 'DELETE',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': token
+                        }
+                    });
+                
+                    const result = await response.json();
+                
+                    // Kiểm tra success từ response (cấu trúc data.data.success)
+                    const success = result.success || (result.data && result.data.success);
+                
+                    if (success) {
+                        location.reload();
+                    } else {
+                        alert(result.message || result.data?.message || 'Không thể bỏ lưu việc làm');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('Có lỗi xảy ra: ' + error.message);
+                }
+            }
+        </script>
+    }

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
+// SỬA NAMESPACE CHO ĐÚNG VỚI ĐƯỜNG DẪN THỰC TẾ
 namespace api.Pages.Candidate.CV
 {
     [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",

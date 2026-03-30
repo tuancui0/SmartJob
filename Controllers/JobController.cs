@@ -209,7 +209,7 @@ namespace api.Controllers
 
         [HttpGet("saved")]
         [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
-                   Roles = "Candidate")]
+                Roles = "Candidate")]
         public async Task<IActionResult> GetSavedJobs(
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20)

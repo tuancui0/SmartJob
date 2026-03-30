@@ -269,7 +269,7 @@ builder.Services.AddScoped<ICvService, api.Services.CvService>();
 builder.Services.AddScoped<IJobService, api.Services.JobService>();
 builder.Services.AddScoped<ICandidateProfileService, CandidateProfileService>();
 builder.Services.AddScoped<IEmployerService, EmployerService>();
-builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddScoped<IAdminService, api.Services.AdminService>();
 // Filters
 builder.Services.AddScoped<FormatResponseFilter>();
 
@@ -290,6 +290,7 @@ builder.Services.AddHttpClient("ApiClient", client =>
 builder.Services.AddScoped<api.Services.Frontend.AccountService>();
 builder.Services.AddScoped<api.Services.Frontend.JobService>();
 builder.Services.AddScoped<api.Services.Frontend.CvService>();
+builder.Services.AddScoped<api.Services.Frontend.AdminFrontendService>();
 
 // Cookie Policy
 builder.Services.Configure<CookiePolicyOptions>(options =>

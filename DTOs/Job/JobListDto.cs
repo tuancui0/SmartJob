@@ -14,5 +14,6 @@ namespace api.DTOs.Job
         public DateTime Deadline { get; set; }
         public int Views { get; set; }
         public DateTime CreatedAt { get; set; }
+        public bool IsSaved { get; set; } = false;
     }
 }

@@ -27,32 +27,8 @@ namespace api.Services
             _logger = logger;
             Directory.CreateDirectory(_uploadFolder);
             Directory.CreateDirectory(_templateFolder);
-
-            // Tạo template mẫu nếu chưa có
-            CreateSampleTemplates();
         }
 
-        // Tạo template mẫu
-        private void CreateSampleTemplates()
-        {
-            var modernTemplate = Path.Combine(_templateFolder, "modern.html");
-            if (!File.Exists(modernTemplate))
-            {
-                File.WriteAllText(modernTemplate, GetModernTemplateHtml(), Encoding.UTF8);
-            }
-
-            var professionalTemplate = Path.Combine(_templateFolder, "professional.html");
-            if (!File.Exists(professionalTemplate))
-            {
-                File.WriteAllText(professionalTemplate, GetProfessionalTemplateHtml(), Encoding.UTF8);
-            }
-
-            var simpleTemplate = Path.Combine(_templateFolder, "simple.html");
-            if (!File.Exists(simpleTemplate))
-            {
-                File.WriteAllText(simpleTemplate, GetSimpleTemplateHtml(), Encoding.UTF8);
-            }
-        }
         public async Task<bool> SetDefaultCvAsync(int cvId, int candidateProfileId)
         {
             // 1. Tìm CV cần đặt làm mặc định
@@ -190,17 +166,24 @@ namespace api.Services
         // Tạo CV từ template
         public async Task<CvUploadedResponse> CreateCvFromTemplateAsync(CreateCvFromTemplateRequest request, int candidateProfileId)
         {
-            // Đọc template HTML
-            var templatePath = Path.Combine(_templateFolder, $"{request.TemplateName}.html");
-            if (!File.Exists(templatePath))
+            string finalHtml;
+
+            if (!string.IsNullOrWhiteSpace(request.HtmlContent))
             {
-                throw new ArgumentException("Template không tồn tại");
+                // Dùng HTML đã được render & chỉnh sửa trực tiếp từ trình duyệt
+                finalHtml = request.HtmlContent;
             }
-
-            var templateHtml = await File.ReadAllTextAsync(templatePath, Encoding.UTF8);
-
-            // Thay thế dữ liệu vào template
-            var finalHtml = ReplaceTemplateData(templateHtml, request.Data);
+            else
+            {
+                // Fallback: đọc template và thay thế placeholder bằng CvData
+                var templatePath = Path.Combine(_templateFolder, $"{request.TemplateName}.html");
+                if (!File.Exists(templatePath))
+                {
+                    throw new ArgumentException("Template không tồn tại");
+                }
+                var templateHtml = await File.ReadAllTextAsync(templatePath, Encoding.UTF8);
+                finalHtml = ReplaceTemplateData(templateHtml, request.Data);
+            }
 
             // Tạo file HTML
             var uniqueFileName = $"{Guid.NewGuid()}.html";

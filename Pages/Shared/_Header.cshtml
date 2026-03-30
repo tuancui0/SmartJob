@@ -164,10 +164,23 @@
                                             <a class="dropdown-item" href="/candidate/applications">
                                                 <i class="fas fa-paper-plane me-2"></i> Việc đã ứng tuyển
                                             </a>
-                                            <a class="dropdown-item" href="/candidate/saved">
+                                            <a class="dropdown-item" href="/candidate/jobs/saved">
                                                 <i class="fas fa-bookmark me-2"></i> Việc đã lưu
                                             </a>
                                         }
+                                        else if (userRole == "Admin")
+{
+    <li class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+            <i class="fas fa-crown me-1"></i>Admin
+        </a>
+        <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="/admin/dashboard"><i class="fas fa-chart-line me-2"></i>Dashboard</a></li>
+            <li><a class="dropdown-item" href="/admin/users"><i class="fas fa-users me-2"></i>Quản lý người dùng</a></li>
+            <li><a class="dropdown-item" href="/admin/jobs"><i class="fas fa-briefcase me-2"></i>Quản lý việc làm</a></li>
+        </ul>
+    </li>
+}
                                         else if (userRole == "Employer")
                                         {
                                             <a class="dropdown-item" href="/employer/profile">
