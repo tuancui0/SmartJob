@@ -4,6 +4,12 @@
         <name>api</name>
     </assembly>
     <members>
+        <member name="P:api.DTOs.CV.CreateCvFromTemplateRequest.HtmlContent">
+            <summary>
+            HTML content đã được render và chỉnh sửa trực tiếp từ trình duyệt.
+            Nếu có giá trị này, backend sẽ lưu thẳng thay vì tái tạo từ template.
+            </summary>
+        </member>
         <member name="M:api.Interfaces.IJobService.GetPublicJobsAsync(System.String,System.String,System.Nullable{System.Decimal},System.Nullable{System.Decimal},System.String,System.String,System.String,System.Int32,System.Int32,System.Nullable{System.Int32})">
             <summary>
             Lấy danh sách việc làm công khai (có filter, sort, phân trang)

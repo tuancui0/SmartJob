@@ -568,23 +568,43 @@ namespace api.Services.Frontend
                 var content = await response.Content.ReadAsStringAsync();
 
                 _logger.LogInformation("Response Status: {StatusCode}", response.StatusCode);
-
-                var result = JsonSerializer.Deserialize<ApiResponse>(content, _jsonOptions);
+                _logger.LogDebug("Response Content: {Content}", content);
 
                 if (response.IsSuccessStatusCode)
                 {
-                    _logger.LogInformation("Unsave job successful for job {JobId}", jobId);
-                    return result ?? new ApiResponse { Success = true };
-                }
-                else
-                {
-                    _logger.LogError("Unsave job failed: {StatusCode} - {Content}", response.StatusCode, content);
-                    return result ?? new ApiResponse
+                    // Parse cấu trúc 3 lớp
+                    using var doc = JsonDocument.Parse(content);
+                    var root = doc.RootElement;
+
+                    if (root.TryGetProperty("data", out var firstData))
                     {
-                        Success = false,
-                        Message = $"Lỗi: {response.StatusCode}"
-                    };
+                        if (firstData.TryGetProperty("data", out var secondData))
+                        {
+                            var success = secondData.TryGetProperty("success", out var s) && s.GetBoolean();
+                            var message = secondData.TryGetProperty("message", out var m) ? m.GetString() : "";
+
+                            if (success)
+                            {
+                                _logger.LogInformation("Unsave job successful for job {JobId}", jobId);
+                                return new ApiResponse { Success = true, Message = message ?? "Đã bỏ lưu việc làm" };
+                            }
+                        }
+                    }
+
+                    // Fallback
+                    var result = JsonSerializer.Deserialize<ApiResponse>(content, _jsonOptions);
+                    if (result?.Success == true)
+                    {
+                        return result;
+                    }
                 }
+
+                _logger.LogError("Unsave job failed: {StatusCode}", response.StatusCode);
+                return new ApiResponse
+                {
+                    Success = false,
+                    Message = $"Lỗi: {response.StatusCode}"
+                };
             }
             catch (Exception ex)
             {
@@ -617,23 +637,73 @@ namespace api.Services.Frontend
                 var content = await response.Content.ReadAsStringAsync();
 
                 _logger.LogInformation("Response Status: {StatusCode}", response.StatusCode);
+                _logger.LogInformation("Raw Response Content: {Content}", content);  // ← Log raw response
 
                 if (response.IsSuccessStatusCode)
                 {
-                    var result = JsonSerializer.Deserialize<ApiResponse<PagedResult<JobListDto>>>(content, _jsonOptions);
-                    var count = result?.Data?.Items?.Count ?? 0;
-                    _logger.LogInformation("Found {Count} saved jobs", count);
-                    return result ?? new ApiResponse<PagedResult<JobListDto>> { Success = false };
-                }
-                else
-                {
-                    _logger.LogError("Get saved jobs failed: {StatusCode} - {Content}", response.StatusCode, content);
-                    return new ApiResponse<PagedResult<JobListDto>>
+                    // Parse cấu trúc 3 lớp: data.data.data
+                    using var doc = JsonDocument.Parse(content);
+                    var root = doc.RootElement;
+
+                    // Lấy data lớp 1
+                    if (root.TryGetProperty("data", out var firstData))
                     {
-                        Success = false,
-                        Message = $"Lỗi: {response.StatusCode}"
-                    };
+                        _logger.LogInformation("Found first data layer");
+
+                        // Lấy data lớp 2
+                        if (firstData.TryGetProperty("data", out var secondData))
+                        {
+                            _logger.LogInformation("Found second data layer");
+
+                            // Lấy data lớp 3 (chứa items)
+                            if (secondData.TryGetProperty("data", out var thirdData))
+                            {
+                                _logger.LogInformation("Found third data layer - parsing...");
+                                var result = JsonSerializer.Deserialize<PagedResult<JobListDto>>(thirdData.ToString(), _jsonOptions);
+                                if (result != null)
+                                {
+                                    _logger.LogInformation("Successfully parsed {Count} saved jobs", result.Items?.Count ?? 0);
+                                    return new ApiResponse<PagedResult<JobListDto>>
+                                    {
+                                        Success = true,
+                                        Data = result,
+                                        Message = "Lấy danh sách việc làm đã lưu thành công"
+                                    };
+                                }
+                            }
+                            else
+                            {
+                                // Thử parse trực tiếp từ secondData
+                                _logger.LogInformation("Trying to parse from second data layer");
+                                var result = JsonSerializer.Deserialize<PagedResult<JobListDto>>(secondData.ToString(), _jsonOptions);
+                                if (result != null)
+                                {
+                                    return new ApiResponse<PagedResult<JobListDto>>
+                                    {
+                                        Success = true,
+                                        Data = result,
+                                        Message = "Lấy danh sách việc làm đã lưu thành công"
+                                    };
+                                }
+                            }
+                        }
+                    }
+
+                    // Fallback: thử parse toàn bộ content
+                    _logger.LogInformation("Fallback: trying to parse full content");
+                    var fullResult = JsonSerializer.Deserialize<ApiResponse<PagedResult<JobListDto>>>(content, _jsonOptions);
+                    if (fullResult?.Success == true && fullResult.Data != null)
+                    {
+                        return fullResult;
+                    }
                 }
+
+                _logger.LogError("Get saved jobs failed: {StatusCode}", response.StatusCode);
+                return new ApiResponse<PagedResult<JobListDto>>
+                {
+                    Success = false,
+                    Message = $"Lỗi: {response.StatusCode}"
+                };
             }
             catch (Exception ex)
             {

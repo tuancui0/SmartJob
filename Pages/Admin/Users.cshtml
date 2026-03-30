@@ -1,0 +1,376 @@
+@page
+@model api.Pages.Admin.UsersModel
+@{
+    ViewData["Title"] = "Quản lý người dùng";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h2 mb-2">Quản lý người dùng</h1>
+        <p class="text-muted">Quản lý tất cả người dùng trên hệ thống</p>
+    </div>
+    <div>
+        <span class="badge bg-primary fs-6 p-2">
+            <i class="fas fa-users me-1"></i> Tổng: @Model.Users.TotalCount
+        </span>
+    </div>
+</div>
+
+<!-- Messages -->
+@if (!string.IsNullOrEmpty(Model.SuccessMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle me-2"></i> @Model.SuccessMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-circle me-2"></i> @Model.ErrorMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- Filters -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <input type="text" name="Search" class="form-control" placeholder="Tìm kiếm theo tên, email..." value="@Model.Search" />
+            </div>
+            <div class="col-md-3">
+                <select name="Role" class="form-select">
+                    @foreach (var option in Model.RoleOptions)
+                    {
+                        <option value="@option.Value" selected="@(option.Value == Model.Role)">
+                            @option.Text
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="EmailConfirmed" class="form-select">
+                    <option value="">Tất cả</option>
+                    <option value="true" selected="@(Model.EmailConfirmed == true)">Đã xác thực</option>
+                    <option value="false" selected="@(Model.EmailConfirmed == false)">Chưa xác thực</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="PageSize" class="form-select" onchange="this.form.submit()">
+                    <option value="10" selected="@(Model.PageSize == 10)">10 / trang</option>
+                    <option value="20" selected="@(Model.PageSize == 20)">20 / trang</option>
+                    <option value="50" selected="@(Model.PageSize == 50)">50 / trang</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Users Table -->
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 5%">#</th>
+                        <th style="width: 25%">Người dùng</th>
+                        <th style="width: 20%">Email</th>
+                        <th style="width: 12%">Vai trò</th>
+                        <th style="width: 12%">Trạng thái</th>
+                        <th style="width: 10%">Ngày tạo</th>
+                        <th style="width: 16%">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Users.Items != null && Model.Users.Items.Any())
+                    {
+                        int index = (Model.Users.Page - 1) * Model.Users.PageSize + 1;
+                        foreach (var user in Model.Users.Items)
+                        {
+                            var roleClass = user.PrimaryRole == "Admin" ? "danger" : 
+                                           (user.PrimaryRole == "Employer" ? "primary" : "success");
+                            var roleName = user.PrimaryRole == "Employer" ? "Nhà tuyển dụng" : 
+                                          (user.PrimaryRole == "Candidate" ? "Ứng viên" : user.PrimaryRole);
+                            
+                            var avatarText = !string.IsNullOrEmpty(user.FullName) && user.FullName != "string" 
+                                ? user.FullName.Substring(0, 1).ToUpper() 
+                                : (user.Email?.Substring(0, 1).ToUpper() ?? "U");
+                            
+                            var displayName = !string.IsNullOrEmpty(user.FullName) && user.FullName != "string" 
+                                ? user.FullName 
+                                : user.Email?.Split('@')[0] ?? "Unknown";
+                            
+                            var isLocked = user.IsLockedOut;
+                            var isConfirmed = user.EmailConfirmed;
+                            
+                            <tr>
+                                <td class="text-center fw-semibold text-muted">@index</td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="avatar-circle">
+                                            @avatarText
+                                        </div>
+                                        <div>
+                                            <div class="fw-semibold">@displayName</div>
+                                            <small class="text-muted">@user.UserName</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    @user.Email
+                                    @if (!isConfirmed)
+                                    {
+                                        <span class="badge bg-warning ms-1" title="Chưa xác thực email">!</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge bg-@roleClass px-3 py-2">
+                                        <i class="fas @(user.PrimaryRole == "Admin" ? "fa-crown" : user.PrimaryRole == "Employer" ? "fa-building" : "fa-user-graduate") me-1"></i>
+                                        @roleName
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (isLocked)
+                                    {
+                                        <span class="badge bg-danger">
+                                            <i class="fas fa-lock me-1"></i> Đã khóa
+                                        </span>
+                                    }
+                                    else if (isConfirmed)
+                                    {
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check-circle me-1"></i> Hoạt động
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning">
+                                            <i class="fas fa-clock me-1"></i> Chờ xác thực
+                                        </span>
+                                    }
+                                </td>
+                                <td>
+                                    <small>@user.CreatedAt.ToString("dd/MM/yyyy")</small>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#roleModal-@user.Id.Replace("-", "")" title="Đổi vai trò">
+                                            <i class="fas fa-user-tag"></i>
+                                        </button>
+                                        @if (isLocked)
+                                        {
+                                            <button type="button" class="btn btn-outline-success" onclick="toggleLock('@user.Id', false)" title="Mở khóa">
+                                                <i class="fas fa-unlock-alt"></i>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="btn btn-outline-warning" onclick="toggleLock('@user.Id', true)" title="Khóa tài khoản">
+                                                <i class="fas fa-lock"></i>
+                                            </button>
+                                        }
+                                        <button type="button" class="btn btn-outline-danger" onclick="deleteUser('@user.Id')" title="Xóa">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+
+                                    <!-- Role Modal -->
+                                    <div class="modal fade" id="roleModal-@user.Id.Replace("-", "")" tabindex="-1">
+                                        <div class="modal-dialog modal-sm">
+                                            <div class="modal-content">
+                                                <form method="post" asp-page-handler="UpdateRole">
+                                                    <input type="hidden" name="userId" value="@user.Id" />
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title">Đổi vai trò</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <select name="newRole" class="form-select">
+                                                            <option value="Candidate" selected="@(user.PrimaryRole == "Candidate")">Ứng viên</option>
+                                                            <option value="Employer" selected="@(user.PrimaryRole == "Employer")">Nhà tuyển dụng</option>
+                                                            <option value="Admin" selected="@(user.PrimaryRole == "Admin")">Admin</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                                                        <button type="submit" class="btn btn-primary">Lưu</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            index++;
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center py-5">
+                                <i class="fas fa-users fa-3x text-muted mb-3 d-block"></i>
+                                <p class="text-muted mb-0">Không có người dùng nào</p>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Pagination -->
+@if (Model.Users.TotalPages > 1)
+{
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            @if (Model.Users.HasPreviousPage)
+            {
+                <li class="page-item">
+                    <a class="page-link" href="?page=@(Model.Users.Page - 1)&Search=@Model.Search&Role=@Model.Role&EmailConfirmed=@Model.EmailConfirmed&PageSize=@Model.PageSize">
+                        <i class="fas fa-chevron-left"></i> Trước
+                    </a>
+                </li>
+            }
+            @{
+                int startPage = Math.Max(1, Model.Users.Page - 2);
+                int endPage = Math.Min(Model.Users.TotalPages, startPage + 4);
+                if (endPage - startPage < 4 && startPage > 1)
+                {
+                    startPage = Math.Max(1, endPage - 4);
+                }
+            }
+            @if (startPage > 1)
+            {
+                <li class="page-item">
+                    <a class="page-link" href="?page=1&Search=@Model.Search&Role=@Model.Role&EmailConfirmed=@Model.EmailConfirmed&PageSize=@Model.PageSize">1</a>
+                </li>
+                @if (startPage > 2)
+                {
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                }
+            }
+            @for (int i = startPage; i <= endPage; i++)
+            {
+                <li class="page-item @(i == Model.Users.Page ? "active" : "")">
+                    <a class="page-link" href="?page=@i&Search=@Model.Search&Role=@Model.Role&EmailConfirmed=@Model.EmailConfirmed&PageSize=@Model.PageSize">@i</a>
+                </li>
+            }
+            @if (endPage < Model.Users.TotalPages)
+            {
+                @if (endPage < Model.Users.TotalPages - 1)
+                {
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                }
+                <li class="page-item">
+                    <a class="page-link" href="?page=@Model.Users.TotalPages&Search=@Model.Search&Role=@Model.Role&EmailConfirmed=@Model.EmailConfirmed&PageSize=@Model.PageSize">@Model.Users.TotalPages</a>
+                </li>
+            }
+            @if (Model.Users.HasNextPage)
+            {
+                <li class="page-item">
+                    <a class="page-link" href="?page=@(Model.Users.Page + 1)&Search=@Model.Search&Role=@Model.Role&EmailConfirmed=@Model.EmailConfirmed&PageSize=@Model.PageSize">
+                        Sau <i class="fas fa-chevron-right"></i>
+                    </a>
+                </li>
+            }
+        </ul>
+    </nav>
+}
+
+<!-- Summary -->
+<div class="text-muted text-center mt-3 small">
+    Hiển thị <strong>@Model.Users.Items?.Count</strong> / <strong>@Model.Users.TotalCount</strong> người dùng
+    (Trang @Model.Users.Page / @Model.Users.TotalPages)
+</div>
+
+<style>
+    .avatar-circle {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+        font-size: 16px;
+        flex-shrink: 0;
+    }
+    
+    .table td {
+        vertical-align: middle;
+    }
+    
+    .btn-group .btn {
+        padding: 0.25rem 0.6rem;
+    }
+    
+    .badge {
+        font-weight: 500;
+    }
+    
+    @@media (max-width: 768px) {
+        .avatar-circle {
+            width: 32px;
+            height: 32px;
+            font-size: 12px;
+        }
+        .table td, .table th {
+            font-size: 0.8rem;
+        }
+    }
+</style>
+
+@section Scripts {
+    <script>
+        function toggleLock(userId, lockout) {
+            var action = lockout ? 'khóa' : 'mở khóa';
+            if (confirm(`Bạn có chắc muốn ${action} tài khoản này?`)) {
+                const form = document.createElement('form');
+                form.method = 'post';
+                form.action = '?handler=Lockout';
+                const input1 = document.createElement('input');
+                input1.type = 'hidden';
+                input1.name = 'userId';
+                input1.value = userId;
+                const input2 = document.createElement('input');
+                input2.type = 'hidden';
+                input2.name = 'lockout';
+                input2.value = lockout ? 'true' : 'false';
+                form.appendChild(input1);
+                form.appendChild(input2);
+                document.body.appendChild(form);
+                form.submit();
+            }
+        }
+
+        function deleteUser(userId) {
+            if (confirm('Bạn có chắc muốn xóa người dùng này? Hành động này không thể hoàn tác!')) {
+                const form = document.createElement('form');
+                form.method = 'post';
+                form.action = '?handler=Delete';
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'userId';
+                input.value = userId;
+                form.appendChild(input);
+                document.body.appendChild(form);
+                form.submit();
+            }
+        }
+        
+        // Auto submit on page size change
+        document.querySelector('select[name="PageSize"]')?.addEventListener('change', function() {
+            this.closest('form').submit();
+        });
+    </script>
+}

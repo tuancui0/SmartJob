@@ -258,31 +258,7 @@ namespace api.Services.Frontend
                 };
             }
         }
-        public async Task<ApiResponse> SetDefaultCvAsync(int cvId)
-        {
-            try
-            {
-                AddAuthorizationHeader(); // Thêm token vào header
-                var url = $"/api/cv/{cvId}/set-default";
 
-                // Gửi request PATCH đến API
-                var response = await _httpClient.PatchAsync(url, null);
-                var content = await response.Content.ReadAsStringAsync();
-
-                if (response.IsSuccessStatusCode)
-                {
-                    // Parse response
-                    var result = JsonSerializer.Deserialize<ApiResponse>(content, _jsonOptions);
-                    return result ?? new ApiResponse { Success = true };
-                }
-
-                return new ApiResponse { Success = false, Message = $"Lỗi: {response.StatusCode}" };
-            }
-            catch (Exception ex)
-            {
-                return new ApiResponse { Success = false, Message = ex.Message };
-            }
-        }
         public async Task<ApiResponse<List<CvTemplate>>> GetAllTemplatesAsync()
         {
             _logger.LogInformation("========== START GetAllTemplatesAsync ==========");
@@ -316,7 +292,6 @@ namespace api.Services.Frontend
                 return new ApiResponse<List<CvTemplate>> { Success = false, Message = ex.Message };
             }
         }
-
         public async Task<ApiResponse<CvUploadedResponse>> CreateCvFromTemplateAsync(CreateCvFromTemplateRequest request)
         {
             _logger.LogInformation("========== START CreateCvFromTemplateAsync ==========");
@@ -343,21 +318,37 @@ namespace api.Services.Frontend
                     {
                         if (outerResponse.Data is JsonElement jsonElement)
                         {
+                            // Kiểm tra nếu data là object có property "data"
                             if (jsonElement.TryGetProperty("data", out var innerData))
                             {
                                 var result = JsonSerializer.Deserialize<ApiResponse<CvUploadedResponse>>(
                                     innerData.ToString(), _jsonOptions);
 
-                                return result ?? new ApiResponse<CvUploadedResponse> { Success = false };
+                                if (result?.Success == true && result.Data != null)
+                                {
+                                    _logger.LogInformation("CV created successfully with ID: {CvId}", result.Data.CvId);
+                                    return result;
+                                }
+                            }
+
+                            // Nếu data trực tiếp là CvUploadedResponse
+                            var directData = JsonSerializer.Deserialize<CvUploadedResponse>(jsonElement.ToString(), _jsonOptions);
+                            if (directData != null)
+                            {
+                                return new ApiResponse<CvUploadedResponse>
+                                {
+                                    Success = true,
+                                    Data = directData
+                                };
                             }
                         }
                     }
 
-                    // Fallback: parse trực tiếp
-                    var directResult = JsonSerializer.Deserialize<ApiResponse<CvUploadedResponse>>(content, _jsonOptions);
-                    if (directResult?.Success == true)
+                    // Fallback: parse toàn bộ
+                    var fullResult = JsonSerializer.Deserialize<ApiResponse<CvUploadedResponse>>(content, _jsonOptions);
+                    if (fullResult?.Success == true)
                     {
-                        return directResult;
+                        return fullResult;
                     }
                 }
 
@@ -486,40 +477,48 @@ namespace api.Services.Frontend
                 };
             }
         }
-        public async Task<ApiResponse<CvContentResponse>> GetCvContentAsync(int cvId)
+        public async Task<ApiResponse> SetDefaultCvAsync(int cvId)
         {
-            _logger.LogInformation("========== START GetCvContentAsync for CV ID: {CvId} ==========", cvId);
+            _logger.LogInformation("========== START SetDefaultCvAsync for CV ID: {CvId} ==========", cvId);
 
             try
             {
                 AddAuthorizationHeader();
-                var url = $"/api/cv/{cvId}/content";
+                var url = $"/api/cv/{cvId}/set-default";
 
-                var response = await _httpClient.GetAsync(url);
+                var response = await _httpClient.PatchAsync(url, null);
                 var content = await response.Content.ReadAsStringAsync();
+
+                _logger.LogInformation("Response Status: {StatusCode}", response.StatusCode);
+                _logger.LogDebug("Response Content: {Content}", content);
 
                 if (response.IsSuccessStatusCode)
                 {
-                    var result = JsonSerializer.Deserialize<ApiResponse<CvContentResponse>>(content, _jsonOptions);
-                    return result ?? new ApiResponse<CvContentResponse> { Success = false };
+                    // Parse response 2 lớp
+                    var outerResponse = JsonSerializer.Deserialize<ApiResponse<object>>(content, _jsonOptions);
+
+                    if (outerResponse?.Data != null)
+                    {
+                        if (outerResponse.Data is JsonElement jsonElement)
+                        {
+                            if (jsonElement.TryGetProperty("data", out var innerData))
+                            {
+                                var result = JsonSerializer.Deserialize<ApiResponse>(innerData.ToString(), _jsonOptions);
+                                return result ?? new ApiResponse { Success = true };
+                            }
+                        }
+                    }
+
+                    return new ApiResponse { Success = true, Message = "Đặt CV mặc định thành công" };
                 }
 
-                return new ApiResponse<CvContentResponse> { Success = false, Message = $"Lỗi: {response.StatusCode}" };
+                return new ApiResponse { Success = false, Message = $"Lỗi: {response.StatusCode}" };
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, $"Error getting CV content {cvId}");
-                return new ApiResponse<CvContentResponse> { Success = false, Message = ex.Message };
+                _logger.LogError(ex, $"Error setting default CV {cvId}");
+                return new ApiResponse { Success = false, Message = ex.Message };
             }
-        }
-
-        public class CvContentResponse
-        {
-            public string HtmlContent { get; set; } = string.Empty;
-            public string FileName { get; set; } = string.Empty;
-            public bool IsDefault { get; set; }
-            public long FileSize { get; set; }
-            public DateTime CreatedAt { get; set; }
         }
     }
 }

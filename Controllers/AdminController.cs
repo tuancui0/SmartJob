@@ -4,14 +4,14 @@ using Microsoft.AspNetCore.Mvc;
 using api.Interfaces;
 using api.DTOs.Admin;
 using api.Helpers;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 namespace api.Controllers
 {
     [Route("api/admin")]
     [ApiController]
-    [Produces("application/json")]           // ← Thêm dòng này
-    // [Authorize(Roles = "Admin")]
-    [ServiceFilter(typeof(FormatResponseFilter))]
+    [Produces("application/json")]          
+[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme, Roles = "Admin")]    [ServiceFilter(typeof(FormatResponseFilter))]
     public class AdminController : ControllerBase
     {
         private readonly IAdminService _adminService;
