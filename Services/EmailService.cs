@@ -1,9 +1,9 @@
 using System;
+using System.Net;
+using System.Net.Mail;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
-using System.Net;
-using System.Net.Mail;
 using api.Interfaces;
 
 namespace api.Services
@@ -23,6 +23,7 @@ namespace api.Services
         {
             try
             {
+                // Lấy cấu hình từ appsettings.json
                 var smtpServer = _configuration["EmailSettings:SmtpServer"];
                 var smtpPort = int.Parse(_configuration["EmailSettings:SmtpPort"]);
                 var senderEmail = _configuration["EmailSettings:SenderEmail"];
@@ -31,26 +32,35 @@ namespace api.Services
                 var password = _configuration["EmailSettings:Password"];
                 var enableSsl = bool.Parse(_configuration["EmailSettings:EnableSsl"]);
 
-                using (var client = new SmtpClient(smtpServer, smtpPort))
+                // Kiểm tra các thông số bắt buộc
+                if (string.IsNullOrEmpty(smtpServer) || string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
                 {
-                    client.Credentials = new NetworkCredential(username, password);
-                    client.EnableSsl = enableSsl;
-
-                    var mailMessage = new MailMessage
-                    {
-                        From = new MailAddress(senderEmail, senderName),
-                        Subject = subject,
-                        Body = body,
-                        IsBodyHtml = isHtml
-                    };
-                    
-                    mailMessage.To.Add(toEmail);
-
-                    await client.SendMailAsync(mailMessage);
-                    
-                    _logger.LogInformation("Email sent successfully to {ToEmail}", toEmail);
-                    return true;
+                    _logger.LogError("Email settings are missing. Please check appsettings.json");
+                    return false;
                 }
+
+                using var client = new SmtpClient(smtpServer, smtpPort);
+                client.Credentials = new NetworkCredential(username, password);
+                client.EnableSsl = enableSsl;
+                client.Timeout = 10000; // 10 seconds
+
+                using var mailMessage = new MailMessage
+                {
+                    From = new MailAddress(senderEmail, senderName),
+                    Subject = subject,
+                    Body = body,
+                    IsBodyHtml = isHtml
+                };
+                mailMessage.To.Add(toEmail);
+
+                await client.SendMailAsync(mailMessage);
+                _logger.LogInformation("Email sent successfully to {ToEmail}", toEmail);
+                return true;
+            }
+            catch (SmtpException smtpEx)
+            {
+                _logger.LogError(smtpEx, "SMTP error sending email to {ToEmail}: {Message}", toEmail, smtpEx.Message);
+                return false;
             }
             catch (Exception ex)
             {
@@ -59,48 +69,53 @@ namespace api.Services
             }
         }
 
-        public async Task<bool> SendVerificationEmailAsync(string email, string name, string token)
+        public async Task<bool> SendVerificationEmailAsync(string email, string name, string token, string userId)
         {
             try
             {
-                var appUrl = _configuration["AppSettings:AppUrl"] ?? "https://localhost:5001";
-                var verificationUrl = $"{appUrl}/api/account/verify-email?token={Uri.EscapeDataString(token)}";
-                
+                // Lấy URL gốc của ứng dụng (ưu tiên AppSettings:AppUrl hoặc ApiSettings:ClientUrl)
+                var appUrl = _configuration["AppSettings:AppUrl"] ?? _configuration["ApiSettings:ClientUrl"];
+                if (string.IsNullOrEmpty(appUrl))
+                    appUrl = "https://localhost:5001"; // fallback
+
+                // Tạo link xác thực dạng GET
+                var verifyLink = $"{appUrl}/api/account/verify-email?userId={Uri.EscapeDataString(userId)}&token={Uri.EscapeDataString(token)}";
+
                 var subject = "Xác thực email - SmartJob";
                 var body = $@"
-                    <!DOCTYPE html>
-                    <html>
-                    <head>
-                        <meta charset='utf-8'>
-                        <title>Xác thực email</title>
-                    </head>
-                    <body style='font-family: Arial, sans-serif; line-height: 1.6;'>
-                        <div style='max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 10px;'>
-                            <h2 style='color: #2563eb; text-align: center;'>Xác thực email</h2>
-                            <p>Xin chào <strong>{name}</strong>,</p>
-                            <p>Cảm ơn bạn đã đăng ký tài khoản tại <strong>SmartJob</strong>.</p>
-                            <p>Vui lòng click vào nút bên dưới để xác thực email của bạn:</p>
-                            <div style='text-align: center; margin: 30px 0;'>
-                                <a href='{verificationUrl}' 
-                                   style='background-color: #2563eb; color: white; padding: 12px 24px; 
-                                          text-decoration: none; border-radius: 5px; font-weight: bold;'>
-                                    Xác thực email
-                                </a>
-                            </div>
-                            <p>Hoặc copy link sau vào trình duyệt:</p>
-                            <p style='background-color: #f3f4f6; padding: 10px; border-radius: 5px; 
-                                     word-break: break-all; font-size: 14px;'>
-                                {verificationUrl}
-                            </p>
-                            <p>Link xác thực có hiệu lực trong 24 giờ.</p>
-                            <p>Nếu bạn không thực hiện đăng ký, vui lòng bỏ qua email này.</p>
-                            <hr style='border: none; border-top: 1px solid #eee; margin: 20px 0;'>
-                            <p style='color: #666; font-size: 12px; text-align: center;'>
-                                © {DateTime.Now.Year} SmartJob. All rights reserved.
-                            </p>
-                        </div>
-                    </body>
-                    </html>";
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset='utf-8'>
+    <title>Xác thực email</title>
+</head>
+<body style='font-family: Arial, sans-serif; line-height: 1.6;'>
+    <div style='max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 10px;'>
+        <h2 style='color: #2563eb; text-align: center;'>Xác thực email</h2>
+        <p>Xin chào <strong>{name}</strong>,</p>
+        <p>Cảm ơn bạn đã đăng ký tài khoản tại <strong>SmartJob</strong>.</p>
+        <p>Vui lòng click vào nút bên dưới để xác thực email của bạn:</p>
+        <div style='text-align: center; margin: 30px 0;'>
+            <a href='{verifyLink}' 
+               style='background-color: #2563eb; color: white; padding: 12px 24px; 
+                      text-decoration: none; border-radius: 5px; font-weight: bold;'>
+                Xác thực email
+            </a>
+        </div>
+        <p>Hoặc copy link sau vào trình duyệt:</p>
+        <p style='background-color: #f3f4f6; padding: 10px; border-radius: 5px; 
+                  word-break: break-all; font-size: 14px;'>
+            {verifyLink}
+        </p>
+        <p>Link xác thực có hiệu lực trong 24 giờ.</p>
+        <p>Nếu bạn không thực hiện đăng ký, vui lòng bỏ qua email này.</p>
+        <hr style='border: none; border-top: 1px solid #eee; margin: 20px 0;'>
+        <p style='color: #666; font-size: 12px; text-align: center;'>
+            © {DateTime.Now.Year} SmartJob. All rights reserved.
+        </p>
+    </div>
+</body>
+</html>";
 
                 return await SendEmailAsync(email, subject, body);
             }
@@ -115,50 +130,44 @@ namespace api.Services
         {
             try
             {
-                var appUrl = _configuration["AppSettings:AppUrl"] ?? "https://localhost:5001";
-                var resetUrl = $"{appUrl}/reset-password?token={Uri.EscapeDataString(token)}";
-                
-                var subject = "Đặt lại mật khẩu - SmartJob";
-                var body = $@"
-                    <!DOCTYPE html>
-                    <html>
-                    <head>
-                        <meta charset='utf-8'>
-                        <title>Đặt lại mật khẩu</title>
-                    </head>
-                    <body style='font-family: Arial, sans-serif; line-height: 1.6;'>
-                        <div style='max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 10px;'>
-                            <h2 style='color: #dc2626; text-align: center;'>Đặt lại mật khẩu</h2>
-                            <p>Xin chào <strong>{name}</strong>,</p>
-                            <p>Chúng tôi đã nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn.</p>
-                            <p>Click vào nút bên dưới để đặt lại mật khẩu:</p>
-                            <div style='text-align: center; margin: 30px 0;'>
-                                <a href='{resetUrl}' 
-                                   style='background-color: #dc2626; color: white; padding: 12px 24px; 
-                                          text-decoration: none; border-radius: 5px; font-weight: bold;'>
-                                    Đặt lại mật khẩu
-                                </a>
-                            </div>
-                            <p>Hoặc copy link sau vào trình duyệt:</p>
-                            <p style='background-color: #f3f4f6; padding: 10px; border-radius: 5px; 
-                                     word-break: break-all; font-size: 14px;'>
-                                {resetUrl}
-                            </p>
-                            <p><strong>Lưu ý:</strong> Link đặt lại mật khẩu có hiệu lực trong 1 giờ.</p>
-                            <p>Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này.</p>
-                            <hr style='border: none; border-top: 1px solid #eee; margin: 20px 0;'>
-                            <p style='color: #666; font-size: 12px; text-align: center;'>
-                                © {DateTime.Now.Year} SmartJob. All rights reserved.
-                            </p>
-                        </div>
-                    </body>
-                    </html>";
+                _logger.LogInformation("SendPasswordResetEmailAsync called for {Email}", email);
+                var appUrl = _configuration["AppSettings:AppUrl"] ?? _configuration["ApiSettings:ClientUrl"];
+                if (string.IsNullOrEmpty(appUrl))
+                    appUrl = "https://localhost:5001";
 
-                return await SendEmailAsync(email, subject, body);
+                var resetUrl = $"{appUrl}/account/reset-password?token={Uri.EscapeDataString(token)}&email={Uri.EscapeDataString(email)}";
+                _logger.LogInformation("Reset URL: {ResetUrl}", resetUrl);
+
+                var subject = "Đặt lại mật khẩu - SmartJob";
+                var body = $@"<!DOCTYPE html>
+<html>
+<head><meta charset='utf-8'><title>Đặt lại mật khẩu</title></head>
+<body style='font-family: Arial, sans-serif; line-height: 1.6;'>
+    <div style='max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 10px;'>
+        <h2 style='color: #dc2626; text-align: center;'>Đặt lại mật khẩu</h2>
+        <p>Xin chào <strong>{name}</strong>,</p>
+        <p>Chúng tôi đã nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn.</p>
+        <p>Click vào nút bên dưới để đặt lại mật khẩu:</p>
+        <div style='text-align: center; margin: 30px 0;'>
+            <a href='{resetUrl}' style='background-color: #dc2626; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold;'>Đặt lại mật khẩu</a>
+        </div>
+        <p>Hoặc copy link sau vào trình duyệt:</p>
+        <p style='background-color: #f3f4f6; padding: 10px; border-radius: 5px; word-break: break-all; font-size: 14px;'>{resetUrl}</p>
+        <p>Link đặt lại mật khẩu có hiệu lực trong 1 giờ.</p>
+        <p>Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này.</p>
+        <hr>
+        <p style='color: #666; font-size: 12px; text-align: center;'>© {DateTime.Now.Year} SmartJob. All rights reserved.</p>
+    </div>
+</body>
+</html>"; 
+
+                var result = await SendEmailAsync(email, subject, body);
+                _logger.LogInformation("SendEmailAsync result for {Email}: {Result}", email, result);
+                return result;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to send password reset email to {Email}", email);
+                _logger.LogError(ex, "Error in SendPasswordResetEmailAsync for {Email}", email);
                 return false;
             }
         }
@@ -167,12 +176,12 @@ namespace api.Services
         {
             try
             {
-                var subject = role == "Candidate" 
-                    ? "Chào mừng đến với SmartJob - Ứng viên" 
+                var subject = role == "Candidate"
+                    ? "Chào mừng đến với SmartJob - Ứng viên"
                     : "Chào mừng đến với SmartJob - Nhà tuyển dụng";
-                
+
                 var roleText = role == "Candidate" ? "ứng viên" : "nhà tuyển dụng";
-                
+
                 var body = $@"
                     <!DOCTYPE html>
                     <html>
@@ -205,14 +214,14 @@ namespace api.Services
                             ")}
                             
                             <div style='text-align: center; margin: 30px 0;'>
-                                <a href='https://SmartJob.com/login' 
+                                <a href='{_configuration["ApiSettings:ClientUrl"]}/login' 
                                    style='background-color: #059669; color: white; padding: 12px 24px; 
                                           text-decoration: none; border-radius: 5px; font-weight: bold;'>
                                     Đăng nhập ngay
                                 </a>
                             </div>
                             
-                            <p>Nếu bạn cần hỗ trợ, vui lòng liên hệ: support@SmartJob.com</p>
+                            <p>Nếu bạn cần hỗ trợ, vui lòng liên hệ: support@smartjob.com</p>
                             <hr style='border: none; border-top: 1px solid #eee; margin: 20px 0;'>
                             <p style='color: #666; font-size: 12px; text-align: center;'>
                                 © {DateTime.Now.Year} SmartJob. All rights reserved.

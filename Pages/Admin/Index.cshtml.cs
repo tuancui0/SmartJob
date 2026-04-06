@@ -9,13 +9,13 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace api.Pages.Admin
 {
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme, Roles = "Admin")]
-    public class DashboardModel : PageModel
+    public class IndexModel : PageModel
     {
         private readonly AdminFrontendService _adminService;  // ← Frontend AdminService
-        private readonly ILogger<DashboardModel> _logger;
+        private readonly ILogger<IndexModel> _logger;
 
         // Inject đúng Frontend AdminService
-        public DashboardModel(api.Services.Frontend.AdminFrontendService adminService, ILogger<DashboardModel> logger)
+        public IndexModel(api.Services.Frontend.AdminFrontendService adminService, ILogger<IndexModel> logger)
         {
             _adminService = adminService;
             _logger = logger;

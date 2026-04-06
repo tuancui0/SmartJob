@@ -152,7 +152,7 @@ namespace api.Services
                 };
             }
 
-            // Cập nhật các field không null
+            // CHỈ CẬP NHẬT KHI FIELD KHÔNG NULL
             if (dto.FullName != null) profile.FullName = dto.FullName;
             if (dto.PreferredLocation != null) profile.PreferredLocation = dto.PreferredLocation;
             if (dto.PreferredJobType != null) profile.PreferredJobType = dto.PreferredJobType;
@@ -164,7 +164,6 @@ namespace api.Services
             if (dto.AvatarUrl != null) profile.AvatarUrl = dto.AvatarUrl;
 
             profile.UpdatedAt = DateTime.UtcNow;
-
             await _context.SaveChangesAsync();
 
             return new ApiResponse<CandidateProfileDto>
@@ -175,7 +174,6 @@ namespace api.Services
                 Data = MapToDto(profile)
             };
         }
-
         public async Task<ApiResponse<object>> DeleteAsync(int id)
         {
             var profile = await _context.CandidateProfiles.FindAsync(id);

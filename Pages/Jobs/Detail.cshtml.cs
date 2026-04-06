@@ -11,6 +11,7 @@ namespace api.Pages.Jobs
 {
     public class DetailModel : PageModel
     {
+        private readonly EmployerService _employerService;
         private readonly JobService _jobService;
         private readonly ILogger<DetailModel> _logger;
         private readonly CvService _cvService;
@@ -76,7 +77,7 @@ namespace api.Pages.Jobs
                     {
                         try
                         {
-                            var currentEmployer = await _jobService.GetCurrentEmployerInfoAsync();
+                            var currentEmployer = await _employerService.GetCurrentEmployerInfoAsync();
 
                             if (currentEmployer.Success && currentEmployer.Data != null)
                             {

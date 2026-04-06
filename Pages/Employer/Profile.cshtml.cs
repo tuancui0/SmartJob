@@ -9,16 +9,17 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace api.Pages.Employer
 {
     [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
-               Roles = "Employer")]
+            Roles = "Employer")]
     public class ProfileModel : PageModel
     {
-        private readonly JobService _jobService;
+        private readonly EmployerService _employerService;
+
         private readonly IWebHostEnvironment _webHostEnvironment;
         private readonly ILogger<ProfileModel> _logger;
 
-        public ProfileModel(JobService jobService, IWebHostEnvironment webHostEnvironment, ILogger<ProfileModel> logger)
+        public ProfileModel(EmployerService employerService, IWebHostEnvironment webHostEnvironment, ILogger<ProfileModel> logger)
         {
-            _jobService = jobService;
+            _employerService = employerService;
             _webHostEnvironment = webHostEnvironment;
             _logger = logger;
         }
@@ -37,12 +38,12 @@ namespace api.Pages.Employer
         {
             try
             {
-                var response = await _jobService.GetCurrentEmployerInfoAsync();
-                
+                var response = await _employerService.GetCurrentEmployerInfoAsync();
+
                 if (response.Success && response.Data != null)
                 {
                     Employer = response.Data;
-                    
+
                     Input = new UpdateEmployerDto
                     {
                         CompanyName = Employer.CompanyName,
@@ -89,13 +90,13 @@ namespace api.Pages.Employer
                     Input.CompanyLogo = $"/uploads/employer-logos/{uniqueFileName}";
                 }
 
-                var response = await _jobService.UpdateEmployerProfileAsync(Input);
-                
+                var response = await _employerService.UpdateEmployerProfileAsync(Input);
+
                 if (response.Success && response.Data != null)
                 {
                     SuccessMessage = "Cập nhật thông tin công ty thành công!";
                     Employer = response.Data; // Cập nhật lại dữ liệu hiển thị
-                    
+
                     // Reset Input với dữ liệu mới
                     Input = new UpdateEmployerDto
                     {

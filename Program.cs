@@ -268,7 +268,7 @@ builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<ICvService, api.Services.CvService>();
 builder.Services.AddScoped<IJobService, api.Services.JobService>();
 builder.Services.AddScoped<ICandidateProfileService, CandidateProfileService>();
-builder.Services.AddScoped<IEmployerService, EmployerService>();
+builder.Services.AddScoped<IEmployerService, api.Services.EmployerService>();
 builder.Services.AddScoped<IAdminService, api.Services.AdminService>();
 // Filters
 builder.Services.AddScoped<FormatResponseFilter>();
@@ -291,7 +291,8 @@ builder.Services.AddScoped<api.Services.Frontend.AccountService>();
 builder.Services.AddScoped<api.Services.Frontend.JobService>();
 builder.Services.AddScoped<api.Services.Frontend.CvService>();
 builder.Services.AddScoped<api.Services.Frontend.AdminFrontendService>();
-
+builder.Services.AddScoped<api.Services.Frontend.EmployerService>();
+builder.Services.AddScoped<api.Services.Frontend.CandidateService>();
 // Cookie Policy
 builder.Services.Configure<CookiePolicyOptions>(options =>
 {

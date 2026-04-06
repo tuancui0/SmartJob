@@ -4,6 +4,9 @@
 @using System.Text.Json
 @inject IHttpContextAccessor HttpContextAccessor
 @inject JobService JobService
+@inject EmployerService EmployerService
+@inject CandidateService CandidateService
+
 
 @{
     // Lấy thông tin user từ Session
@@ -22,13 +25,14 @@
     var displayName = "";
     var employerName = "";
     var employerLogo = "";
+    var candidateAvatar = "";
+    var candidateName = "";
     
     if (isAuthenticated && userRole == "Employer")
     {
         try
         {
-            // Gọi API để lấy thông tin employer
-            var employerResponse = await JobService.GetCurrentEmployerInfoAsync();
+            var employerResponse = await EmployerService.GetCurrentEmployerInfoAsync();
             if (employerResponse.Success && employerResponse.Data != null)
             {
                 employerName = employerResponse.Data.CompanyName;
@@ -49,7 +53,26 @@
     }
     else if (isAuthenticated && userRole == "Candidate")
     {
-        displayName = currentUser?.FullName ?? currentUser?.Email?.Split('@')[0] ?? "Candidate";
+        try
+        {
+            var candidateResponse = await CandidateService.GetCurrentCandidateProfileAsync();
+            if (candidateResponse.Success && candidateResponse.Data != null)
+            {
+                candidateName = candidateResponse.Data.FullName ?? "";
+                candidateAvatar = candidateResponse.Data.AvatarUrl ?? "";
+                displayName = !string.IsNullOrEmpty(candidateName) && candidateName != "string"
+                    ? candidateName
+                    : currentUser?.FullName ?? currentUser?.Email?.Split('@')[0] ?? "Candidate";
+            }
+            else
+            {
+                displayName = currentUser?.FullName ?? currentUser?.Email?.Split('@')[0] ?? "Candidate";
+            }
+        }
+        catch
+        {
+            displayName = currentUser?.FullName ?? currentUser?.Email?.Split('@')[0] ?? "Candidate";
+        }
     }
     else
     {
@@ -96,6 +119,17 @@
                                             </ul>
                                         </li>
                                     }
+                                    else if (userRole == "Admin")
+                                    {
+                                        <li class="dropdown">
+                                            <a href="#">Admin <i class="fas fa-chevron-down"></i></a>
+                                            <ul class="submenu">
+                                                <li><a href="/admin/dashboard">Dashboard</a></li>
+                                                <li><a href="/admin/users">Quản lý người dùng</a></li>
+                                                <li><a href="/admin/jobs">Quản lý việc làm</a></li>
+                                            </ul>
+                                        </li>
+                                    }
                                 }
                             </ul>
                         </nav>
@@ -116,10 +150,23 @@
                                                  style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;"
                                                  onerror="this.onerror=null; this.src='/assets/img/default-avatar.png'">
                                         }
+                                        else if (userRole == "Candidate" && !string.IsNullOrEmpty(candidateAvatar))
+                                        {
+                                            <img src="@candidateAvatar" alt="@candidateName"
+                                                 style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;"
+                                                 onerror="this.onerror=null; this.src='/assets/img/default-avatar.png'">
+                                        }
+                                        else if (userRole == "Candidate" && !string.IsNullOrEmpty(candidateName))
+                                        {
+                                            <div class="avatar-placeholder"
+                                                 style="width: 32px; height: 32px; background: linear-gradient(135deg, #10b981, #059669); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 14px;">
+                                                @(candidateName.Substring(0, 1).ToUpper())
+                                            </div>
+                                        }
                                         else if (userRole == "Employer" && !string.IsNullOrEmpty(employerName))
                                         {
                                             <div class="avatar-placeholder"
-                                                 style="width: 32px; height: 32px; background: linear-gradient(135deg, #0d6efd, #0a58ca); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
+                                                 style="width: 32px; height: 32px; background: linear-gradient(135deg, #0d6efd, #0a58ca); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 14px;">
                                                 @(employerName.Substring(0, 1).ToUpper())
                                             </div>
                                         }
@@ -137,29 +184,47 @@
                                             <div class="d-flex align-items-center gap-2">
                                                 @if (userRole == "Employer" && !string.IsNullOrEmpty(employerLogo))
                                                 {
-                                                    @* <img src="@employerLogo" alt="@employerName"
+                                                    <img src="@employerLogo" alt="@employerName"
                                                          style="width: 40px; height: 40px; border-radius: 10px; object-fit: cover;"
-                                                         onerror="this.onerror=null; this.src='/assets/img/default-company.png'"> *@
+                                                         onerror="this.onerror=null; this.src='/assets/img/default-company.png'">
+                                                }
+                                                else if (userRole == "Candidate" && !string.IsNullOrEmpty(candidateAvatar))
+                                                {
+                                                    <img src="@candidateAvatar" alt="@candidateName"
+                                                         style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;"
+                                                         onerror="this.onerror=null; this.src='/assets/img/default-avatar.png'">
+                                                }
+                                                else if (userRole == "Candidate" && !string.IsNullOrEmpty(candidateName))
+                                                {
+                                                    <div class="company-avatar-placeholder"
+                                                         style="width: 40px; height: 40px; background: linear-gradient(135deg, #10b981, #059669); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
+                                                        @(candidateName.Substring(0, 1).ToUpper())
+                                                    </div>
                                                 }
                                                 else if (userRole == "Employer" && !string.IsNullOrEmpty(employerName))
                                                 {
-                                                    @* <div class="company-avatar-placeholder"
+                                                    <div class="company-avatar-placeholder"
                                                          style="width: 40px; height: 40px; background: linear-gradient(135deg, #0d6efd, #0a58ca); border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
                                                         @(employerName.Substring(0, 1).ToUpper())
-                                                    </div> *@
+                                                    </div>
                                                 }
                                                 <div>
+                                                    <span class="user-fullname">@displayName</span>
                                                     <span class="user-email">@userEmail</span>
                                                 </div>
                                             </div>
                                             <span class="user-role">@userRole</span>
+                                            @if (userRole == "Employer" && !string.IsNullOrEmpty(employerName))
+                                            {
+                                                <span class="user-company">🏢 @employerName</span>
+                                            }
                                         </div>
                                     </div>
                                     <div class="dropdown-body">
                                         @if (userRole == "Candidate")
                                         {
                                             <a class="dropdown-item" href="/candidate/profile">
-                                                <i class="fas fa-user me-2"></i> Trang cá nhân
+                                                <i class="fas fa-user me-2"></i> Hồ sơ của tôi
                                             </a>
                                             <a class="dropdown-item" href="/candidate/applications">
                                                 <i class="fas fa-paper-plane me-2"></i> Việc đã ứng tuyển
@@ -167,20 +232,10 @@
                                             <a class="dropdown-item" href="/candidate/jobs/saved">
                                                 <i class="fas fa-bookmark me-2"></i> Việc đã lưu
                                             </a>
+                                            <a class="dropdown-item" href="/Candidate/CV/Index">
+                                                <i class="fas fa-file-alt me-2"></i> Quản lý CV
+                                            </a>
                                         }
-                                        else if (userRole == "Admin")
-{
-    <li class="nav-item dropdown">
-        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
-            <i class="fas fa-crown me-1"></i>Admin
-        </a>
-        <ul class="dropdown-menu">
-            <li><a class="dropdown-item" href="/admin/dashboard"><i class="fas fa-chart-line me-2"></i>Dashboard</a></li>
-            <li><a class="dropdown-item" href="/admin/users"><i class="fas fa-users me-2"></i>Quản lý người dùng</a></li>
-            <li><a class="dropdown-item" href="/admin/jobs"><i class="fas fa-briefcase me-2"></i>Quản lý việc làm</a></li>
-        </ul>
-    </li>
-}
                                         else if (userRole == "Employer")
                                         {
                                             <a class="dropdown-item" href="/employer/profile">
@@ -195,18 +250,28 @@
                                         }
                                         else if (userRole == "Admin")
                                         {
+                                            <a class="dropdown-item" href="/admin/index">
+                                                <i class="fas fa-chart-line me-2"></i> Dashboard
+                                            </a>
                                             <a class="dropdown-item" href="/admin/users">
-                                                <i class="fas fa-users-cog me-2"></i> Quản lý người dùng
+                                                <i class="fas fa-users me-2"></i> Quản lý người dùng
                                             </a>
                                             <a class="dropdown-item" href="/admin/jobs">
                                                 <i class="fas fa-briefcase me-2"></i> Quản lý việc làm
                                             </a>
                                         }
                                     </div>
+                                    <div>
+                                        <a class="dropdown-item" href="/account/change-password">
+                                            <i class="fas fa-key me-2"></i> Đổi mật khẩu
+                                        </a>
+                                    </div>
                                     <div class="dropdown-footer">
                                         <a class="dropdown-item text-danger" href="/account/logout"
                                                onclick="return confirm('Bạn có chắc muốn đăng xuất?')">
-                                            <i class="fas fa-sign-out-alt me-2"></i> Đăng xuất
+                                            <i class="fas fa-sign-out-alt me-2"
+                                               style="background-color: #dc3545; color: white; padding: 5px; border-radius: 50%;"></i>
+                                            Đăng xuất
                                         </a>
                                     </div>
                                 </div>
@@ -237,10 +302,6 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
 
 <style>
-    .dropdown-item.text-danger {
-        background-color: #dc3545;
-    }
-
     .user-dropdown {
         position: relative;
     }

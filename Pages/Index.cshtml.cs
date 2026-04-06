@@ -9,12 +9,15 @@ namespace api.Pages
 {
     public class IndexModel : PageModel
     {
+        private readonly EmployerService _employerService;
+
         private readonly JobService _jobService;
         private readonly ILogger<IndexModel> _logger;
 
-        public IndexModel(JobService jobService, ILogger<IndexModel> logger)
+        public IndexModel(JobService jobService, EmployerService employerService, ILogger<IndexModel> logger)
         {
             _jobService = jobService;
+            _employerService = employerService;
             _logger = logger;
         }
 
@@ -46,7 +49,7 @@ namespace api.Pages
                 }
 
                 // Lấy top nhà tuyển dụng
-                var employersResponse = await _jobService.GetTopEmployersAsync(6);
+                var employersResponse = await _employerService.GetTopEmployersAsync(6);
                 if (employersResponse.Success && employersResponse.Data != null)
                 {
                     TopEmployers = employersResponse.Data;

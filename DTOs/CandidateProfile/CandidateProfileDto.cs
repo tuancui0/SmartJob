@@ -75,7 +75,7 @@ namespace api.DTOs.CandidateProfile
         [Range(0, 50)]
         public int? ExperienceYears { get; set; }
 
-        [Url(ErrorMessage = "Avatar URL không hợp lệ")]
+        // [Url(ErrorMessage = "Avatar URL không hợp lệ")]
         public string? AvatarUrl { get; set; }
     }
 }

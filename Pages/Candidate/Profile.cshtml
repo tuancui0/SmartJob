@@ -1,0 +1,812 @@
+@page
+@model api.Pages.Candidate.ProfileModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Hồ sơ của tôi";
+}
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+    * { font-family: 'Plus Jakarta Sans', sans-serif; }
+
+    .cp-page {
+        background: #f5f7fa;
+        min-height: 100vh;
+        padding: 44px 0 64px;
+    }
+
+    .cp-wrap {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 0 20px;
+    }
+
+    /* Back link */
+    .cp-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 0.85rem;
+        color: #6b7280;
+        text-decoration: none;
+        margin-bottom: 24px;
+        transition: color .2s;
+    }
+
+    .cp-back:hover { color: #2563eb; }
+
+    /* Page header */
+    .cp-page-header {
+        margin-bottom: 20px;
+    }
+
+    .cp-page-header h1 {
+        font-size: 1.55rem;
+        font-weight: 800;
+        color: #111827;
+        margin: 0 0 5px;
+        letter-spacing: -0.3px;
+    }
+
+    .cp-page-header p {
+        font-size: 0.875rem;
+        color: #6b7280;
+        margin: 0;
+    }
+
+    /* Info note */
+    .cp-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        border-radius: 12px;
+        padding: 13px 16px;
+        margin-bottom: 22px;
+        font-size: 0.82rem;
+        color: #92400e;
+        line-height: 1.55;
+    }
+
+    .cp-note i { margin-top: 1px; flex-shrink: 0; color: #d97706; }
+
+    /* Alerts */
+    .cp-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 14px 16px;
+        border-radius: 13px;
+        font-size: 0.875rem;
+        font-weight: 500;
+        margin-bottom: 20px;
+        border: 1px solid transparent;
+        animation: alertIn .3s ease;
+    }
+
+    @@keyframes alertIn {
+        from { opacity: 0; transform: translateY(-6px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .cp-alert.success { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+    .cp-alert.error   { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+    .cp-alert i { margin-top: 1px; flex-shrink: 0; }
+
+    .cp-alert-close {
+        margin-left: auto;
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: inherit;
+        opacity: 0.55;
+        font-size: 0.85rem;
+        padding: 0 2px;
+        line-height: 1;
+    }
+
+    .cp-alert-close:hover { opacity: 1; }
+
+    /* Cards */
+    .cp-card {
+        background: #ffffff;
+        border-radius: 18px;
+        border: 1px solid #e4e8ef;
+        overflow: hidden;
+        margin-bottom: 18px;
+    }
+
+    .cp-card-header {
+        padding: 18px 28px;
+        border-bottom: 1px solid #f0f3f8;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .cp-card-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        flex-shrink: 0;
+    }
+
+    .cp-card-icon.blue   { background: #eff6ff; color: #2563eb; }
+    .cp-card-icon.green  { background: #f0fdf4; color: #16a34a; }
+    .cp-card-icon.purple { background: #f5f3ff; color: #7c3aed; }
+    .cp-card-icon.amber  { background: #fffbeb; color: #d97706; }
+
+    .cp-card-header h2 {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #111827;
+        margin: 0;
+    }
+
+    .cp-card-body { padding: 28px; }
+
+    /* Avatar section */
+    .cp-avatar-section {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        padding: 24px 28px;
+    }
+
+    .cp-avatar-wrapper {
+        position: relative;
+        flex-shrink: 0;
+    }
+
+    .cp-avatar-img {
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid #e4e8ef;
+        display: block;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+
+    .cp-avatar-placeholder {
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 2rem;
+        font-weight: 800;
+        box-shadow: 0 2px 10px rgba(37,99,235,0.25);
+    }
+
+    .cp-avatar-edit-btn {
+        position: absolute;
+        bottom: 2px;
+        right: 2px;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #2563eb;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        border: 2.5px solid #fff;
+        cursor: pointer;
+        transition: background .2s, transform .2s;
+    }
+
+    .cp-avatar-edit-btn:hover { background: #1d4ed8; transform: scale(1.1); }
+
+    .cp-avatar-info h3 {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #111827;
+        margin: 0 0 4px;
+    }
+
+    .cp-avatar-info p { font-size: 0.8rem; color: #9ca3af; margin: 0 0 14px; }
+
+    .cp-file-upload { display: none; }
+
+    .cp-upload-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 14px;
+        border-radius: 9px;
+        border: 1.5px dashed #d1d5db;
+        background: #f9fafb;
+        color: #6b7280;
+        font-size: 0.82rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all .2s;
+    }
+
+    .cp-upload-label:hover {
+        border-color: #2563eb;
+        color: #2563eb;
+        background: #eff6ff;
+    }
+
+    .cp-upload-filename {
+        font-size: 0.78rem;
+        color: #2563eb;
+        font-weight: 500;
+        margin-top: 7px;
+        display: none;
+    }
+
+    /* Form grid */
+    .cp-form-row {
+        display: grid;
+        gap: 20px;
+        margin-bottom: 20px;
+    }
+
+    .cp-form-row.cols-2 { grid-template-columns: 1fr 1fr; }
+    .cp-form-row.cols-1 { grid-template-columns: 1fr; }
+
+    .cp-field label {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #374151;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 8px;
+    }
+
+    .cp-field input,
+    .cp-field textarea,
+    .cp-field select {
+        width: 100%;
+        padding: 11px 14px;
+        border: 1.5px solid #e5e7eb;
+        border-radius: 10px;
+        font-size: 0.9rem;
+        color: #111827;
+        background: #f9fafb;
+        font-family: inherit;
+        transition: border-color .2s, background .2s, box-shadow .2s;
+        outline: none;
+        box-sizing: border-box;
+        resize: vertical;
+        appearance: auto;
+    }
+
+    .cp-field input:focus,
+    .cp-field textarea:focus,
+    .cp-field select:focus {
+        border-color: #2563eb;
+        background: #ffffff;
+        box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+    }
+
+    .cp-field input::placeholder,
+    .cp-field textarea::placeholder { color: #c4c9d4; }
+
+    .cp-validation {
+        font-size: 0.78rem;
+        color: #dc2626;
+        margin-top: 5px;
+        display: block;
+    }
+
+    .cp-hint {
+        font-size: 0.75rem;
+        color: #9ca3af;
+        margin-top: 5px;
+    }
+
+    .cp-field-footer {
+        display: flex;
+        justify-content: flex-end;
+        font-size: 0.75rem;
+        color: #9ca3af;
+        margin-top: 4px;
+    }
+
+    /* Section divider */
+    .cp-section-sep {
+        border: none;
+        border-top: 1px solid #f0f3f8;
+        margin: 4px 0 22px;
+    }
+
+    /* Job type badge pills */
+    .cp-job-type-hint {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+    }
+
+    .cp-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 0.73rem;
+        font-weight: 600;
+        background: #eff6ff;
+        color: #2563eb;
+        border: 1px solid #bfdbfe;
+    }
+
+    /* Form actions */
+    .cp-form-actions {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+        padding-top: 20px;
+        border-top: 1px solid #f0f3f8;
+    }
+
+    .cp-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 11px 24px;
+        border-radius: 11px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        border: none;
+        transition: all .2s;
+        font-family: inherit;
+    }
+
+    .cp-btn-ghost {
+        background: #f3f4f6;
+        color: #6b7280;
+    }
+
+    .cp-btn-ghost:hover { background: #e5e7eb; color: #374151; }
+
+    .cp-btn-primary {
+        background: #2563eb;
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(37,99,235,0.22);
+    }
+
+    .cp-btn-primary:hover {
+        background: #1d4ed8;
+        box-shadow: 0 4px 16px rgba(37,99,235,0.35);
+        transform: translateY(-1px);
+    }
+
+    .cp-btn-primary:active { transform: translateY(0); }
+
+    /* Profile completeness */
+    .cp-completeness {
+        background: #f9fafb;
+        border: 1px solid #f0f3f8;
+        border-radius: 14px;
+        padding: 18px 20px;
+        margin-bottom: 18px;
+    }
+
+    .cp-completeness-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+
+    .cp-completeness-label {
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: #374151;
+    }
+
+    .cp-completeness-pct {
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: #2563eb;
+    }
+
+    .cp-progress-track {
+        width: 100%;
+        height: 6px;
+        background: #e5e7eb;
+        border-radius: 99px;
+        overflow: hidden;
+    }
+
+    .cp-progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #2563eb, #7c3aed);
+        border-radius: 99px;
+        transition: width .6s ease;
+    }
+
+    .cp-completeness-tip {
+        font-size: 0.75rem;
+        color: #9ca3af;
+        margin-top: 8px;
+    }
+
+    @@media (max-width: 640px) {
+        .cp-form-row.cols-2 { grid-template-columns: 1fr; }
+        .cp-avatar-section { flex-direction: column; align-items: flex-start; }
+        .cp-card-body, .cp-card-header, .cp-avatar-section { padding-left: 18px; padding-right: 18px; }
+        .cp-form-actions { position: sticky; bottom: 0; background: #fff; margin: 0 -28px -28px; padding: 16px 18px; border-top: 1px solid #f0f3f8; border-radius: 0 0 18px 18px; }
+    }
+</style>
+
+<div class="cp-page">
+    <div class="cp-wrap">
+
+        <a href="/" class="cp-back">
+            <i class="fas fa-arrow-left"></i>
+            Quay lại
+        </a>
+
+        <div class="cp-page-header">
+            <h1>Hồ sơ của tôi</h1>
+            <p>Quản lý thông tin cá nhân và hồ sơ ứng viên của bạn</p>
+        </div>
+
+        <!-- Completeness bar -->
+        <div class="cp-completeness" id="completenessBox">
+            <div class="cp-completeness-header">
+                <span class="cp-completeness-label">Mức độ hoàn thiện hồ sơ</span>
+                <span class="cp-completeness-pct" id="completenessPct">—%</span>
+            </div>
+            <div class="cp-progress-track">
+                <div class="cp-progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+            <p class="cp-completeness-tip" id="completenessTip">Đang tính toán...</p>
+        </div>
+
+        <!-- Info note -->
+        <div class="cp-note">
+            <i class="fas fa-info-circle"></i>
+            <span><strong>Lưu ý:</strong> Bạn chỉ cần nhập những thông tin muốn thay đổi. Các trường để trống sẽ giữ nguyên giá trị cũ.</span>
+        </div>
+
+        <!-- Alerts -->
+        @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+        {
+            <div class="cp-alert success" id="cpAlertSuccess">
+                <i class="fas fa-check-circle"></i>
+                <span>@Model.SuccessMessage</span>
+                <button class="cp-alert-close" onclick="this.closest('.cp-alert').remove()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        }
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="cp-alert error" id="cpAlertError">
+                <i class="fas fa-exclamation-circle"></i>
+                <span>@Model.ErrorMessage</span>
+                <button class="cp-alert-close" onclick="this.closest('.cp-alert').remove()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        }
+
+        <form method="post" enctype="multipart/form-data" id="profileForm">
+            @Html.AntiForgeryToken()
+
+            <!-- Avatar card -->
+            <div class="cp-card">
+                <div class="cp-card-header">
+                    <div class="cp-card-icon purple"><i class="fas fa-user-circle"></i></div>
+                    <h2>Ảnh đại diện</h2>
+                </div>
+                <div class="cp-avatar-section">
+                    <div class="cp-avatar-wrapper" id="avatarWrapper">
+                        @if (!string.IsNullOrEmpty(Model.Profile?.AvatarUrl))
+                        {
+                            <img src="@Model.Profile.AvatarUrl"
+                                 alt="@Model.Profile.FullName"
+                                 class="cp-avatar-img"
+                                 id="avatarPreview">
+                        }
+                        else
+                        {
+                            <div class="cp-avatar-placeholder" id="avatarPlaceholder">
+                                @(Model.Profile?.FullName?.Substring(0, 1).ToUpper() ?? "U")
+                            </div>
+                        }
+                        <label for="AvatarFileInput" class="cp-avatar-edit-btn" title="Đổi ảnh đại diện">
+                            <i class="fas fa-camera"></i>
+                        </label>
+                    </div>
+
+                    <div class="cp-avatar-info">
+                        <h3>@(Model.Profile?.FullName ?? "Hồ sơ của bạn")</h3>
+                        <p>Ảnh tròn, tối thiểu 200×200px, tối đa 2MB (JPG, PNG, WEBP)</p>
+                        <label for="AvatarFileInput" class="cp-upload-label">
+                            <i class="fas fa-upload"></i> Chọn ảnh đại diện
+                        </label>
+                        <input type="file" asp-for="AvatarFile" name="AvatarFile" id="AvatarFileInput"
+                               class="cp-file-upload" accept="image/*">
+                        <div class="cp-upload-filename" id="uploadFilename"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Personal info card -->
+            <div class="cp-card">
+                <div class="cp-card-header">
+                    <div class="cp-card-icon blue"><i class="fas fa-user"></i></div>
+                    <h2>Thông tin cá nhân</h2>
+                </div>
+                <div class="cp-card-body">
+
+                    <div class="cp-form-row cols-1">
+                        <div class="cp-field">
+                            <label>Họ và tên</label>
+                            <input asp-for="Input.FullName" name="Input.FullName"
+                                   value="@Model.Profile?.FullName"
+                                   placeholder="Nguyễn Văn A"
+                                   id="fieldFullName" />
+                            <span asp-validation-for="Input.FullName" class="cp-validation"></span>
+                        </div>
+                    </div>
+
+                    <div class="cp-form-row cols-2">
+                        <div class="cp-field">
+                            <label>Ngày sinh</label>
+                            <input asp-for="Input.DateOfBirth" name="Input.DateOfBirth"
+                                   type="date"
+                                   value="@(Model.Profile?.DateOfBirth?.ToString("yyyy-MM-dd"))"
+                                   id="fieldDob" />
+                            <span asp-validation-for="Input.DateOfBirth" class="cp-validation"></span>
+                        </div>
+                        <div class="cp-field">
+                            <label>Giới tính</label>
+                            <select asp-for="Input.Gender" name="Input.Gender" id="fieldGender">
+                                <option value="">-- Chọn giới tính --</option>
+                                <option value="Nam"  selected="@(Model.Profile?.Gender == "Nam")">Nam</option>
+                                <option value="Nữ"   selected="@(Model.Profile?.Gender == "Nữ")">Nữ</option>
+                                <option value="Khác" selected="@(Model.Profile?.Gender == "Khác")">Khác</option>
+                            </select>
+                            <span asp-validation-for="Input.Gender" class="cp-validation"></span>
+                        </div>
+                    </div>
+
+                    <div class="cp-form-row cols-1">
+                        <div class="cp-field">
+                            <label>Địa chỉ</label>
+                            <input asp-for="Input.Address" name="Input.Address"
+                                   value="@Model.Profile?.Address"
+                                   placeholder="Số nhà, đường, quận/huyện, tỉnh/thành"
+                                   id="fieldAddress" />
+                            <span asp-validation-for="Input.Address" class="cp-validation"></span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Career info card -->
+            <div class="cp-card">
+                <div class="cp-card-header">
+                    <div class="cp-card-icon green"><i class="fas fa-briefcase"></i></div>
+                    <h2>Thông tin nghề nghiệp</h2>
+                </div>
+                <div class="cp-card-body">
+
+                    <div class="cp-form-row cols-2">
+                        <div class="cp-field">
+                            <label>Kinh nghiệm</label>
+                            <select asp-for="Input.ExperienceYears" name="Input.ExperienceYears" id="fieldExp">
+                                <option value="0" selected="@(Model.Profile?.ExperienceYears == 0)">Mới tốt nghiệp</option>
+                                <option value="1" selected="@(Model.Profile?.ExperienceYears == 1)">1 năm</option>
+                                <option value="2" selected="@(Model.Profile?.ExperienceYears == 2)">2 năm</option>
+                                <option value="3" selected="@(Model.Profile?.ExperienceYears == 3)">3 năm</option>
+                                <option value="4" selected="@(Model.Profile?.ExperienceYears == 4)">4 năm</option>
+                                <option value="5" selected="@(Model.Profile?.ExperienceYears == 5)">5 năm</option>
+                                <option value="6" selected="@(Model.Profile?.ExperienceYears == 6)">6+ năm</option>
+                            </select>
+                            <span asp-validation-for="Input.ExperienceYears" class="cp-validation"></span>
+                        </div>
+                        <div class="cp-field">
+                            <label>Địa điểm mong muốn</label>
+                            <input asp-for="Input.PreferredLocation" name="Input.PreferredLocation"
+                                   value="@Model.Profile?.PreferredLocation"
+                                   placeholder="Hà Nội, TP. Hồ Chí Minh..."
+                                   id="fieldLocation" />
+                            <span asp-validation-for="Input.PreferredLocation" class="cp-validation"></span>
+                        </div>
+                    </div>
+
+                    <div class="cp-form-row cols-1">
+                        <div class="cp-field">
+                            <label>Loại hình công việc mong muốn</label>
+                            <select asp-for="Input.PreferredJobType" name="Input.PreferredJobType" id="fieldJobType">
+                                <option value="">-- Chọn loại hình --</option>
+                                <option value="Full-time"  selected="@(Model.Profile?.PreferredJobType == "Full-time")">Full-time</option>
+                                <option value="Part-time"  selected="@(Model.Profile?.PreferredJobType == "Part-time")">Part-time</option>
+                                <option value="Remote"     selected="@(Model.Profile?.PreferredJobType == "Remote")">Remote</option>
+                                <option value="Hybrid"     selected="@(Model.Profile?.PreferredJobType == "Hybrid")">Hybrid</option>
+                                <option value="Contract"   selected="@(Model.Profile?.PreferredJobType == "Contract")">Contract</option>
+                                <option value="Internship" selected="@(Model.Profile?.PreferredJobType == "Internship")">Internship</option>
+                            </select>
+                            <div class="cp-job-type-hint">
+                                <span class="cp-pill"><i class="fas fa-building" style="font-size:10px;margin-right:3px;"></i> Full-time</span>
+                                <span class="cp-pill"><i class="fas fa-laptop-house" style="font-size:10px;margin-right:3px;"></i> Remote</span>
+                                <span class="cp-pill"><i class="fas fa-random" style="font-size:10px;margin-right:3px;"></i> Hybrid</span>
+                            </div>
+                            <span asp-validation-for="Input.PreferredJobType" class="cp-validation"></span>
+                        </div>
+                    </div>
+
+                    <hr class="cp-section-sep" />
+
+                    <div class="cp-form-row cols-1">
+                        <div class="cp-field">
+                            <label>Mục tiêu nghề nghiệp</label>
+                            <textarea asp-for="Input.CareerObjective" name="Input.CareerObjective"
+                                      rows="5"
+                                      maxlength="1000"
+                                      placeholder="Mô tả mục tiêu, định hướng phát triển, kỹ năng nổi bật của bạn..."
+                                      id="fieldObjective">@Model.Profile?.CareerObjective</textarea>
+                            <div class="cp-field-footer">
+                                <span id="objectiveCount">0</span>/1000 ký tự
+                            </div>
+                            <span asp-validation-for="Input.CareerObjective" class="cp-validation"></span>
+                        </div>
+                    </div>
+
+                    <div class="cp-form-actions">
+                        <a href="/" class="cp-btn cp-btn-ghost">Hủy</a>
+                        <button type="submit" class="cp-btn cp-btn-primary">
+                            <i class="fas fa-save"></i>
+                            Lưu thay đổi
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+    (function () {
+        // ── Avatar preview ──────────────────────────────────────────────────
+        var fileInput = document.getElementById('AvatarFileInput');
+        var uploadFilename = document.getElementById('uploadFilename');
+
+        if (fileInput) {
+            fileInput.addEventListener('change', function (e) {
+                var file = e.target.files[0];
+                if (!file) return;
+
+                var validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+                if (!validTypes.includes(file.type)) {
+                    alert('Vui lòng chọn file ảnh hợp lệ (JPG, PNG, GIF, WEBP)');
+                    this.value = '';
+                    return;
+                }
+                if (file.size > 2 * 1024 * 1024) {
+                    alert('Kích thước file không được vượt quá 2MB');
+                    this.value = '';
+                    return;
+                }
+
+                var reader = new FileReader();
+                reader.onload = function (ev) {
+                    var wrapper = document.getElementById('avatarWrapper');
+                    var existingImg = document.getElementById('avatarPreview');
+                    var placeholder = document.getElementById('avatarPlaceholder');
+
+                    if (existingImg) {
+                        existingImg.src = ev.target.result;
+                    } else {
+                        if (placeholder) placeholder.remove();
+                        var img = document.createElement('img');
+                        img.id = 'avatarPreview';
+                        img.src = ev.target.result;
+                        img.className = 'cp-avatar-img';
+                        img.alt = 'Avatar preview';
+                        wrapper.insertBefore(img, wrapper.firstChild);
+                    }
+                };
+                reader.readAsDataURL(file);
+
+                uploadFilename.textContent = '\u2713 ' + file.name;
+                uploadFilename.style.display = 'block';
+            });
+        }
+
+        // ── Character counter ────────────────────────────────────────────────
+        var objective = document.getElementById('fieldObjective');
+        var objectiveCount = document.getElementById('objectiveCount');
+        if (objective && objectiveCount) {
+            objectiveCount.textContent = objective.value.length;
+            objective.addEventListener('input', function () {
+                objectiveCount.textContent = this.value.length;
+                calcCompleteness();
+            });
+        }
+
+        // ── Profile completeness ─────────────────────────────────────────────
+        var fields = [
+            { id: 'fieldFullName',  weight: 20 },
+            { id: 'fieldDob',       weight: 10 },
+            { id: 'fieldGender',    weight: 10 },
+            { id: 'fieldAddress',   weight: 10 },
+            { id: 'fieldExp',       weight: 15 },
+            { id: 'fieldLocation',  weight: 10 },
+            { id: 'fieldJobType',   weight: 10 },
+            { id: 'fieldObjective', weight: 15 }
+        ];
+
+        var tips = [
+            'Hãy hoàn thiện mục tiêu nghề nghiệp để nổi bật hơn với nhà tuyển dụng.',
+            'Điền đầy đủ thông tin cá nhân giúp tăng độ tin cậy của hồ sơ.',
+            'Hồ sơ hoàn chỉnh có tỉ lệ được liên hệ cao hơn đến 3 lần.',
+            'Hồ sơ của bạn đã khá tốt! Hãy cập nhật thường xuyên.'
+        ];
+
+        function calcCompleteness() {
+            var total = 0;
+            fields.forEach(function (f) {
+                var el = document.getElementById(f.id);
+                if (el && el.value && el.value.trim() !== '' && el.value !== '0') {
+                    total += f.weight;
+                }
+            });
+            total = Math.min(total, 100);
+
+            var fill = document.getElementById('progressFill');
+            var pct  = document.getElementById('completenessPct');
+            var tip  = document.getElementById('completenessTip');
+
+            if (fill)  fill.style.width  = total + '%';
+            if (pct)   pct.textContent   = total + '%';
+
+            if (tip) {
+                var tipIdx = total < 40 ? 0 : total < 70 ? 1 : total < 90 ? 2 : 3;
+                tip.textContent = tips[tipIdx];
+            }
+        }
+
+        // Run once on page load
+        calcCompleteness();
+
+        // Update on any field change
+        fields.forEach(function (f) {
+            var el = document.getElementById(f.id);
+            if (el) el.addEventListener('change', calcCompleteness);
+            if (el) el.addEventListener('input', calcCompleteness);
+        });
+
+        // ── Auto-dismiss alerts ──────────────────────────────────────────────
+        ['cpAlertSuccess', 'cpAlertError'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) {
+                setTimeout(function () {
+                    el.style.transition = 'opacity .5s';
+                    el.style.opacity = '0';
+                    setTimeout(function () { el.remove(); }, 500);
+                }, 5000);
+            }
+        });
+    })();
+    </script>
+}

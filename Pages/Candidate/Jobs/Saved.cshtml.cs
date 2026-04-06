@@ -32,35 +32,30 @@ namespace api.Pages.Candidate
         [BindProperty(SupportsGet = true)]
         public int PageSize { get; set; } = 10;
 
-        public async Task<IActionResult> OnGetAsync()
+       public async Task<IActionResult> OnGetAsync()
+{
+    try
+    {
+        var response = await _jobService.GetSavedJobsAsync(Page, PageSize);
+        
+        if (response.Success && response.Data != null)
         {
-            try
-            {
-                var response = await _jobService.GetSavedJobsAsync(Page, PageSize);
-
-                // Log chi tiết
-                _logger.LogInformation("GetSavedJobsAsync - Success: {Success}, Message: {Message}",
-                    response.Success, response.Message);
-
-                if (response.Success && response.Data != null)
-                {
-                    SavedJobs = response.Data;
-                    _logger.LogInformation("Loaded {Count} saved jobs", SavedJobs.Items?.Count ?? 0);
-                }
-                else
-                {
-                    ErrorMessage = response.Message ?? "Không thể tải danh sách việc làm đã lưu";
-                    _logger.LogWarning("Failed to load saved jobs: {ErrorMessage}", ErrorMessage);
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error loading saved jobs");
-                ErrorMessage = "Có lỗi xảy ra khi tải dữ liệu";
-            }
-
-            return Page();
+            SavedJobs = response.Data;
+            _logger.LogInformation("Loaded {Count} saved jobs", SavedJobs.Items?.Count ?? 0);
         }
+        else
+        {
+            ErrorMessage = response.Message ?? "Không thể tải danh sách việc làm đã lưu";
+        }
+    }
+    catch (Exception ex)
+    {
+        _logger.LogError(ex, "Error loading saved jobs");
+        ErrorMessage = "Có lỗi xảy ra khi tải dữ liệu";
+    }
+
+    return Page();
+}
 
         public async Task<IActionResult> OnPostUnsaveAsync(int jobId)
         {

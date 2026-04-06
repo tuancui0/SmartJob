@@ -9,6 +9,9 @@ using api.Helpers;
 using api.Interfaces;
 using api.Models;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using System.IdentityModel.Tokens.Jwt;
 
 namespace api.Controllers
 {
@@ -38,6 +41,8 @@ namespace api.Controllers
         }
 
         private string GetCurrentUserId() => User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+            ?? User.FindFirst("uid")?.Value
+            ?? User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
             ?? throw new ErrorException("Không xác thực được người dùng", StatusCodes.Status401Unauthorized);
 
         private void SetRefreshTokenCookie(string refreshToken)
@@ -94,6 +99,7 @@ namespace api.Controllers
                         : null,
                 _ => null
             };
+
 
             return new { baseInfo, Profile = profile };
         }
@@ -213,7 +219,9 @@ namespace api.Controllers
         {
             if (string.IsNullOrEmpty(request?.Email)) return BadRequest("Email không hợp lệ");
 
-            await _accountService.ForgotPasswordAsync(request.Email);
+            var result = await _accountService.ForgotPasswordAsync(request.Email);
+            if (!result.Success) return BadRequest(result);
+
             return Ok(new { Message = "Nếu email tồn tại, bạn sẽ nhận được hướng dẫn đặt lại mật khẩu" });
         }
 
@@ -232,7 +240,7 @@ namespace api.Controllers
 
         // Change Password
         [HttpPost("change-password")]
-        [Authorize]
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}")]
         public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -354,17 +362,19 @@ namespace api.Controllers
             return Ok(new { Message = "Xóa người dùng thành công" });
         }
 
-        // Verify Email
-        [HttpPost("verify-email")]
+        [HttpGet("verify-email")]
         [AllowAnonymous]
-        public async Task<IActionResult> VerifyEmail([FromBody] VerifyEmailRequest request)
+        public async Task<IActionResult> VerifyEmail([FromQuery] string userId, [FromQuery] string token)
         {
-            if (string.IsNullOrEmpty(request?.Token)) return BadRequest("Token không hợp lệ");
+            if (string.IsNullOrEmpty(userId) || string.IsNullOrEmpty(token))
+                return BadRequest("Thiếu thông tin xác thực");
 
-            var result = await _accountService.VerifyEmailAsync(request.Token);
+            var result = await _accountService.VerifyEmailAsync(userId, token);
             if (!result.Success) return BadRequest(result);
 
-            return Ok(new { Message = "Xác thực email thành công" });
+            // Có thể redirect về frontend với thông báo thành công
+            var clientUrl = _configuration["ApiSettings:ClientUrl"];
+            return Redirect($"{clientUrl}/login?verified=true");
         }
 
         // Resend Verification Email

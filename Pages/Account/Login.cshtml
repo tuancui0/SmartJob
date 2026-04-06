@@ -5,108 +5,423 @@
     ViewData["Title"] = "Đăng nhập";
 }
 
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-md-6 col-lg-5">
-            <div class="card shadow border-0 rounded-lg">
-                <div class="card-body p-5">
-                    <div class="text-center mb-4">
-                        <h3 class="fw-bold text-primary">SmartJob</h3>
-                        <p class="text-muted">Đăng nhập để tiếp tục</p>
-                    </div>
+<style>
+    .sj-auth-wrap {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 16px;
+        background: #f5f7fa;
+    }
 
-                    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
-                    {
-                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                            <i class="fas fa-exclamation-circle me-2"></i> @Model.ErrorMessage
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                        </div>
-                    }
+    .sj-auth-box {
+        width: 100%;
+        max-width: 440px;
+        background: #ffffff;
+        border-radius: 20px;
+        border: 1px solid #e4e8ef;
+        box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+        overflow: hidden;
+        animation: fadeUp 0.35s ease;
+    }
 
-                    <form method="post">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+    @@keyframes fadeUp {
+        from { opacity: 0; transform: translateY(16px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
 
-                        <div class="mb-3">
-                            <label for="Email" class="form-label fw-semibold">Email</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light border-end-0">
-                                    <i class="fas fa-envelope text-muted"></i>
-                                </span>
-                                <input type="email" class="form-control border-start-0 ps-0" 
-                                       id="Email" name="Input.Email" value="@Model.Input?.Email" 
-                                       placeholder="nhap@email.com" required />
-                            </div>
-                        </div>
+    .sj-auth-header {
+        padding: 36px 40px 28px;
+        border-bottom: 1px solid #f0f3f8;
+        text-align: center;
+    }
 
-                        <div class="mb-3">
-                            <label for="Password" class="form-label fw-semibold">Mật khẩu</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light border-end-0">
-                                    <i class="fas fa-lock text-muted"></i>
-                                </span>
-                                <input type="password" class="form-control border-start-0 ps-0" 
-                                       id="Password" name="Input.Password" 
-                                       placeholder="••••••••" required />
-                            </div>
-                        </div>
+    .sj-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
 
-                        <div class="d-flex justify-content-between align-items-center mb-4">
-                            <div class="form-check">
-                                <input type="checkbox" class="form-check-input" id="rememberMe" name="RememberMe" />
-                                <label class="form-check-label small" for="rememberMe">Ghi nhớ đăng nhập</label>
-                            </div>
-                            <a href="/Account/ForgotPassword" class="small text-decoration-none text-primary">
-                                Quên mật khẩu?
-                            </a>
-                        </div>
+    .sj-brand-icon {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, #2563eb, #1e40af);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 18px;
+    }
 
-                        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
-                            <i class="fas fa-sign-in-alt me-2"></i> Đăng nhập
-                        </button>
-                    </form>
+    .sj-brand-name {
+        font-size: 1.35rem;
+        font-weight: 800;
+        color: #111827;
+        letter-spacing: -0.4px;
+    }
 
-                    <hr class="my-4">
+    .sj-auth-header h2 {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #111827;
+        margin: 0 0 6px;
+    }
 
-                    <div class="text-center">
-                        <p class="text-muted small mb-3">Hoặc đăng nhập với</p>
-                        <div class="d-flex justify-content-center gap-2">
-                            <a href="/Account/ExternalLogin?provider=Google&returnUrl=@Model.ReturnUrl"
-                               class="btn btn-outline-danger px-4">
-                                <i class="fab fa-google me-2"></i> Google
-                            </a>
-                            <a href="/Account/ExternalLogin?provider=Facebook&returnUrl=@Model.ReturnUrl"
-                               class="btn btn-outline-primary px-4">
-                                <i class="fab fa-facebook-f me-2"></i> Facebook
-                            </a>
-                        </div>
-                    </div>
+    .sj-auth-header p {
+        font-size: 0.875rem;
+        color: #6b7280;
+        margin: 0;
+    }
 
-                    <div class="text-center mt-4">
-                        <p class="text-muted small mb-0">
-                            Chưa có tài khoản?
-                            <a href="/Account/Register" class="text-primary fw-semibold text-decoration-none">
-                                Đăng ký ngay
-                            </a>
-                        </p>
+    .sj-auth-body { padding: 32px 40px; }
+
+    .sj-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 13px 16px;
+        border-radius: 12px;
+        font-size: 0.875rem;
+        margin-bottom: 24px;
+        border: 1px solid transparent;
+        animation: fadeIn .3s ease;
+    }
+
+    @@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .sj-alert.danger {
+        background: #fef2f2;
+        border-color: #fecaca;
+        color: #b91c1c;
+    }
+
+    .sj-alert i { margin-top: 1px; flex-shrink: 0; }
+
+    .sj-alert-close {
+        margin-left: auto;
+        background: none;
+        border: none;
+        color: inherit;
+        opacity: 0.5;
+        cursor: pointer;
+        font-size: 0.85rem;
+        padding: 0 2px;
+        line-height: 1;
+    }
+
+    .sj-alert-close:hover { opacity: 1; }
+
+    .sj-field { margin-bottom: 18px; }
+
+    .sj-field label {
+        display: block;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #374151;
+        margin-bottom: 7px;
+        letter-spacing: 0.01em;
+    }
+
+    .sj-input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .sj-input-icon {
+        position: absolute;
+        left: 14px;
+        color: #9ca3af;
+        font-size: 14px;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .sj-input-wrap input {
+        width: 100%;
+        height: 46px;
+        border: 1.5px solid #e5e7eb;
+        border-radius: 11px;
+        background: #f9fafb;
+        color: #111827;
+        font-size: 0.9rem;
+        padding: 0 42px 0 40px;
+        outline: none;
+        transition: border-color .2s, background .2s, box-shadow .2s;
+    }
+
+    .sj-input-wrap input:focus {
+        border-color: #2563eb;
+        background: #ffffff;
+        box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+    }
+
+    .sj-input-wrap input::placeholder { color: #c4c9d4; }
+
+    .sj-toggle-pw {
+        position: absolute;
+        right: 13px;
+        background: none;
+        border: none;
+        color: #9ca3af;
+        cursor: pointer;
+        font-size: 14px;
+        padding: 4px;
+        line-height: 1;
+        transition: color .2s;
+    }
+
+    .sj-toggle-pw:hover { color: #4b5563; }
+
+    .sj-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 22px;
+    }
+
+    .sj-check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        font-size: 0.83rem;
+        color: #6b7280;
+    }
+
+    .sj-check input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        accent-color: #2563eb;
+        cursor: pointer;
+    }
+
+    .sj-link {
+        font-size: 0.83rem;
+        color: #2563eb;
+        text-decoration: none;
+        font-weight: 500;
+    }
+
+    .sj-link:hover { text-decoration: underline; }
+
+    .sj-btn-primary {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        height: 48px;
+        background: #2563eb;
+        color: #fff;
+        border: none;
+        border-radius: 12px;
+        font-size: 0.92rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background .2s, transform .15s, box-shadow .2s;
+        letter-spacing: 0.01em;
+    }
+
+    .sj-btn-primary:hover {
+        background: #1d4ed8;
+        box-shadow: 0 4px 14px rgba(37,99,235,0.3);
+    }
+
+    .sj-btn-primary:active { transform: scale(0.98); }
+
+    .sj-divider {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin: 26px 0;
+        color: #d1d5db;
+        font-size: 0.8rem;
+        color: #9ca3af;
+    }
+
+    .sj-divider::before, .sj-divider::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: #f3f4f6;
+    }
+
+    .sj-social-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    .sj-btn-social {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        height: 44px;
+        border: 1.5px solid #e5e7eb;
+        border-radius: 11px;
+        background: #fff;
+        color: #374151;
+        font-size: 0.85rem;
+        font-weight: 500;
+        text-decoration: none;
+        cursor: pointer;
+        transition: border-color .2s, background .2s;
+    }
+
+    .sj-btn-social:hover {
+        border-color: #d1d5db;
+        background: #f9fafb;
+        color: #111827;
+    }
+
+    .sj-btn-social i { font-size: 15px; }
+    .sj-btn-social .g-icon { color: #ea4335; }
+    .sj-btn-social .fb-icon { color: #1877f2; }
+
+    .sj-footer {
+        text-align: center;
+        margin-top: 22px;
+        padding-top: 22px;
+        border-top: 1px solid #f3f4f6;
+        font-size: 0.85rem;
+        color: #9ca3af;
+    }
+
+    .sj-footer a {
+        color: #2563eb;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .sj-footer a:hover { text-decoration: underline; }
+
+    @@media (max-width: 480px) {
+        .sj-auth-header, .sj-auth-body { padding-left: 24px; padding-right: 24px; }
+    }
+</style>
+
+<div class="sj-auth-wrap">
+    <div class="sj-auth-box">
+
+        <div class="sj-auth-header">
+            <div class="sj-brand">
+                <div class="sj-brand-icon"><i class="fas fa-briefcase"></i></div>
+                <span class="sj-brand-name">SmartJob</span>
+            </div>
+            <h2>Chào mừng trở lại</h2>
+            <p>Đăng nhập để tiếp tục tìm kiếm cơ hội việc làm</p>
+        </div>
+
+        <div class="sj-auth-body">
+
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="sj-alert danger" id="loginAlert">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <span>@Model.ErrorMessage</span>
+                    <button class="sj-alert-close" onclick="this.closest('.sj-alert').remove()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            }
+
+            <form method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+
+                <div class="sj-field">
+                    <label for="Email">Email</label>
+                    <div class="sj-input-wrap">
+                        <i class="fas fa-envelope sj-input-icon"></i>
+                        <input type="email" id="Email" name="Input.Email"
+                               value="@Model.Input?.Email"
+                               placeholder="ten@email.com" required autocomplete="email" />
                     </div>
                 </div>
+
+                <div class="sj-field">
+                    <label for="Password">Mật khẩu</label>
+                    <div class="sj-input-wrap">
+                        <i class="fas fa-lock sj-input-icon"></i>
+                        <input type="password" id="Password" name="Input.Password"
+                               placeholder="••••••••" required autocomplete="current-password" />
+                        <button type="button" class="sj-toggle-pw" data-target="Password" title="Hiện/Ẩn mật khẩu">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="sj-row">
+                    <label class="sj-check">
+                        <input type="checkbox" name="RememberMe" />
+                        Ghi nhớ đăng nhập
+                    </label>
+                    <a href="/Account/ForgotPassword" class="sj-link">Quên mật khẩu?</a>
+                </div>
+
+                <button type="submit" class="sj-btn-primary">
+                    <i class="fas fa-sign-in-alt"></i>
+                    Đăng nhập
+                </button>
+            </form>
+
+            <div class="sj-divider">Hoặc đăng nhập với</div>
+
+            <div class="sj-social-row">
+                <a href="/Account/ExternalLogin?provider=Google&returnUrl=@Model.ReturnUrl"
+                   class="sj-btn-social">
+                    <i class="fab fa-google g-icon"></i> Google
+                </a>
+                <a href="/Account/ExternalLogin?provider=Facebook&returnUrl=@Model.ReturnUrl"
+                   class="sj-btn-social">
+                    <i class="fab fa-facebook-f fb-icon"></i> Facebook
+                </a>
             </div>
+
+            <div class="sj-footer">
+                Chưa có tài khoản?
+                <a href="/Account/Register">Đăng ký ngay</a>
+            </div>
+
         </div>
     </div>
 </div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-
     <script>
-        // Auto-hide alert after 5 seconds
-        setTimeout(function () {
-            var alert = document.querySelector('.alert');
-            if (alert) {
-                var bsAlert = new bootstrap.Alert(alert);
-                bsAlert.close();
-            }
-        }, 5000);
+    (function () {
+        // Toggle password visibility
+        document.querySelectorAll('.sj-toggle-pw').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var id = this.getAttribute('data-target');
+                var input = document.getElementById(id);
+                var icon = this.querySelector('i');
+                if (!input) return;
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    icon.classList.replace('fa-eye', 'fa-eye-slash');
+                } else {
+                    input.type = 'password';
+                    icon.classList.replace('fa-eye-slash', 'fa-eye');
+                }
+            });
+        });
+
+        // Auto-hide alert after 6s
+        var alert = document.getElementById('loginAlert');
+        if (alert) {
+            setTimeout(function () {
+                alert.style.transition = 'opacity .4s';
+                alert.style.opacity = '0';
+                setTimeout(function () { alert.remove(); }, 400);
+            }, 6000);
+        }
+    })();
     </script>
 }

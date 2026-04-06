@@ -13,12 +13,15 @@ namespace api.Pages.Employer.Jobs
                Roles = "Employer")]
     public class IndexModel : PageModel
     {
+        private readonly EmployerService _employerService;
+
         private readonly JobService _jobService;
         private readonly ILogger<IndexModel> _logger;
 
-        public IndexModel(JobService jobService, ILogger<IndexModel> logger)
+        public IndexModel(JobService jobService, EmployerService employerService, ILogger<IndexModel> logger)
         {
             _jobService = jobService;
+            _employerService = employerService;
             _logger = logger;
         }
 
@@ -42,7 +45,7 @@ namespace api.Pages.Employer.Jobs
 
                 // Lấy thông tin công ty hiện tại
                 // Lấy thông tin công ty hiện tại
-                var employerInfo = await _jobService.GetCurrentEmployerInfoAsync();
+                var employerInfo = await _employerService.GetCurrentEmployerInfoAsync();
                 if (employerInfo.Success && employerInfo.Data != null)
                 {
                     CompanyLogo = employerInfo.Data.CompanyLogo;
