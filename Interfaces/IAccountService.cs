@@ -33,7 +33,7 @@ namespace api.Interfaces
         Task<ServiceResult> DeleteUserAsync(string userId);
 
         // Email verification
-        Task<ServiceResult> VerifyEmailAsync(string token);
+        Task<ServiceResult> VerifyEmailAsync(string userId,string token);
         Task<ServiceResult> ResendVerificationEmailAsync(string userId);
     }
 

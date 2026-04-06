@@ -2,9 +2,12 @@ using System.ComponentModel.DataAnnotations;
 
 namespace api.DTOs.Accounts
 {
+    // api/DTOs/Accounts/VerifyEmailRequest.cs
     public class VerifyEmailRequest
     {
-        [Required(ErrorMessage = "Token là bắt buộc")]
-        public string Token { get; set; }
+        [Required]
+        public string UserId { get; set; } = string.Empty;
+        [Required]
+        public string Token { get; set; } = string.Empty;
     }
 }

@@ -503,10 +503,29 @@ namespace api.Services.Frontend
             try
             {
                 var url = "/api/account/reset-password";
-                _logger.LogInformation("Calling API: POST {Url}", url);
+                _logger.LogInformation("Calling API: POST {Url} for email: {Email}", url, request.Email);
 
                 var response = await _httpClient.PostAsJsonAsync(url, request);
-                return await HandleResponse(response); // SỬA: dùng HandleResponse không generic
+                var content = await response.Content.ReadAsStringAsync();
+
+                _logger.LogInformation("Response Status: {StatusCode}", response.StatusCode);
+                _logger.LogDebug("Response Content: {Content}", content);
+
+                // Kiểm tra nếu response là HTML
+                if (!string.IsNullOrEmpty(content) && content.TrimStart().StartsWith("<"))
+                {
+                    _logger.LogError("API returned HTML instead of JSON.");
+                    return new ApiResponse { Success = false, Message = "Có lỗi xảy ra. Vui lòng thử lại sau." };
+                }
+
+                var result = JsonSerializer.Deserialize<ApiResponse>(content, _jsonOptions);
+
+                if (result?.Success == true)
+                {
+                    return result;
+                }
+
+                return new ApiResponse { Success = false, Message = result?.Message ?? "Đặt lại mật khẩu thất bại" };
             }
             catch (Exception ex)
             {

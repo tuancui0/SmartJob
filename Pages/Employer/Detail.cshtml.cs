@@ -9,11 +9,13 @@ namespace api.Pages.Employer
     public class DetailModel : PageModel
     {
         private readonly JobService _jobService;
+        private readonly EmployerService _employerService;
         private readonly ILogger<DetailModel> _logger;
 
-        public DetailModel(JobService jobService, ILogger<DetailModel> logger)
+        public DetailModel(JobService jobService, EmployerService employerService, ILogger<DetailModel> logger)
         {
             _jobService = jobService;
+            _employerService = employerService;
             _logger = logger;
         }
 
@@ -29,7 +31,7 @@ namespace api.Pages.Employer
                 _logger.LogInformation("Loading employer detail for ID: {EmployerId}", id);
 
                 // Lấy thông tin nhà tuyển dụng
-                var employerResponse = await _jobService.GetEmployerByIdAsync(id);
+                var employerResponse = await _employerService.GetEmployerByIdAsync(id);
                 
                 if (employerResponse.Success && employerResponse.Data != null)
                 {

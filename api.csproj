@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <!-- .NET 9.0 Core packages -->
+    <PackageReference Include="MailKit" Version="4.15.1" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="9.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation" Version="9.0.0-*" />
@@ -25,6 +26,7 @@
     
     <!-- AutoMapper -->
     <PackageReference Include="AutoMapper.Extensions.Microsoft.DependencyInjection" Version="12.0.1" />
+    <PackageReference Include="MimeKit" Version="4.15.1" />
     
     <!-- Swashbuckle for .NET 9 -->
     <PackageReference Include="Swashbuckle.AspNetCore" Version="7.3.1" />

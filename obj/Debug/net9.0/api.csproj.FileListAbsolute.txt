@@ -744,3 +744,6 @@ D:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\compressed\iwpp4cltpy-x7ztlxmn8b.gz
 D:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\compressed\vxygo44fls-x7ztlxmn8b.gz
 D:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\compressed\cgb1msm29u-mkrcwqgxd4.gz
 D:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\compressed\gj8x254olg-k7aaoehzak.gz
+D:\DATN\DoAnTotNghiep\api\bin\Debug\net9.0\BouncyCastle.Cryptography.dll
+D:\DATN\DoAnTotNghiep\api\bin\Debug\net9.0\MailKit.dll
+D:\DATN\DoAnTotNghiep\api\bin\Debug\net9.0\MimeKit.dll

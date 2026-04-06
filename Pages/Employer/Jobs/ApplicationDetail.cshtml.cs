@@ -10,12 +10,14 @@ namespace api.Pages.Employer.Jobs
     [Authorize(Roles = "Employer")]
     public class ApplicationDetailModel : PageModel
     {
+        private readonly EmployerService _employerService;
         private readonly JobService _jobService;
         private readonly ILogger<ApplicationDetailModel> _logger;
 
-        public ApplicationDetailModel(JobService jobService, ILogger<ApplicationDetailModel> logger)
+        public ApplicationDetailModel(JobService jobService, EmployerService employerService, ILogger<ApplicationDetailModel> logger)
         {
             _jobService = jobService;
+            _employerService = employerService;
             _logger = logger;
         }
 
@@ -51,7 +53,7 @@ namespace api.Pages.Employer.Jobs
         {
             try
             {
-                var response = await _jobService.GetApplicationDetailAsync(id);
+                var response = await _employerService.GetApplicationDetailAsync(id);
                 if (response.Success && response.Data != null)
                 {
                     Application = response.Data;

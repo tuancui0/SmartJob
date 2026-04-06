@@ -7,12 +7,15 @@ namespace api.Pages.Employer
 {
     public class IndexModel : PageModel
     {
+        private readonly EmployerService _employerService;
+
         private readonly JobService _jobService;
         private readonly ILogger<IndexModel> _logger;
 
-        public IndexModel(JobService jobService, ILogger<IndexModel> logger)
+        public IndexModel(JobService jobService, EmployerService employerService, ILogger<IndexModel> logger)
         {
             _jobService = jobService;
+            _employerService = employerService;
             _logger = logger;
         }
 
@@ -35,7 +38,7 @@ namespace api.Pages.Employer
                 SearchKeyword = search ?? string.Empty;
                 CurrentPage = page;
 
-                var employersResponse = await _jobService.GetAllEmployersAsync(SearchKeyword, page, PageSize);
+                var employersResponse = await _employerService.GetAllEmployersAsync(SearchKeyword, page, PageSize);
 
                 if (employersResponse.Success && employersResponse.Data != null)
                 {

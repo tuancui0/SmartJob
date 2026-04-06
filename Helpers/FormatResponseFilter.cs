@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc;
 using api.Helpers;
 using System.Threading.Tasks;
+using System.Reflection;
 namespace api.Helpers
 {
     public class FormatResponseFilter : IAsyncActionFilter
@@ -17,17 +18,18 @@ namespace api.Helpers
             // Xử lý response thành công
             if (executedContext.Result is ObjectResult objectResult)
             {
+                var statusCode = objectResult.StatusCode ?? 200;
                 var wrapped = new ApiResponse<object>
                 {
-                    StatusCode = objectResult.StatusCode ?? 200,
-                    Success = true,
-                    Message = "Success",
+                    StatusCode = statusCode,
+                    Success = statusCode >= 200 && statusCode < 300,
+                    Message = TryGetMessage(objectResult.Value) ?? GetDefaultMessage(statusCode),
                     Data = objectResult.Value
                 };
 
                 executedContext.Result = new ObjectResult(wrapped)
                 {
-                    StatusCode = objectResult.StatusCode ?? 200
+                    StatusCode = statusCode
                 };
             }
             else if (executedContext.Result is StatusCodeResult statusCodeResult)
@@ -44,6 +46,17 @@ namespace api.Helpers
                     StatusCode = statusCodeResult.StatusCode
                 };
             }
+        }
+
+        private static string? TryGetMessage(object? value)
+        {
+            if (value == null) return null;
+            if (value is string text) return text;
+
+            var property = value.GetType().GetProperty("Message", BindingFlags.Public | BindingFlags.Instance);
+            return property?.PropertyType == typeof(string)
+                ? property.GetValue(value) as string
+                : null;
         }
 
         private string GetDefaultMessage(int statusCode)

@@ -76,7 +76,6 @@ namespace api.Pages.Employer
                 var response = await _jobService.GetJobApplicantsAsync(
                     jobId: id,
                     status: Status,
-                    sort: Sort,
                     page: Page,
                     pageSize: PageSize
                 );
