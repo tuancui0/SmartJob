@@ -105,10 +105,6 @@ namespace api.Controllers
             return employer.Id;
         }
 
-        // ───────────────────────────────────────────────
-        // PHÍA ỨNG VIÊN (công khai hoặc auth Candidate)
-        // ───────────────────────────────────────────────
-
         [HttpGet]
         [AllowAnonymous]
         public async Task<IActionResult> GetPublicJobs(
@@ -204,6 +200,38 @@ namespace api.Controllers
             catch (ErrorException ex)
             {
                 return StatusCode(ex.StatusCode, new { ex.Message });
+            }
+        }
+
+        [HttpPost("{id}/report")]
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
+                   Roles = "Candidate")]
+        public async Task<IActionResult> ReportJob(int id, [FromBody] api.DTOs.Admin.CreateJobReportDto request)
+        {
+            try
+            {
+                var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(userId))
+                    return Unauthorized(new { Message = "Không thể xác định người dùng" });
+
+                var report = new Models.JobReport
+                {
+                    UserId = userId,
+                    JobId = id,
+                    Reason = request.Reason,
+                    Description = request.Description,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                _context.JobReports.Add(report);
+                await _context.SaveChangesAsync();
+
+                return Ok(new { Message = "Báo cáo đã được gửi thành công" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error reporting job");
+                return StatusCode(500, new { Message = "Có lỗi xảy ra khi gửi báo cáo" });
             }
         }
 
@@ -407,7 +435,7 @@ namespace api.Controllers
 
         [HttpPatch("employer/{id}/status")]
         [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
-                   Roles = "Employer")]
+                Roles = "Employer")]
         public async Task<IActionResult> ChangeJobStatus(int id, [FromBody] ChangeJobStatusDto dto)
         {
             try
@@ -424,7 +452,7 @@ namespace api.Controllers
 
         [HttpGet("employer/{id}/applicants")]
         [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
-                   Roles = "Employer")]
+                Roles = "Employer")]
         public async Task<IActionResult> GetJobApplicants(int id,
     [FromQuery] string? status = null,
     [FromQuery] string? sort = "applied_date_desc",
@@ -445,7 +473,7 @@ namespace api.Controllers
 
         [HttpGet("employer/applications/{applicationId}")]
         [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
-                   Roles = "Employer")]
+                Roles = "Employer")]
         public async Task<IActionResult> GetApplicationDetail(int applicationId)
         {
             try
@@ -462,7 +490,7 @@ namespace api.Controllers
 
         [HttpPatch("employer/applications/{applicationId}/status")]
         [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}",
-                   Roles = "Employer")]
+                Roles = "Employer")]
         public async Task<IActionResult> UpdateApplicationStatus(int applicationId,
             [FromBody] UpdateApplicationStatusDto dto)
         {

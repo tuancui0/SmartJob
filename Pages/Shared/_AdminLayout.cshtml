@@ -451,7 +451,7 @@
     <div class="sidebar-scroll">
         <div class="nav-section">
             <span class="nav-label">Tổng quan</span>
-            <a href="/admin/dashboard" class="nav-link @(ViewContext.RouteData.Values["page"]?.ToString()?.Contains("Dashboard") == true ? "active" : "")">
+            <a href="/admin/dashboard" class="nav-link @(ViewContext.RouteData.Values["page"]?.ToString() == "/Admin/Index" ? "active" : "")">
                 <div class="nav-icon"><i class="fas fa-chart-line"></i></div>
                 Dashboard
             </a>
@@ -478,23 +478,7 @@
         </div>
 
         <div class="nav-section">
-            <span class="nav-label">Nội dung</span>
-            <a href="/admin/templates" class="nav-link @(ViewContext.RouteData.Values["page"]?.ToString()?.Contains("Templates") == true ? "active" : "")">
-                <div class="nav-icon"><i class="fas fa-file-alt"></i></div>
-                Mẫu CV
-            </a>
-            <a href="/admin/reports" class="nav-link @(ViewContext.RouteData.Values["page"]?.ToString()?.Contains("Reports") == true ? "active" : "")">
-                <div class="nav-icon"><i class="fas fa-chart-bar"></i></div>
-                Báo cáo
-            </a>
-        </div>
-
-        <div class="nav-section">
             <span class="nav-label">Hệ thống</span>
-            <a href="/admin/settings" class="nav-link @(ViewContext.RouteData.Values["page"]?.ToString()?.Contains("Settings") == true ? "active" : "")">
-                <div class="nav-icon"><i class="fas fa-cog"></i></div>
-                Cài đặt
-            </a>
             <a href="/account/logout" class="nav-link nav-link-danger" onclick="return confirm('Bạn có chắc muốn đăng xuất?')">
                 <div class="nav-icon"><i class="fas fa-sign-out-alt"></i></div>
                 Đăng xuất

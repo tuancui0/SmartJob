@@ -1,4 +1,5 @@
 using api.DTOs.Employer;
+using api.DTOs.Paging;
 using api.Services.Frontend;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -20,6 +21,7 @@ namespace api.Pages.Employer
         }
 
         public List<EmployerDto> Employers { get; set; } = new();
+        public PagedResult<EmployerDto> EmployerPage { get; set; } = new();
         public string SearchKeyword { get; set; } = string.Empty;
         public int CurrentPage { get; set; } = 1;
         public int TotalPages { get; set; }
@@ -36,15 +38,19 @@ namespace api.Pages.Employer
                 _logger.LogInformation("Loading employers list - search: {Search}, page: {Page}", search, page);
 
                 SearchKeyword = search ?? string.Empty;
-                CurrentPage = page;
+                CurrentPage = page < 1 ? 1 : page;
 
-                var employersResponse = await _employerService.GetAllEmployersAsync(SearchKeyword, page, PageSize);
+                var employersResponse = await _employerService.GetAllEmployersAsync(SearchKeyword, CurrentPage, PageSize);
 
                 if (employersResponse.Success && employersResponse.Data != null)
                 {
-                    Employers = employersResponse.Data;
-                    TotalEmployers = Employers.Count;
-                    TotalPages = (int)Math.Ceiling((double)TotalEmployers / PageSize);
+                    EmployerPage = employersResponse.Data;
+                    if (EmployerPage.Page < 1) EmployerPage.Page = CurrentPage;
+                    if (EmployerPage.PageSize < 1) EmployerPage.PageSize = PageSize;
+                    Employers = EmployerPage.Items ?? new List<EmployerDto>();
+                    TotalEmployers = EmployerPage.TotalCount;
+                    CurrentPage = EmployerPage.Page;
+                    TotalPages = EmployerPage.TotalPages;
                     TotalJobs = Employers.Sum(e => e.TotalJobs); 
 
                     _logger.LogInformation("Loaded {Count} employers, total jobs: {TotalJobs}", Employers.Count, TotalJobs);

@@ -19,12 +19,18 @@ namespace api.Services
         private readonly ApplicationDBContext _context;
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly ILogger<JobService> _logger;
+        private readonly NotificationService _notificationService;
 
-        public JobService(ApplicationDBContext context, IHttpContextAccessor httpContextAccessor, ILogger<JobService> logger)
+        public JobService(
+            ApplicationDBContext context,
+            IHttpContextAccessor httpContextAccessor,
+            ILogger<JobService> logger,
+            NotificationService notificationService)
         {
             _context = context;
             _httpContextAccessor = httpContextAccessor;
             _logger = logger;
+            _notificationService = notificationService;
         }
 
         // ──────────────────── PUBLIC APIs ────────────────────
@@ -41,9 +47,13 @@ namespace api.Services
             int pageSize = 20,
             int? employerId = null)
         {
+            if (page < 1) page = 1;
+            if (pageSize < 1) pageSize = 20;
+            if (pageSize > 100) pageSize = 100;
+
             var query = _context.Jobs
                 .AsNoTracking()
-                .Where(j => j.IsActive && j.Deadline >= DateTime.UtcNow.Date);
+                .Where(j => j.Status == "Approved" && j.IsActive && j.Deadline >= DateTime.UtcNow.Date);
 
             query = query.Include(j => j.Employer);
 
@@ -87,7 +97,7 @@ namespace api.Services
                     Id = j.Id,
                     Title = j.Title ?? "",
                     CompanyName = j.Employer != null ? j.Employer.CompanyName ?? "Công ty chưa cập nhật" : "Công ty chưa cập nhật",
-                    CompanyLogo = j.Employer != null ? j.Employer.CompanyLogo : null,
+                    CompanyLogo = j.Employer != null ? MediaPathHelper.Normalize(j.Employer.CompanyLogo) : null,
                     SalaryFrom = j.SalaryFrom > 0 ? j.SalaryFrom : null,
                     SalaryTo = j.SalaryTo > 0 ? j.SalaryTo : null,
                     Location = j.Location ?? "",
@@ -112,7 +122,7 @@ namespace api.Services
         {
             var job = await _context.Jobs
                 .Include(j => j.Employer)
-                .FirstOrDefaultAsync(j => j.Id == jobId && j.IsActive);
+                .FirstOrDefaultAsync(j => j.Id == jobId && j.Status == "Approved" && j.IsActive);
 
             if (job == null)
                 return new ApiResponse<JobDetailDto> { StatusCode = 404, Success = false, Message = "Không tìm thấy việc làm hoặc đã hết hạn" };
@@ -139,7 +149,7 @@ namespace api.Services
             string? coverLetter = null)
         {
             var job = await _context.Jobs.FindAsync(jobId);
-            if (job == null || !job.IsActive)
+            if (job == null || job.Status != "Approved" || !job.IsActive)
                 return new ApiResponse<JobApplicationDto> { StatusCode = 400, Success = false, Message = "Việc làm không tồn tại hoặc đã hết hạn" };
 
             var alreadyApplied = await _context.JobApplications
@@ -160,6 +170,21 @@ namespace api.Services
 
             _context.JobApplications.Add(application);
             await _context.SaveChangesAsync();
+
+            var employerUserId = await _context.Employers
+                .Where(e => e.Id == job.EmployerId)
+                .Select(e => e.UserId)
+                .FirstOrDefaultAsync();
+
+            if (!string.IsNullOrWhiteSpace(employerUserId))
+            {
+                await _notificationService.CreateAsync(
+                    employerUserId,
+                    "Co ung vien moi ung tuyen",
+                    $"Tin '{job.Title}' vua co them 1 don ung tuyen moi.",
+                    "Application",
+                    $"/employer/jobs/applicants/{jobId}");
+            }
 
             var dto = new JobApplicationDto
             {
@@ -186,6 +211,10 @@ namespace api.Services
             int page = 1,
             int pageSize = 20)
         {
+            if (page < 1) page = 1;
+            if (pageSize < 1) pageSize = 20;
+            if (pageSize > 100) pageSize = 100;
+
             var query = _context.JobApplications
                 .Where(a => a.CandidateProfileId == candidateId);
 
@@ -207,7 +236,7 @@ namespace api.Services
                     JobId = a.JobId,
                     JobTitle = a.Job != null ? a.Job.Title : "",
                     CompanyName = a.Job != null && a.Job.Employer != null ? a.Job.Employer.CompanyName ?? "" : "",
-                    CompanyLogo = a.Job != null && a.Job.Employer != null ? a.Job.Employer.CompanyLogo : null,
+                    CompanyLogo = a.Job != null && a.Job.Employer != null ? MediaPathHelper.Normalize(a.Job.Employer.CompanyLogo) : null,
                     Status = a.Status ?? "",
                     AppliedDate = a.AppliedDate,
                     ReviewedDate = a.ReviewedDate,
@@ -226,7 +255,7 @@ namespace api.Services
 
         public async Task<ApiResponse> SaveJobAsync(int jobId, int candidateProfileId)
         {
-            var jobExists = await _context.Jobs.AnyAsync(j => j.Id == jobId && j.IsActive);
+            var jobExists = await _context.Jobs.AnyAsync(j => j.Id == jobId && j.Status == "Approved" && j.IsActive);
             if (!jobExists) return new ApiResponse { StatusCode = 404, Success = false, Message = "Việc làm không tồn tại" };
 
             var alreadySaved = await _context.SavedJobs
@@ -266,11 +295,15 @@ namespace api.Services
             int page = 1,
             int pageSize = 20)
         {
+            if (page < 1) page = 1;
+            if (pageSize < 1) pageSize = 20;
+            if (pageSize > 100) pageSize = 100;
+
             var query = _context.SavedJobs
                 .Where(s => s.CandidateProfileId == candidateProfileId);
 
             query = query.Include(s => s.Job).ThenInclude(j => j.Employer);
-            query = query.Where(s => s.Job.IsActive);
+            query = query.Where(s => s.Job.Status == "Approved" && s.Job.IsActive);
 
             var total = await query.CountAsync();
 
@@ -284,6 +317,7 @@ namespace api.Services
                     Id = j.Id,
                     Title = j.Title ?? "",
                     CompanyName = j.Employer != null ? j.Employer.CompanyName ?? "" : "",
+                    CompanyLogo = j.Employer != null ? MediaPathHelper.Normalize(j.Employer.CompanyLogo) : null,
                     SalaryFrom = j.SalaryFrom,
                     SalaryTo = j.SalaryTo,
                     Location = j.Location ?? "",
@@ -323,6 +357,10 @@ namespace api.Services
             int page = 1,
             int pageSize = 10)
         {
+            if (page < 1) page = 1;
+            if (pageSize < 1) pageSize = 10;
+            if (pageSize > 100) pageSize = 100;
+
             var profile = await _context.CandidateProfiles.FindAsync(candidateProfileId);
             if (profile == null)
                 return new ApiResponse<PagedResult<JobRecommendationDto>> { StatusCode = 404, Success = false, Message = "Không tìm thấy profile" };
@@ -372,11 +410,15 @@ namespace api.Services
             int page = 1,
             int pageSize = 10)
         {
+            if (page < 1) page = 1;
+            if (pageSize < 1) pageSize = 10;
+            if (pageSize > 100) pageSize = 100;
+
             var query = _context.Jobs
                 .Where(j => j.EmployerId == employerId);
 
-            if (status == "active") query = query.Where(j => j.IsActive);
-            if (status == "inactive") query = query.Where(j => !j.IsActive);
+            if (status == "active") query = query.Where(j => j.Status == "Approved" && j.IsActive);
+            if (status == "inactive") query = query.Where(j => j.Status != "Approved" || !j.IsActive);
 
             var total = await query.CountAsync();
 
@@ -522,6 +564,10 @@ namespace api.Services
       int pageSize = 20)
         {
             // Kiểm tra quyền
+            if (page < 1) page = 1;
+            if (pageSize < 1) pageSize = 20;
+            if (pageSize > 100) pageSize = 100;
+
             var hasPermission = await _context.Jobs.AnyAsync(j => j.Id == jobId && j.EmployerId == employerId);
             if (!hasPermission)
                 return new ApiResponse<PagedResult<JobApplicationDto>>
@@ -604,6 +650,7 @@ namespace api.Services
         {
             var app = await _context.JobApplications
                 .Include(a => a.Job)
+                .Include(a => a.CandidateProfile)
                 .FirstOrDefaultAsync(a => a.Id == applicationId && a.Job.EmployerId == employerId);
 
             if (app == null)
@@ -614,6 +661,13 @@ namespace api.Services
             app.Feedback = feedback;
 
             await _context.SaveChangesAsync();
+            var jobTitle = app.Job?.Title ?? "vi tri ung tuyen";
+            await _notificationService.CreateAsync(
+                app.CandidateProfile.UserId,
+                "Trang thai ho so da thay doi",
+                $"Ho so ung tuyen cho '{jobTitle}' da duoc cap nhat thanh '{newStatus}'.",
+                "ApplicationStatus",
+                "/candidate/applications");
 
             return new ApiResponse { StatusCode = 200, Success = true, Message = $"Đã cập nhật trạng thái đơn ứng tuyển thành: {newStatus}" };
         }
@@ -640,7 +694,7 @@ namespace api.Services
                 SalaryFrom = job.SalaryFrom,
                 SalaryTo = job.SalaryTo,
                 Location = job.Location ?? "",
-                CompanyLogo = job.Employer != null ? job.Employer.CompanyLogo : null,
+                CompanyLogo = job.Employer != null ? MediaPathHelper.Normalize(job.Employer.CompanyLogo) : null,
                 JobType = job.JobType ?? "",
                 ExperienceLevel = job.ExperienceLevel ?? "",
                 Deadline = job.Deadline,

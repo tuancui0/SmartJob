@@ -5,350 +5,922 @@
     ViewData["Title"] = "Quản lý tin tuyển dụng";
 }
 
-<div class="container-fluid py-4">
-    <div class="row">
-        <div class="col-12">
-            <div class="card shadow">
-                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                    <h4 class="mb-0">
-                        <i class="fas fa-briefcase me-2"></i> Quản lý tin tuyển dụng
-                    </h4>
-                    <a href="/employer/jobs/create" class="btn btn-light">
-                        <i class="fas fa-plus-circle me-2"></i> Đăng tin mới
-                    </a>
-                </div>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-                <div class="card-body">
-                    @if (TempData["SuccessMessage"] != null)
-                    {
-                        <div class="alert alert-success alert-dismissible fade show" role="alert">
-                            <i class="fas fa-check-circle me-2"></i> @TempData["SuccessMessage"]
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                        </div>
-                    }
+<style>
+    * { font-family: 'Plus Jakarta Sans', sans-serif; }
 
-                    @if (TempData["ErrorMessage"] != null)
-                    {
-                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                            <i class="fas fa-exclamation-circle me-2"></i> @TempData["ErrorMessage"]
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                        </div>
-                    }
+    .jm-page {
+        background: #f5f7fa;
+        min-height: 100vh;
+        padding: 40px 0 64px;
+    }
 
-                    <!-- Filter tabs -->
-                    <ul class="nav nav-tabs mb-4">
-                        <li class="nav-item">
-                            <a class="nav-link @(Model.CurrentStatus == null ? "active" : "")"
-                                   href="/employer/jobs?status=">
-                                <i class="fas fa-list me-1"></i> Tất cả
-                                <span class="badge bg-secondary ms-1">@Model.TotalAll</span>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link @(Model.CurrentStatus == "active" ? "active" : "")"
-                                   href="/employer/jobs?status=active">
-                                <i class="fas fa-check-circle text-success me-1"></i> Đang tuyển
-                                <span class="badge bg-success ms-1">@Model.TotalActive</span>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link @(Model.CurrentStatus == "inactive" ? "active" : "")"
-                                   href="/employer/jobs?status=inactive">
-                                <i class="fas fa-ban text-danger me-1"></i> Đã đóng
-                                <span class="badge bg-secondary ms-1">@Model.TotalInactive</span>
-                            </a>
-                        </li>
-                    </ul>
+    .jm-wrap {
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 0 24px;
+    }
 
-                    <!-- Jobs table -->
-                    @if (Model.Jobs != null && Model.Jobs.Items.Any())
-                    {
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th style="width: 5%">#</th>
-                                        <th style="width: 23%">Tiêu đề</th>
-                                        <th style="width: 10%">Địa điểm</th>
-                                        <th style="width: 8%">Loại hình</th>
-                                        <th style="width: 8%">Trạng thái</th>
-                                        <th style="width: 6%">Lượt xem</th>
-                                        <th style="width: 8%">Ứng viên</th>
-                                        <th style="width: 8%">Ngày đăng</th>
-                                        <th style="width: 8%">Hạn nộp</th>
-                                        <th style="width: 12%">Thao tác</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @{
-                                        int startIndex = (Model.Jobs.Page - 1) * Model.Jobs.PageSize + 1;
-                                    }
-                                    @foreach (var job in Model.Jobs.Items.Select((item, index) => new { item, index }))
-                                    {
-                                        var currentIndex = startIndex + job.index;
-                                        <tr>
-                                            <td class="text-center fw-semibold text-muted">@currentIndex</td>
-                                            <td>
-                                                <a href="/jobs/detail/@job.item.Id"
-                                                       class="text-decoration-none fw-semibold text-dark" target="_blank">
-                                                    @job.item.Title
-                                                </a>
-                                                @if (string.IsNullOrEmpty(job.item.Title))
-                                                {
-                                                    <span class="text-muted">(Chưa có tiêu đề)</span>
-                                                }
-                                            </td>
-                                            <td>
-                                                <i class="fas fa-map-marker-alt text-secondary me-1 small"></i>
-                                                @(string.IsNullOrEmpty(job.item.Location) ? "Chưa cập nhật" : job.item.Location)
-                                            </td>
-                                            <td>
-                                                <span class="badge bg-info">@job.item.JobType</span>
-                                            </td>
-                                            <td>
-                                                @if (job.item.Status == "Active")
-                                                {
-                                                    <span class="badge bg-success">
-                                                        <i class="fas fa-check-circle me-1"></i> Đang tuyển
-                                                    </span>
-                                                }
-                                                else
-                                                {
-                                                    <span class="badge bg-secondary">
-                                                        <i class="fas fa-ban me-1"></i> Đã đóng
-                                                    </span>
-                                                }
-                                            </td>
-                                            <td>
-                                                <i class="fas fa-eye text-secondary me-1"></i> @job.item.Views
-                                            </td>
-                                            <td>
-                                                <a href="/employer/jobs/applicants/@job.item.Id" class="text-decoration-none">
-                                                    <i class="fas fa-users text-primary me-1"></i>
-                                                    <span class="fw-semibold">@job.item.ApplyCount</span>
-                                                    <span class="text-muted small">ứng viên</span>
-                                                </a>
-                                            </td>
-                                            <td>
-                                                <i class="far fa-calendar-alt text-secondary me-1"></i>
-                                                @job.item.CreatedAt.ToString("dd/MM/yyyy")
-                                            </td>
-                                            <td>
-                                                @if (job.item.Deadline < DateTime.UtcNow)
-                                                {
-                                                    <span class="text-danger">
-                                                        <i class="fas fa-exclamation-circle me-1"></i>
-                                                        @job.item.Deadline.ToString("dd/MM/yyyy")
-                                                    </span>
-                                                }
-                                                else
-                                                {
-                                                    <span class="text-muted">
-                                                        <i class="far fa-calendar-check me-1"></i>
-                                                        @job.item.Deadline.ToString("dd/MM/yyyy")
-                                                    </span>
-                                                }
-                                            </td>
-                                            <td>
-                                                <div class="btn-group btn-group-sm d-flex">
-                                                    <a href="/employer/jobs/edit/@job.item.Id" class="btn btn-warning"
-                                                           title="Chỉnh sửa">
-                                                        <i class="fas fa-edit"></i>
-                                                    </a>
-                                                    <a href="/employer/jobs/applicants/@job.item.Id" class="btn btn-info"
-                                                           title="Xem ứng viên">
-                                                        <i class="fas fa-users"></i>
-                                                    </a>
-                                                    @if (job.item.Status == "Active")
-                                                    {
-                                                        <button type="button" class="btn btn-secondary"
-                                                                onclick="changeStatus(@job.item.Id, 'inactive')" title="Đóng tuyển">
-                                                            <i class="fas fa-ban"></i>
-                                                        </button>
-                                                    }
-                                                    else
-                                                    {
-                                                        <button type="button" class="btn btn-success"
-                                                                onclick="changeStatus(@job.item.Id, 'active')" title="Mở tuyển">
-                                                            <i class="fas fa-check-circle"></i>
-                                                        </button>
-                                                    }
-                                                    <button type="button" class="btn btn-danger"
-                                                            onclick="deleteJob(@job.item.Id)" title="Xóa">
-                                                        <i class="fas fa-trash-alt"></i>
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
+    /* Page header */
+    .jm-page-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 28px;
+    }
 
-                        <!-- Pagination -->
-                        @if (Model.Jobs != null && Model.Jobs.TotalPages > 1)
-                        {
-                            <nav aria-label="Page navigation" class="mt-4">
-                                <ul class="pagination justify-content-center">
-                                    @if (Model.Jobs.Page > 1)
-                                    {
-                                        <li class="page-item">
-                                            <a class="page-link"
-                                                   href="/employer/jobs?status=@Model.CurrentStatus&page=@(Model.Jobs.Page - 1)">
-                                                <i class="fas fa-chevron-left"></i> Trước
-                                            </a>
-                                        </li>
-                                    }
-                                    @for (int i = 1; i <= Model.Jobs.TotalPages; i++)
-                                    {
-                                        <li class="page-item @(Model.Jobs.Page == i ? "active" : "")">
-                                            <a class="page-link" href="/employer/jobs?status=@Model.CurrentStatus&page=@i">@i</a>
-                                        </li>
-                                    }
-                                    @if (Model.Jobs.Page < Model.Jobs.TotalPages)
-                                    {
-                                        <li class="page-item">
-                                            <a class="page-link"
-                                                   href="/employer/jobs?status=@Model.CurrentStatus&page=@(Model.Jobs.Page + 1)">
-                                                Sau <i class="fas fa-chevron-right"></i>
-                                            </a>
-                                        </li>
-                                    }
-                                </ul>
-                            </nav>
-                            
-                            <!-- Summary -->
-                            <div class="text-muted text-center mt-3 small">
-                                Hiển thị @Model.Jobs.Items.Count / @Model.Jobs.TotalCount tin tuyển dụng
-                                (Trang @Model.Jobs.Page / @Model.Jobs.TotalPages)
-                            </div>
-                        }
-                    }
-                    else
-                    {
-                        <div class="text-center py-5">
-                            <i class="fas fa-folder-open fa-4x text-muted mb-3"></i>
-                            <h5 class="text-muted">Chưa có tin tuyển dụng nào</h5>
-                            <p class="text-muted mb-4">Hãy đăng tin tuyển dụng đầu tiên của bạn</p>
-                            <a href="/employer/jobs/create" class="btn btn-primary">
-                                <i class="fas fa-plus-circle me-2"></i> Đăng tin ngay
-                            </a>
-                        </div>
-                    }
+    .jm-page-header h1 {
+        font-size: 1.55rem;
+        font-weight: 800;
+        color: #111827;
+        margin: 0 0 5px;
+        letter-spacing: -0.3px;
+    }
+
+    .jm-page-header p {
+        font-size: 0.875rem;
+        color: #6b7280;
+        margin: 0;
+    }
+
+    .jm-btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 44px;
+        padding: 0 22px;
+        background: #2563eb;
+        color: #fff;
+        border: none;
+        border-radius: 11px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background .2s, box-shadow .2s, transform .15s;
+        box-shadow: 0 2px 8px rgba(37,99,235,0.22);
+    }
+
+    .jm-btn-primary:hover {
+        background: #1d4ed8;
+        box-shadow: 0 4px 14px rgba(37,99,235,0.35);
+        color: #fff;
+        transform: translateY(-1px);
+    }
+
+    /* Stat cards */
+    .jm-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin-bottom: 22px;
+    }
+
+    .jm-stat {
+        background: #fff;
+        border-radius: 14px;
+        border: 1px solid #e4e8ef;
+        padding: 18px 22px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .jm-stat-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+
+    .jm-stat-icon.all    { background: #eff6ff; color: #2563eb; }
+    .jm-stat-icon.active { background: #f0fdf4; color: #16a34a; }
+    .jm-stat-icon.closed { background: #f9fafb; color: #6b7280; }
+
+    .jm-stat-label {
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #9ca3af;
+        margin-bottom: 3px;
+    }
+
+    .jm-stat-value {
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: #111827;
+        line-height: 1;
+    }
+
+    /* Alerts */
+    .jm-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 13px 16px;
+        border-radius: 12px;
+        font-size: 0.875rem;
+        font-weight: 500;
+        margin-bottom: 18px;
+        border: 1px solid transparent;
+        animation: fadeIn .3s ease;
+    }
+
+    @@keyframes fadeIn { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:translateY(0); } }
+
+    .jm-alert.success { background:#f0fdf4; border-color:#bbf7d0; color:#166534; }
+    .jm-alert.danger  { background:#fef2f2; border-color:#fecaca; color:#b91c1c; }
+    .jm-alert i { margin-top:1px; flex-shrink:0; }
+    .jm-alert-close { margin-left:auto; background:none; border:none; color:inherit; opacity:.5; cursor:pointer; font-size:.85rem; padding:0 2px; }
+    .jm-alert-close:hover { opacity:1; }
+
+    /* Main card */
+    .jm-card {
+        background: #fff;
+        border-radius: 18px;
+        border: 1px solid #e4e8ef;
+        overflow: hidden;
+    }
+
+    /* Filter tabs */
+    .jm-tabs {
+        display: flex;
+        gap: 4px;
+        padding: 16px 24px;
+        border-bottom: 1px solid #f0f3f8;
+        background: #fff;
+    }
+
+    .jm-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 7px 16px;
+        border-radius: 9px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-decoration: none;
+        color: #6b7280;
+        transition: all .2s;
+        border: 1px solid transparent;
+    }
+
+    .jm-tab:hover { background: #f3f4f6; color: #374151; }
+
+    .jm-tab.active {
+        background: #eff6ff;
+        color: #2563eb;
+        border-color: #bfdbfe;
+    }
+
+    .jm-tab-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 99px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        background: #e5e7eb;
+        color: #6b7280;
+    }
+
+    .jm-tab.active .jm-tab-badge {
+        background: #bfdbfe;
+        color: #1d4ed8;
+    }
+
+    /* Table */
+    .jm-table-wrap { overflow-x: auto; }
+
+    .jm-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.875rem;
+    }
+
+    .jm-table thead th {
+        padding: 12px 16px;
+        text-align: left;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #9ca3af;
+        background: #f9fafb;
+        border-bottom: 1px solid #f0f3f8;
+        white-space: nowrap;
+    }
+
+    .jm-table thead th:first-child { padding-left: 24px; border-radius: 0; }
+    .jm-table thead th:last-child { padding-right: 24px; }
+
+    .jm-table tbody tr {
+        border-bottom: 1px solid #f9fafb;
+        transition: background .15s;
+    }
+
+    .jm-table tbody tr:hover { background: #f9fafb; }
+    .jm-table tbody tr:last-child { border-bottom: none; }
+
+    .jm-table td {
+        padding: 14px 16px;
+        vertical-align: middle;
+        color: #374151;
+    }
+
+    .jm-table td:first-child { padding-left: 24px; }
+    .jm-table td:last-child { padding-right: 24px; }
+
+    /* Row number */
+    .jm-row-num {
+        width: 28px;
+        height: 28px;
+        background: #f3f4f6;
+        border-radius: 7px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #9ca3af;
+    }
+
+    /* Job title link */
+    .jm-job-link {
+        font-weight: 700;
+        color: #111827;
+        text-decoration: none;
+        font-size: 0.9rem;
+        transition: color .2s;
+    }
+
+    .jm-job-link:hover { color: #2563eb; }
+
+    /* Badges */
+    .jm-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 10px;
+        border-radius: 99px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .jm-badge.active { background: #dcfce7; color: #15803d; }
+    .jm-badge.closed { background: #f3f4f6; color: #6b7280; }
+    .jm-badge.type   { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+    .jm-badge.expired { background: #fef2f2; color: #b91c1c; }
+
+    /* Applicant link */
+    .jm-applicant-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #2563eb;
+        text-decoration: none;
+        padding: 3px 10px;
+        border-radius: 8px;
+        background: #eff6ff;
+        transition: background .2s;
+    }
+
+    .jm-applicant-link:hover { background: #dbeafe; color: #1d4ed8; }
+
+    /* Action buttons */
+    .jm-actions {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .jm-action-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        border: 1px solid #e5e7eb;
+        background: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        cursor: pointer;
+        text-decoration: none;
+        transition: all .2s;
+        color: #6b7280;
+    }
+
+    .jm-action-btn:hover { border-color: #d1d5db; }
+    .jm-action-btn.edit:hover  { background: #fffbeb; border-color: #fde68a; color: #d97706; }
+    .jm-action-btn.view:hover  { background: #eff6ff; border-color: #bfdbfe; color: #2563eb; }
+    .jm-action-btn.toggle-on:hover  { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
+    .jm-action-btn.toggle-off:hover { background: #f0fdf4; border-color: #bbf7d0; color: #16a34a; }
+    .jm-action-btn.del:hover   { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
+
+    /* Views meta */
+    .jm-meta {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        color: #9ca3af;
+        font-size: 0.82rem;
+    }
+
+    /* Date */
+    .jm-date { font-size: 0.82rem; color: #6b7280; white-space: nowrap; }
+    .jm-date-expired { font-size: 0.82rem; color: #dc2626; white-space: nowrap; }
+
+    /* Pagination */
+    .jm-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 24px;
+        border-top: 1px solid #f0f3f8;
+        font-size: 0.82rem;
+        color: #9ca3af;
+    }
+
+    .jm-pages { display: flex; gap: 4px; }
+
+    .jm-page-link {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        border: 1px solid #e5e7eb;
+        background: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #6b7280;
+        text-decoration: none;
+        transition: all .2s;
+    }
+
+    .jm-page-link:hover { border-color: #2563eb; color: #2563eb; }
+    .jm-page-link.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .jm-page-link.arrow { color: #9ca3af; }
+
+    /* Empty state */
+    .jm-empty {
+        text-align: center;
+        padding: 64px 24px;
+    }
+
+    .jm-empty-icon {
+        width: 72px;
+        height: 72px;
+        border-radius: 20px;
+        background: #f3f4f6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        color: #d1d5db;
+        margin: 0 auto 18px;
+    }
+
+    .jm-empty h4 {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #374151;
+        margin: 0 0 8px;
+    }
+
+    .jm-empty p { font-size: 0.875rem; color: #9ca3af; margin: 0 0 22px; }
+
+    /* Confirm dialog */
+    .jm-confirm-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.45);
+        z-index: 9999;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .jm-confirm-overlay.show { display: flex; }
+
+    .jm-confirm-box {
+        background: #fff;
+        border-radius: 18px;
+        padding: 32px;
+        width: 100%;
+        max-width: 400px;
+        margin: 16px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        animation: popIn .2s ease;
+    }
+
+    @@keyframes popIn { from { opacity:0; transform:scale(.95); } to { opacity:1; transform:scale(1); } }
+
+    .jm-confirm-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        margin: 0 auto 16px;
+    }
+
+    .jm-confirm-icon.del    { background: #fef2f2; color: #dc2626; }
+    .jm-confirm-icon.toggle { background: #f0fdf4; color: #16a34a; }
+    .jm-confirm-icon.close  { background: #fef2f2; color: #dc2626; }
+
+    .jm-confirm-box h3 {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #111827;
+        text-align: center;
+        margin: 0 0 8px;
+    }
+
+    .jm-confirm-box p {
+        font-size: 0.85rem;
+        color: #6b7280;
+        text-align: center;
+        margin: 0 0 24px;
+    }
+
+    .jm-confirm-actions { display: flex; gap: 10px; }
+
+    .jm-btn-cancel {
+        flex: 1;
+        height: 42px;
+        border: 1.5px solid #e5e7eb;
+        border-radius: 10px;
+        background: #fff;
+        color: #6b7280;
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all .2s;
+        font-family: inherit;
+    }
+
+    .jm-btn-cancel:hover { border-color: #d1d5db; color: #374151; }
+
+    .jm-btn-confirm-del {
+        flex: 1;
+        height: 42px;
+        border: none;
+        border-radius: 10px;
+        background: #dc2626;
+        color: #fff;
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background .2s;
+        font-family: inherit;
+    }
+
+    .jm-btn-confirm-del:hover { background: #b91c1c; }
+
+    .jm-btn-confirm-ok {
+        flex: 1;
+        height: 42px;
+        border: none;
+        border-radius: 10px;
+        background: #2563eb;
+        color: #fff;
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background .2s;
+        font-family: inherit;
+    }
+
+    .jm-btn-confirm-ok:hover { background: #1d4ed8; }
+
+    @@media (max-width: 768px) {
+        .jm-stats { grid-template-columns: 1fr; }
+        .jm-page-header { flex-direction: column; }
+    }
+</style>
+
+<div class="jm-page">
+    <div class="jm-wrap">
+
+        <!-- Header -->
+        <div class="jm-page-header">
+            <div>
+                <h1>Quản lý tin tuyển dụng</h1>
+                <p>Theo dõi, chỉnh sửa và quản lý tất cả tin đăng tuyển của bạn</p>
+            </div>
+            <a href="/employer/jobs/create" class="jm-btn-primary">
+                <i class="fas fa-plus"></i>
+                Đăng tin mới
+            </a>
+        </div>
+
+        <!-- Stats -->
+        <div class="jm-stats">
+            <div class="jm-stat">
+                <div class="jm-stat-icon all"><i class="fas fa-layer-group"></i></div>
+                <div>
+                    <div class="jm-stat-label">Tổng tin</div>
+                    <div class="jm-stat-value">@Model.TotalAll</div>
                 </div>
             </div>
+            <div class="jm-stat">
+                <div class="jm-stat-icon active"><i class="fas fa-broadcast-tower"></i></div>
+                <div>
+                    <div class="jm-stat-label">Đang tuyển</div>
+                    <div class="jm-stat-value">@Model.TotalActive</div>
+                </div>
+            </div>
+            <div class="jm-stat">
+                <div class="jm-stat-icon closed"><i class="fas fa-archive"></i></div>
+                <div>
+                    <div class="jm-stat-label">Đã đóng</div>
+                    <div class="jm-stat-value">@Model.TotalInactive</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alerts -->
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="jm-alert success" id="jmAlertOk">
+                <i class="fas fa-check-circle"></i>
+                <span>@TempData["SuccessMessage"]</span>
+                <button class="jm-alert-close" onclick="this.closest('.jm-alert').remove()"><i class="fas fa-times"></i></button>
+            </div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="jm-alert danger" id="jmAlertErr">
+                <i class="fas fa-exclamation-circle"></i>
+                <span>@TempData["ErrorMessage"]</span>
+                <button class="jm-alert-close" onclick="this.closest('.jm-alert').remove()"><i class="fas fa-times"></i></button>
+            </div>
+        }
+
+        <!-- Main card -->
+        <div class="jm-card">
+
+            <!-- Filter tabs -->
+            <div class="jm-tabs">
+                <a href="/employer/jobs?status=" class="jm-tab @(Model.CurrentStatus == null ? "active" : "")">
+                    <i class="fas fa-list" style="font-size:12px;"></i>
+                    Tất cả
+                    <span class="jm-tab-badge">@Model.TotalAll</span>
+                </a>
+                <a href="/employer/jobs?status=active" class="jm-tab @(Model.CurrentStatus == "active" ? "active" : "")">
+                    <i class="fas fa-circle" style="font-size:8px;color:#22c55e;"></i>
+                    Đang tuyển
+                    <span class="jm-tab-badge">@Model.TotalActive</span>
+                </a>
+                <a href="/employer/jobs?status=inactive" class="jm-tab @(Model.CurrentStatus == "inactive" ? "active" : "")">
+                    <i class="fas fa-circle" style="font-size:8px;color:#9ca3af;"></i>
+                    Đã đóng
+                    <span class="jm-tab-badge">@Model.TotalInactive</span>
+                </a>
+            </div>
+
+            @if (Model.Jobs != null && Model.Jobs.Items.Any())
+            {
+                <div class="jm-table-wrap">
+                    <table class="jm-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Tiêu đề</th>
+                                <th>Địa điểm</th>
+                                <th>Loại hình</th>
+                                <th>Trạng thái</th>
+                                <th>Lượt xem</th>
+                                <th>Ứng viên</th>
+                                <th>Ngày đăng</th>
+                                <th>Hạn nộp</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{
+                                int startIndex = (Model.Jobs.Page - 1) * Model.Jobs.PageSize + 1;
+                            }
+                            @foreach (var job in Model.Jobs.Items.Select((item, index) => new { item, index }))
+                            {
+                                var idx = startIndex + job.index;
+                                var isExpired = job.item.Deadline < DateTime.UtcNow;
+                                <tr>
+                                    <td>
+                                        <span class="jm-row-num">@idx</span>
+                                    </td>
+                                    <td style="max-width:220px;">
+                                        <a href="/jobs/detail/@job.item.Id" target="_blank" class="jm-job-link">
+                                            @(string.IsNullOrEmpty(job.item.Title) ? "(Chưa có tiêu đề)" : job.item.Title)
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <span class="jm-meta">
+                                            <i class="fas fa-map-marker-alt" style="font-size:11px;"></i>
+                                            @(string.IsNullOrEmpty(job.item.Location) ? "—" : job.item.Location)
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="jm-badge type">@job.item.JobType</span>
+                                    </td>
+                                    <td>
+                                        @if (job.item.Status == "Active")
+                                        {
+                                            <span class="jm-badge active">
+                                                <i class="fas fa-circle" style="font-size:6px;"></i>
+                                                Đang tuyển
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="jm-badge closed">
+                                                <i class="fas fa-circle" style="font-size:6px;"></i>
+                                                Đã đóng
+                                            </span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="jm-meta">
+                                            <i class="fas fa-eye" style="font-size:11px;"></i>
+                                            @job.item.Views
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <a href="/employer/jobs/applicants/@job.item.Id" class="jm-applicant-link">
+                                            <i class="fas fa-users" style="font-size:11px;"></i>
+                                            @job.item.ApplyCount
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <span class="jm-date">@job.item.CreatedAt.ToString("dd/MM/yyyy")</span>
+                                    </td>
+                                    <td>
+                                        @if (isExpired)
+                                        {
+                                            <span class="jm-date-expired">
+                                                <i class="fas fa-exclamation-triangle" style="font-size:11px;"></i>
+                                                @job.item.Deadline.ToString("dd/MM/yyyy")
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="jm-date">@job.item.Deadline.ToString("dd/MM/yyyy")</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="jm-actions">
+                                            <a href="/employer/jobs/edit/@job.item.Id"
+                                               class="jm-action-btn edit" title="Chỉnh sửa">
+                                                <i class="fas fa-pen"></i>
+                                            </a>
+                                            <a href="/employer/jobs/applicants/@job.item.Id"
+                                               class="jm-action-btn view" title="Xem ứng viên">
+                                                <i class="fas fa-users"></i>
+                                            </a>
+                                            @if (job.item.Status == "Active")
+                                            {
+                                                <button type="button"
+                                                        class="jm-action-btn toggle-on"
+                                                        title="Đóng tuyển"
+                                                        onclick="confirmToggle(@job.item.Id, 'inactive', false)">
+                                                    <i class="fas fa-pause"></i>
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="button"
+                                                        class="jm-action-btn toggle-off"
+                                                        title="Mở tuyển"
+                                                        onclick="confirmToggle(@job.item.Id, 'active', true)">
+                                                    <i class="fas fa-play"></i>
+                                                </button>
+                                            }
+                                            <button type="button"
+                                                    class="jm-action-btn del"
+                                                    title="Xóa"
+                                                    onclick="confirmDelete(@job.item.Id)">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                @if (Model.Jobs.TotalPages > 1)
+                {
+                    <div class="jm-pagination">
+                        <span>Hiển thị @Model.Jobs.Items.Count / @Model.Jobs.TotalCount tin (trang @Model.Jobs.Page / @Model.Jobs.TotalPages)</span>
+                        <div class="jm-pages">
+                            @if (Model.Jobs.Page > 1)
+                            {
+                                <a href="/employer/jobs?status=@Model.CurrentStatus&page=@(Model.Jobs.Page - 1)"
+                                   class="jm-page-link arrow" title="Trang trước">
+                                    <i class="fas fa-chevron-left" style="font-size:11px;"></i>
+                                </a>
+                            }
+                            @for (int i = 1; i <= Model.Jobs.TotalPages; i++)
+                            {
+                                <a href="/employer/jobs?status=@Model.CurrentStatus&page=@i"
+                                   class="jm-page-link @(Model.Jobs.Page == i ? "active" : "")">@i</a>
+                            }
+                            @if (Model.Jobs.Page < Model.Jobs.TotalPages)
+                            {
+                                <a href="/employer/jobs?status=@Model.CurrentStatus&page=@(Model.Jobs.Page + 1)"
+                                   class="jm-page-link arrow" title="Trang sau">
+                                    <i class="fas fa-chevron-right" style="font-size:11px;"></i>
+                                </a>
+                            }
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="jm-empty">
+                    <div class="jm-empty-icon"><i class="fas fa-briefcase"></i></div>
+                    <h4>Chưa có tin tuyển dụng nào</h4>
+                    <p>Hãy đăng tin tuyển dụng đầu tiên để bắt đầu tìm kiếm ứng viên</p>
+                    <a href="/employer/jobs/create" class="jm-btn-primary">
+                        <i class="fas fa-plus"></i>
+                        Đăng tin ngay
+                    </a>
+                </div>
+            }
+
         </div>
     </div>
 </div>
 
-<style>
-    /* Default logo styling */
-    .default-logo {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 40px;
-        height: 40px;
-        background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
-        border-radius: 8px;
-    }
-    
-    .default-logo span {
-        font-size: 18px;
-        font-weight: bold;
-        color: white;
-    }
-    
-    /* Table hover effect */
-    .table tbody tr:hover {
-        background-color: #89c4ff;
-    }
-    
-    /* Badge styling */
-    .badge.bg-success {
-        background-color: #28a745 !important;
-    }
-    
-    .badge.bg-secondary {
-        background-color: #6c757d !important;
-    }
-    
-    .badge.bg-info {
-        background-color: #17a2b8 !important;
-    }
-    
-    /* Button group */
-    .btn-group-sm .btn {
-        padding: 0.25rem 0.5rem;
-        font-size: 0.75rem;
-    }
-    
-    /* Stt column */
-    .table td:first-child,
-    .table th:first-child {
-        padding-left: 1rem;
-    }
-</style>
+<!-- Confirm delete dialog -->
+<div class="jm-confirm-overlay" id="confirmDelOverlay">
+    <div class="jm-confirm-box">
+        <div class="jm-confirm-icon del"><i class="fas fa-trash"></i></div>
+        <h3>Xóa tin tuyển dụng?</h3>
+        <p>Tin sẽ được ẩn đi và không hiển thị với ứng viên nữa. Hành động này không thể hoàn tác.</p>
+        <div class="jm-confirm-actions">
+            <button class="jm-btn-cancel" onclick="closeDialogs()">Hủy</button>
+            <button class="jm-btn-confirm-del" id="btnConfirmDel">Xóa tin</button>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm toggle dialog -->
+<div class="jm-confirm-overlay" id="confirmToggleOverlay">
+    <div class="jm-confirm-box">
+        <div class="jm-confirm-icon toggle" id="toggleIcon"><i class="fas fa-play"></i></div>
+        <h3 id="toggleTitle">Mở lại tin tuyển dụng?</h3>
+        <p id="toggleDesc">Tin sẽ được hiển thị công khai và nhận ứng viên.</p>
+        <div class="jm-confirm-actions">
+            <button class="jm-btn-cancel" onclick="closeDialogs()">Hủy</button>
+            <button class="jm-btn-confirm-ok" id="btnConfirmToggle">Xác nhận</button>
+        </div>
+    </div>
+</div>
 
 @section Scripts {
+    <input type="hidden" id="__AntiForgeryToken" name="__RequestVerificationToken"
+           value="@@Antiforgery.GetAndStoreTokens(HttpContext).RequestToken" />
     <script>
-        function changeStatus(id, newStatus) {
-            const statusText = newStatus === 'active' ? 'mở lại' : 'đóng';
-            if (confirm(`Bạn có chắc chắn muốn ${statusText} tin tuyển dụng này?`)) {
-                const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
-                
-                fetch(`/api/job/employer/${id}/status`, {
+    (function () {
+        var pendingId = null;
+        var pendingStatus = null;
+
+        function getToken() {
+            return document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+        }
+
+        // ── Delete ──────────────────────────────────────────────────────────
+        window.confirmDelete = function (id) {
+            pendingId = id;
+            document.getElementById('confirmDelOverlay').classList.add('show');
+        };
+
+        document.getElementById('btnConfirmDel').addEventListener('click', async function () {
+            if (!pendingId) return;
+            var btn = this;
+            btn.disabled = true;
+            btn.textContent = 'Đang xóa...';
+
+            try {
+                var res = await fetch('/api/job/employer/' + pendingId, {
+                    method: 'DELETE',
+                    headers: { 'RequestVerificationToken': getToken() }
+                });
+                var data = await res.json();
+                if (data.success && data.data && data.data.success) {
+                    location.reload();
+                } else {
+                    alert(data.message || 'Có lỗi xảy ra');
+                    closeDialogs();
+                }
+            } catch (e) {
+                alert('Có lỗi xảy ra khi kết nối server');
+                closeDialogs();
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Xóa tin';
+            }
+        });
+
+        // ── Toggle status ───────────────────────────────────────────────────
+        window.confirmToggle = function (id, newStatus, isOpen) {
+            pendingId = id;
+            pendingStatus = newStatus;
+            var icon = document.getElementById('toggleIcon');
+            var title = document.getElementById('toggleTitle');
+            var desc = document.getElementById('toggleDesc');
+            if (isOpen) {
+                icon.className = 'jm-confirm-icon toggle';
+                icon.innerHTML = '<i class="fas fa-play"></i>';
+                title.textContent = 'Mở lại tin tuyển dụng?';
+                desc.textContent = 'Tin sẽ được hiển thị công khai và nhận ứng viên.';
+            } else {
+                icon.className = 'jm-confirm-icon close';
+                icon.innerHTML = '<i class="fas fa-pause"></i>';
+                title.textContent = 'Đóng tin tuyển dụng?';
+                desc.textContent = 'Tin sẽ không hiển thị với ứng viên cho đến khi mở lại.';
+            }
+            document.getElementById('confirmToggleOverlay').classList.add('show');
+        };
+
+        document.getElementById('btnConfirmToggle').addEventListener('click', async function () {
+            if (!pendingId || !pendingStatus) return;
+            var btn = this;
+            btn.disabled = true;
+            btn.textContent = 'Đang cập nhật...';
+
+            try {
+                var res = await fetch('/api/job/employer/' + pendingId + '/status', {
                     method: 'PATCH',
                     headers: {
                         'Content-Type': 'application/json',
-                        'RequestVerificationToken': token
+                        'RequestVerificationToken': getToken()
                     },
-                    body: JSON.stringify({ newStatus: newStatus })
-                })
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.success && data.data && data.data.success) {
-                            location.reload();
-                        } else if (data.success && data.data && data.data.message) {
-                            alert(data.data.message);
-                            location.reload();
-                        } else {
-                            alert('Có lỗi xảy ra: ' + (data.message || 'Không xác định'));
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Error:', error);
-                        alert('Có lỗi xảy ra khi cập nhật trạng thái');
-                    });
+                    body: JSON.stringify({ newStatus: pendingStatus })
+                });
+                var data = await res.json();
+                if (data.success && data.data && data.data.success) {
+                    location.reload();
+                } else {
+                    alert(data.message || 'Có lỗi xảy ra');
+                    closeDialogs();
+                }
+            } catch (e) {
+                alert('Có lỗi xảy ra khi kết nối server');
+                closeDialogs();
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Xác nhận';
             }
-        }
+        });
 
-        function deleteJob(id) {
-            if (confirm('Bạn có chắc chắn muốn xóa tin tuyển dụng này? (Tin sẽ được ẩn đi)')) {
-                const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
-                
-                fetch(`/api/job/employer/${id}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'RequestVerificationToken': token
-                    }
-                })
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.success && data.data && data.data.success) {
-                            location.reload();
-                        } else if (data.success && data.data && data.data.message) {
-                            alert(data.data.message);
-                            location.reload();
-                        } else {
-                            alert('Có lỗi xảy ra: ' + (data.message || 'Không xác định'));
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Error:', error);
-                        alert('Có lỗi xảy ra khi xóa tin');
-                    });
-            }
-        }
+        window.closeDialogs = function () {
+            document.querySelectorAll('.jm-confirm-overlay').forEach(function (el) {
+                el.classList.remove('show');
+            });
+            pendingId = null;
+            pendingStatus = null;
+        };
+
+        // Close overlay on backdrop click
+        document.querySelectorAll('.jm-confirm-overlay').forEach(function (el) {
+            el.addEventListener('click', function (e) {
+                if (e.target === el) closeDialogs();
+            });
+        });
+
+        // Auto-dismiss alerts
+        ['jmAlertOk', 'jmAlertErr'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) setTimeout(function () {
+                el.style.transition = 'opacity .4s';
+                el.style.opacity = '0';
+                setTimeout(function () { el.remove(); }, 400);
+            }, 5000);
+        });
+    })();
     </script>
 }

@@ -1,0 +1,258 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>api</name>
+    </assembly>
+    <members>
+        <member name="P:api.DTOs.CV.CreateCvFromTemplateRequest.HtmlContent">
+            <summary>
+            HTML content đã được render và chỉnh sửa trực tiếp từ trình duyệt.
+            Nếu có giá trị này, backend sẽ lưu thẳng thay vì tái tạo từ template.
+            </summary>
+        </member>
+        <member name="T:api.Helpers.PathProtectionHelper">
+            <summary>
+            Helper class để bảo vệ đường dẫn khỏi các tấn công path traversal và các lỗ hổng bảo mật liên quan
+            </summary>
+        </member>
+        <member name="M:api.Helpers.PathProtectionHelper.IsPathSafe(System.String,System.String)">
+            <summary>
+            Kiểm tra và xác thực đường dẫn an toàn
+            </summary>
+            <param name="inputPath">Đường dẫn cần kiểm tra</param>
+            <param name="basePath">Đường dẫn gốc/thư mục được phép</param>
+            <returns>True nếu đường dẫn an toàn, False nếu không</returns>
+        </member>
+        <member name="M:api.Helpers.PathProtectionHelper.ContainsInvalidPathCharacters(System.String)">
+            <summary>
+            Kiểm tra URL/đường dẫn có chứa ký tự không hợp lệ không
+            </summary>
+            <param name="path">Đường dẫn cần kiểm tra</param>
+            <returns>True nếu chứa ký tự không hợp lệ</returns>
+        </member>
+        <member name="M:api.Helpers.PathProtectionHelper.ContainsPathTraversalPattern(System.String)">
+            <summary>
+            Kiểm tra xem đường dẫn có chứa path traversal pattern không (../,..\\,etc)
+            </summary>
+            <param name="path">Đường dẫn cần kiểm tra</param>
+            <returns>True nếu chứa pattern nguy hiểm</returns>
+        </member>
+        <member name="M:api.Helpers.PathProtectionHelper.SafeNormalizePath(System.String,System.String)">
+            <summary>
+            Chuẩn hóa và bảo vệ đường dẫn file
+            </summary>
+            <param name="filePath">Đường dẫn file cần bảo vệ</param>
+            <param name="basePath">Thư mục gốc được phép</param>
+            <returns>Đường dẫn an toàn sau chuẩn hóa, hoặc null nếu không an toàn</returns>
+        </member>
+        <member name="M:api.Helpers.PathProtectionHelper.IsUrlSafe(System.String)">
+            <summary>
+            Kiểm tra một URL/đường dẫn action có an toàn không
+            </summary>
+            <param name="url">URL/đường dẫn cần kiểm tra</param>
+            <returns>True nếu URL khả dụng an toàn</returns>
+        </member>
+        <member name="M:api.Helpers.PathProtectionHelper.IsFileExtensionAllowed(System.String,System.String[])">
+            <summary>
+            Kiểm tra file extension có được phép không
+            </summary>
+            <param name="filePath">Đường dẫn file</param>
+            <param name="allowedExtensions">Danh sách extension được phép (với dấu chấm, ví dụ: ".pdf", ".docx")</param>
+            <returns>True nếu extension hợp lệ</returns>
+        </member>
+        <member name="M:api.Helpers.PathProtectionHelper.GenerateSafeFileName(System.String,System.String)">
+            <summary>
+            Tạo đường dẫn an toàn cho file upload
+            </summary>
+            <param name="fileName">Tên file gốc</param>
+            <param name="uploadDirectory">Thư mục upload</param>
+            <returns>Đường dẫn an toàn cho lưu file</returns>
+        </member>
+        <member name="M:api.Interfaces.IJobService.GetPublicJobsAsync(System.String,System.String,System.Nullable{System.Decimal},System.Nullable{System.Decimal},System.String,System.String,System.String,System.Int32,System.Int32,System.Nullable{System.Int32})">
+            <summary>
+            Lấy danh sách việc làm công khai (có filter, sort, phân trang)
+            </summary>
+        </member>
+        <member name="M:api.Interfaces.IJobService.GetJobDetailAsync(System.Int32)">
+            <summary>
+            Lấy chi tiết một việc làm công khai (tăng view nếu xem)
+            </summary>
+        </member>
+        <member name="M:api.Interfaces.IJobService.ApplyJobAsync(System.Int32,System.Int32,System.Nullable{System.Int32},System.String)">
+            <summary>
+            Ứng tuyển vào việc làm (One-click apply hoặc với cover letter)
+            </summary>
+        </member>
+        <member name="M:api.Interfaces.IJobService.GetMyApplicationsAsync(System.Int32,System.String,System.Int32,System.Int32)">
+            <summary>
+            Lấy danh sách đơn ứng tuyển của ứng viên hiện tại
+            </summary>
+        </member>
+        <member name="M:api.Interfaces.IJobService.SaveJobAsync(System.Int32,System.Int32)">
+            <summary>
+            Lưu việc làm vào danh sách yêu thích
+            </summary>
+        </member>
+        <member name="M:api.Interfaces.IJobService.UnsaveJobAsync(System.Int32,System.Int32)">
+            <summary>
+            Bỏ lưu việc làm
+            </summary>
+        </member>
+        <member name="M:api.Interfaces.IJobService.GetSavedJobsAsync(System.Int32,System.Int32,System.Int32)">
+            <summary>
+            Lấy danh sách việc làm đã lưu của ứng viên
+            </summary>
+        </member>
+        <member name="M:api.Interfaces.IJobService.IsJobSavedAsync(System.Int32,System.Int32)">
+            <summary>
+            Kiểm tra xem ứng viên đã lưu job này chưa
+            </summary>
+        </member>
+        <member name="M:api.Interfaces.IJobService.GetRecommendedJobsAsync(System.Int32,System.Int32,System.Int32)">
+            <summary>
+            Lấy danh sách việc làm gợi ý cá nhân hóa (dựa profile hoặc AI matching - phần này có thể mở rộng sau)
+            </summary>
+        </member>
+        <member name="M:api.Interfaces.IJobService.GetEmployerJobsAsync(System.Int32,System.String,System.Int32,System.Int32)">
+            <summary>
+            Lấy danh sách tin tuyển dụng của công ty (có filter trạng thái)
+            </summary>
+        </member>
+        <member name="M:api.Interfaces.IJobService.CreateJobAsync(System.Int32,api.DTOs.Job.JobCreateDto)">
+            <summary>
+            Tạo tin tuyển dụng mới
+            </summary>
+        </member>
+        <member name="M:api.Interfaces.IJobService.UpdateJobAsync(System.Int32,System.Int32,api.DTOs.Job.JobUpdateDto)">
+            <summary>
+            Cập nhật tin tuyển dụng (toàn bộ hoặc partial)
+            </summary>
+        </member>
+        <member name="M:api.Interfaces.IJobService.DeleteJobAsync(System.Int32,System.Int32)">
+            <summary>
+            Xóa / ẩn tin tuyển dụng
+            </summary>
+        </member>
+        <member name="M:api.Interfaces.IJobService.ChangeJobStatusAsync(System.Int32,System.Int32,System.String)">
+            <summary>
+            Thay đổi trạng thái tin (active ↔ draft ↔ expired...)
+            </summary>
+        </member>
+        <member name="M:api.Interfaces.IJobService.GetJobApplicantsAsync(System.Int32,System.Int32,System.String,System.String,System.Int32,System.Int32)">
+            <summary>
+            Lấy danh sách ứng viên apply vào job cụ thể (của employer)
+            </summary>
+        </member>
+        <member name="M:api.Interfaces.IJobService.GetApplicationDetailAsync(System.Int32,System.Int32)">
+            <summary>
+            Xem chi tiết một đơn ứng tuyển (của employer)
+            </summary>
+        </member>
+        <member name="M:api.Interfaces.IJobService.UpdateApplicationStatusAsync(System.Int32,System.Int32,System.String,System.String)">
+            <summary>
+            Cập nhật trạng thái đơn ứng tuyển (Reviewed, Interviewed, Accepted, Rejected...)
+            </summary>
+        </member>
+        <member name="M:api.Interfaces.IJobService.IncrementJobViewsAsync(System.Int32)">
+            <summary>
+            Tăng view cho job (gọi khi candidate xem chi tiết)
+            </summary>
+        </member>
+        <member name="T:api.Migrations.FixSavedJobsCascadePaths">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.FixSavedJobsCascadePaths.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.FixSavedJobsCascadePaths.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.FixSavedJobsCascadePaths.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:api.Migrations.UpdateDB">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.UpdateDB.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.UpdateDB.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.UpdateDB.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:api.Migrations.Addbunos">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.Addbunos.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.Addbunos.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.Addbunos.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:api.Migrations.AddCandidateProfileFields">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddCandidateProfileFields.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddCandidateProfileFields.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddCandidateProfileFields.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:api.Migrations.AddCvTemplateSupport">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddCvTemplateSupport.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddCvTemplateSupport.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddCvTemplateSupport.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:api.Migrations.AddNotifications">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddNotifications.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddNotifications.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddNotifications.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:api.Migrations.AddJobStatusFields">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddJobStatusFields.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddJobStatusFields.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddJobStatusFields.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:api.Migrations.AddUserProfileColumns">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddUserProfileColumns.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddUserProfileColumns.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddUserProfileColumns.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+    </members>
+</doc>

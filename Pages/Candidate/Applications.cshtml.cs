@@ -30,6 +30,10 @@ namespace api.Pages.Candidate
         {
             try
             {
+                if (page < 1) page = 1;
+                if (pageSize < 1) pageSize = 10;
+                if (pageSize > 100) pageSize = 100;
+
                 _logger.LogInformation("Loading applications with status: {Status}, page: {Page}", status, page);
 
                 Status = status;
@@ -39,6 +43,8 @@ namespace api.Pages.Candidate
                 if (response.Success && response.Data != null)
                 {
                     Applications = response.Data;
+                    if (Applications.Page < 1) Applications.Page = page;
+                    if (Applications.PageSize < 1) Applications.PageSize = pageSize;
                     _logger.LogInformation("Loaded {Count} applications out of {Total}", 
                         Applications.Items?.Count ?? 0, Applications.TotalCount);
                 }

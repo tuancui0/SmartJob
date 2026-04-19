@@ -11,7 +11,7 @@ namespace api.DTOs.Employer
         // [Url(ErrorMessage = "Logo URL không hợp lệ")]
         public string? CompanyLogo { get; set; }
 
-        [StringLength(200, ErrorMessage = "Địa chỉ công ty không được vượt quá 200 ký tự")]
+        [StringLength(200, ErrorMessage = "Địa chỉ công ty không được vượt quá 500 ký tự")]
         public string? CompanyAddress { get; set; }
 
         // [Url(ErrorMessage = "Website không hợp lệ")]

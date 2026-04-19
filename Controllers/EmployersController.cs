@@ -31,7 +31,9 @@ namespace api.Controllers
             _logger = logger;
         }
 
-        [HttpGet] public async Task<IActionResult> GetAll() => ToActionResult(await _service.GetAllAsync());
+        [HttpGet]
+        public async Task<IActionResult> GetAll([FromQuery] string? search = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 12)
+            => ToActionResult(await _service.GetAllAsync(search, page, pageSize));
         [HttpGet("{id:int}")] public async Task<IActionResult> GetById(int id) => ToActionResult(await _service.GetByIdAsync(id));
         [HttpGet("user/{userId}")] public async Task<IActionResult> GetByUserId(string userId) => ToActionResult(await _service.GetByUserIdAsync(userId));
         [HttpGet("top")]
@@ -122,7 +124,7 @@ namespace api.Controllers
                         Id = employer.Id,
                         UserId = employer.UserId,
                         CompanyName = employer.CompanyName,
-                        CompanyLogo = employer.CompanyLogo,
+                        CompanyLogo = MediaPathHelper.Normalize(employer.CompanyLogo),
                         CompanyAddress = employer.CompanyAddress,
                         Website = employer.Website,
                         Description = employer.Description,
@@ -199,7 +201,7 @@ namespace api.Controllers
 
                 if (!string.IsNullOrWhiteSpace(dto.CompanyLogo))
                 {
-                    employer.CompanyLogo = dto.CompanyLogo;
+                    employer.CompanyLogo = MediaPathHelper.Normalize(dto.CompanyLogo);
                     hasChanges = true;
                     _logger.LogInformation("Updated CompanyLogo");
                 }
@@ -245,7 +247,7 @@ namespace api.Controllers
                             Id = employer.Id,
                             UserId = employer.UserId,
                             CompanyName = employer.CompanyName,
-                            CompanyLogo = employer.CompanyLogo,
+                            CompanyLogo = MediaPathHelper.Normalize(employer.CompanyLogo),
                             CompanyAddress = employer.CompanyAddress,
                             Website = employer.Website,
                             Description = employer.Description,
@@ -272,7 +274,7 @@ namespace api.Controllers
                         Id = employer.Id,
                         UserId = employer.UserId,
                         CompanyName = employer.CompanyName,
-                        CompanyLogo = employer.CompanyLogo,
+                        CompanyLogo = MediaPathHelper.Normalize(employer.CompanyLogo),
                         CompanyAddress = employer.CompanyAddress,
                         Website = employer.Website,
                         Description = employer.Description,

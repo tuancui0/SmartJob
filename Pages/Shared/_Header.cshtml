@@ -1,11 +1,14 @@
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Http
 @using api.Services.Frontend
+@using api.DTOs.Notification
+@using api.Helpers
 @using System.Text.Json
 @inject IHttpContextAccessor HttpContextAccessor
 @inject JobService JobService
 @inject EmployerService EmployerService
 @inject CandidateService CandidateService
+@inject NotificationService NotificationService
 
 
 @{
@@ -20,6 +23,8 @@
     var isAuthenticated = currentUser != null;
     var userRole = currentUser?.PrimaryRole ?? "";
     var userEmail = currentUser?.Email ?? "";
+    var unreadNotifications = 0;
+    var notificationPreview = new List<NotificationDto>();
     
     // Biến lưu tên hiển thị và logo
     var displayName = "";
@@ -36,7 +41,7 @@
             if (employerResponse.Success && employerResponse.Data != null)
             {
                 employerName = employerResponse.Data.CompanyName;
-                employerLogo = employerResponse.Data.CompanyLogo ?? "";
+                employerLogo = MediaPathHelper.Normalize(employerResponse.Data.CompanyLogo) ?? "";
                 displayName = !string.IsNullOrEmpty(employerName) && employerName != "string"
                     ? employerName
                     : currentUser?.FullName ?? currentUser?.Email?.Split('@')[0] ?? "Employer";
@@ -59,7 +64,7 @@
             if (candidateResponse.Success && candidateResponse.Data != null)
             {
                 candidateName = candidateResponse.Data.FullName ?? "";
-                candidateAvatar = candidateResponse.Data.AvatarUrl ?? "";
+                candidateAvatar = MediaPathHelper.Normalize(candidateResponse.Data.AvatarUrl) ?? "";
                 displayName = !string.IsNullOrEmpty(candidateName) && candidateName != "string"
                     ? candidateName
                     : currentUser?.FullName ?? currentUser?.Email?.Split('@')[0] ?? "Candidate";
@@ -78,7 +83,37 @@
     {
         displayName = currentUser?.FullName ?? currentUser?.Email?.Split('@')[0] ?? "User";
     }
+
+    if (isAuthenticated)
+    {
+        try
+        {
+            var unreadResponse = await NotificationService.GetUnreadCountAsync();
+            if (unreadResponse.Success)
+            {
+                unreadNotifications = unreadResponse.Data;
+            }
+
+            var notificationsResponse = await NotificationService.GetMyNotificationsAsync(1, 6);
+            if (notificationsResponse.Success && notificationsResponse.Data?.Items != null)
+            {
+                notificationPreview = notificationsResponse.Data.Items;
+            }
+        }
+        catch
+        {
+            unreadNotifications = 0;
+            notificationPreview = new List<NotificationDto>();
+        }
+    }
 }
+
+<!-- SweetAlert2 CSS & JS -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
 
 <!-- Header Area Start -->
 <header class="header-area">
@@ -141,172 +176,382 @@
                     <div class="user-menu text-end">
                         @if (isAuthenticated)
                         {
-                            <div class="user-dropdown">
-                                <a href="#" class="user-btn" id="userDropdown">
-                                    <div class="user-avatar">
-                                        @if (userRole == "Employer" && !string.IsNullOrEmpty(employerLogo))
+                            <div class="user-actions">
+                                <div class="notification-dropdown">
+                                    <a href="#" class="notification-btn" id="notificationDropdown" aria-label="Thong bao">
+                                        <i class="fas fa-bell"></i>
+                                        @if (unreadNotifications > 0)
                                         {
-                                            <img src="@employerLogo" alt="@employerName"
-                                                 style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;"
-                                                 onerror="this.onerror=null; this.src='/assets/img/default-avatar.png'">
-                                        }
-                                        else if (userRole == "Candidate" && !string.IsNullOrEmpty(candidateAvatar))
-                                        {
-                                            <img src="@candidateAvatar" alt="@candidateName"
-                                                 style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;"
-                                                 onerror="this.onerror=null; this.src='/assets/img/default-avatar.png'">
-                                        }
-                                        else if (userRole == "Candidate" && !string.IsNullOrEmpty(candidateName))
-                                        {
-                                            <div class="avatar-placeholder"
-                                                 style="width: 32px; height: 32px; background: linear-gradient(135deg, #10b981, #059669); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 14px;">
-                                                @(candidateName.Substring(0, 1).ToUpper())
+                                            <span class="notification-badge" id="notificationBadge">@(unreadNotifications > 99 ?
+                                                                    "99+" : unreadNotifications.ToString())</span>
+                                            }
+                                        </a>
+                                        <div class="notification-menu" id="notificationMenu">
+                                            <div class="notification-header">
+                                                <span>Thông báo</span>
+                                                @if (unreadNotifications > 0)
+                                                {
+                                                    <button type="button" class="notification-read-all"
+                                                            id="markAllNotificationsRead">Đánh dấu đã đọc</button>
+                                                }
                                             </div>
-                                        }
-                                        else if (userRole == "Employer" && !string.IsNullOrEmpty(employerName))
-                                        {
-                                            <div class="avatar-placeholder"
-                                                 style="width: 32px; height: 32px; background: linear-gradient(135deg, #0d6efd, #0a58ca); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 14px;">
-                                                @(employerName.Substring(0, 1).ToUpper())
+                                            <div class="notification-list" id="notificationList">
+                                                @if (!notificationPreview.Any())
+                                                {
+                                                    <div class="notification-empty">Bạn chưa có thông báo nào.</div>
+                                                }
+                                                else
+                                                {
+                                                    @foreach (var item in notificationPreview)
+                                                    {
+                                                        <div class="notification-item @(item.IsRead ? "is-read" : "is-unread")"
+                                                             data-notification-id="@item.Id" data-action-url="@item.ActionUrl">
+                                                            <button type="button" class="notification-delete" title="Xóa thông báo"
+                                                                    aria-label="Xóa thông báo">&times;</button>
+                                                            <span class="notification-title">@item.Title</span>
+                                                            <span class="notification-message">@item.Message</span>
+                                                            <span
+                                                            class="notification-time">@item.CreatedAt.ToLocalTime().ToString("dd/MM HH:mm")</span>
+                                                        </div>
+                                                    }
+                                                }
                                             </div>
-                                        }
-                                        else
-                                        {
-                                            <i class="fas fa-user-circle"></i>
-                                        }
+                                        </div>
                                     </div>
-                                    <span class="user-name">@displayName</span>
-                                    <i class="fas fa-chevron-down arrow"></i>
-                                </a>
-                                <div class="dropdown-menu" id="userDropdownMenu">
-                                    <div class="dropdown-header">
-                                        <div class="user-info">
-                                            <div class="d-flex align-items-center gap-2">
+
+                                    <div class="user-dropdown">
+                                        <a href="#" class="user-btn" id="userDropdown">
+                                            <div class="user-avatar">
                                                 @if (userRole == "Employer" && !string.IsNullOrEmpty(employerLogo))
                                                 {
                                                     <img src="@employerLogo" alt="@employerName"
-                                                         style="width: 40px; height: 40px; border-radius: 10px; object-fit: cover;"
-                                                         onerror="this.onerror=null; this.src='/assets/img/default-company.png'">
+                                                         style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;"
+                                                         onerror="this.onerror=null; this.src='/assets/img/default-avatar.png'">
                                                 }
                                                 else if (userRole == "Candidate" && !string.IsNullOrEmpty(candidateAvatar))
                                                 {
                                                     <img src="@candidateAvatar" alt="@candidateName"
-                                                         style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;"
+                                                         style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;"
                                                          onerror="this.onerror=null; this.src='/assets/img/default-avatar.png'">
                                                 }
                                                 else if (userRole == "Candidate" && !string.IsNullOrEmpty(candidateName))
                                                 {
-                                                    <div class="company-avatar-placeholder"
-                                                         style="width: 40px; height: 40px; background: linear-gradient(135deg, #10b981, #059669); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
+                                                    <div class="avatar-placeholder"
+                                                         style="width: 32px; height: 32px; background: linear-gradient(135deg, #10b981, #059669); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 14px;">
                                                         @(candidateName.Substring(0, 1).ToUpper())
                                                     </div>
                                                 }
                                                 else if (userRole == "Employer" && !string.IsNullOrEmpty(employerName))
                                                 {
-                                                    <div class="company-avatar-placeholder"
-                                                         style="width: 40px; height: 40px; background: linear-gradient(135deg, #0d6efd, #0a58ca); border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
+                                                    <div class="avatar-placeholder"
+                                                         style="width: 32px; height: 32px; background: linear-gradient(135deg, #0d6efd, #0a58ca); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 14px;">
                                                         @(employerName.Substring(0, 1).ToUpper())
                                                     </div>
                                                 }
-                                                <div>
-                                                    <span class="user-fullname">@displayName</span>
-                                                    <span class="user-email">@userEmail</span>
+                                                else
+                                                {
+                                                    <i class="fas fa-user-circle"></i>
+                                                }
+                                            </div>
+                                            <span class="user-name">@displayName</span>
+                                            <i class="fas fa-chevron-down arrow"></i>
+                                        </a>
+                                        <div class="dropdown-menu" id="userDropdownMenu">
+                                            <div class="dropdown-header">
+                                                <div class="user-info">
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        @if (userRole == "Employer" && !string.IsNullOrEmpty(employerLogo))
+                                                        {
+                                                            <img src="@employerLogo" alt="@employerName"
+                                                                 style="width: 40px; height: 40px; border-radius: 10px; object-fit: cover;"
+                                                                 onerror="this.onerror=null; this.src='/assets/img/default-company.png'">
+                                                        }
+                                                        else if (userRole == "Candidate" &&
+                                                        !string.IsNullOrEmpty(candidateAvatar))
+                                                        {
+                                                            <img src="@candidateAvatar" alt="@candidateName"
+                                                                 style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;"
+                                                                 onerror="this.onerror=null; this.src='/assets/img/default-avatar.png'">
+                                                        }
+                                                        else if (userRole == "Candidate" &&
+                                                        !string.IsNullOrEmpty(candidateName))
+                                                        {
+                                                            <div class="company-avatar-placeholder"
+                                                                 style="width: 40px; height: 40px; background: linear-gradient(135deg, #10b981, #059669); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
+                                                                @(candidateName.Substring(0, 1).ToUpper())
+                                                            </div>
+                                                        }
+                                                        else if (userRole == "Employer" && !string.IsNullOrEmpty(employerName))
+                                                        {
+                                                            <div class="company-avatar-placeholder"
+                                                                 style="width: 40px; height: 40px; background: linear-gradient(135deg, #0d6efd, #0a58ca); border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
+                                                                @(employerName.Substring(0, 1).ToUpper())
+                                                            </div>
+                                                        }
+                                                        <div>
+                                                            <span class="user-fullname">@displayName</span>
+                                                            <span class="user-email">@userEmail</span>
+                                                        </div>
+                                                    </div>
+                                                    <span class="user-role">@userRole</span>
                                                 </div>
                                             </div>
-                                            <span class="user-role">@userRole</span>
-                                            @if (userRole == "Employer" && !string.IsNullOrEmpty(employerName))
-                                            {
-                                                <span class="user-company">🏢 @employerName</span>
-                                            }
+                                            <div class="dropdown-body">
+                                                @if (userRole == "Candidate")
+                                                {
+                                                    <a class="dropdown-item" href="/candidate/profile">
+                                                        <i class="fas fa-user me-2"></i> Hồ sơ của tôi
+                                                    </a>
+                                                    <a class="dropdown-item" href="/candidate/applications">
+                                                        <i class="fas fa-paper-plane me-2"></i> Việc đã ứng tuyển
+                                                    </a>
+                                                    <a class="dropdown-item" href="/candidate/jobs/saved">
+                                                        <i class="fas fa-bookmark me-2"></i> Việc đã lưu
+                                                    </a>
+                                                    <a class="dropdown-item" href="/Candidate/CV/Index">
+                                                        <i class="fas fa-file-alt me-2"></i> Quản lý CV
+                                                    </a>
+                                                }
+                                                else if (userRole == "Employer")
+                                                {
+                                                    <a class="dropdown-item" href="/employer/profile">
+                                                        <i class="fas fa-building me-2"></i> Hồ sơ công ty
+                                                    </a>
+                                                    <a class="dropdown-item" href="/employer/jobs">
+                                                        <i class="fas fa-briefcase me-2"></i> Quản lý tin
+                                                    </a>
+                                                    <a class="dropdown-item" href="/employer/jobs/create">
+                                                        <i class="fas fa-plus-circle me-2"></i> Đăng tin mới
+                                                    </a>
+                                                }
+                                                else if (userRole == "Admin")
+                                                {
+                                                    <a class="dropdown-item" href="/admin/index">
+                                                        <i class="fas fa-chart-line me-2"></i> Dashboard
+                                                    </a>
+                                                    <a class="dropdown-item" href="/admin/users">
+                                                        <i class="fas fa-users me-2"></i> Quản lý người dùng
+                                                    </a>
+                                                    <a class="dropdown-item" href="/admin/jobs">
+                                                        <i class="fas fa-briefcase me-2"></i> Quản lý việc làm
+                                                    </a>
+                                                }
+                                            </div>
+                                            <div>
+                                                <a class="dropdown-item" href="/account/change-password">
+                                                    <i class="fas fa-key me-2"></i> Đổi mật khẩu
+                                                </a>
+                                            </div>
+                                            <div class="dropdown-footer">
+                                                <a class="dropdown-item text-danger" style="background-color: #113f6d;" href="#"
+                                                       id="logoutBtn">
+                                                    <i class="fas fa-sign-out-alt me-2"></i>
+                                                    Đăng xuất
+                                                </a>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div class="dropdown-body">
-                                        @if (userRole == "Candidate")
-                                        {
-                                            <a class="dropdown-item" href="/candidate/profile">
-                                                <i class="fas fa-user me-2"></i> Hồ sơ của tôi
-                                            </a>
-                                            <a class="dropdown-item" href="/candidate/applications">
-                                                <i class="fas fa-paper-plane me-2"></i> Việc đã ứng tuyển
-                                            </a>
-                                            <a class="dropdown-item" href="/candidate/jobs/saved">
-                                                <i class="fas fa-bookmark me-2"></i> Việc đã lưu
-                                            </a>
-                                            <a class="dropdown-item" href="/Candidate/CV/Index">
-                                                <i class="fas fa-file-alt me-2"></i> Quản lý CV
-                                            </a>
-                                        }
-                                        else if (userRole == "Employer")
-                                        {
-                                            <a class="dropdown-item" href="/employer/profile">
-                                                <i class="fas fa-building me-2"></i> Hồ sơ công ty
-                                            </a>
-                                            <a class="dropdown-item" href="/employer/jobs">
-                                                <i class="fas fa-briefcase me-2"></i> Quản lý tin
-                                            </a>
-                                            <a class="dropdown-item" href="/employer/jobs/create">
-                                                <i class="fas fa-plus-circle me-2"></i> Đăng tin mới
-                                            </a>
-                                        }
-                                        else if (userRole == "Admin")
-                                        {
-                                            <a class="dropdown-item" href="/admin/index">
-                                                <i class="fas fa-chart-line me-2"></i> Dashboard
-                                            </a>
-                                            <a class="dropdown-item" href="/admin/users">
-                                                <i class="fas fa-users me-2"></i> Quản lý người dùng
-                                            </a>
-                                            <a class="dropdown-item" href="/admin/jobs">
-                                                <i class="fas fa-briefcase me-2"></i> Quản lý việc làm
-                                            </a>
-                                        }
-                                    </div>
-                                    <div>
-                                        <a class="dropdown-item" href="/account/change-password">
-                                            <i class="fas fa-key me-2"></i> Đổi mật khẩu
-                                        </a>
-                                    </div>
-                                    <div class="dropdown-footer">
-                                        <a class="dropdown-item text-danger" href="/account/logout"
-                                               onclick="return confirm('Bạn có chắc muốn đăng xuất?')">
-                                            <i class="fas fa-sign-out-alt me-2"
-                                               style="background-color: #dc3545; color: white; padding: 5px; border-radius: 50%;"></i>
-                                            Đăng xuất
-                                        </a>
-                                    </div>
                                 </div>
-                            </div>
-                        }
+                            }
                         else
-                        {
-                            <div class="auth-links">
-                                <a href="/Account/Login" class="auth-link">Đăng nhập</a>
-                                <span class="auth-separator">|</span>
-                                <a href="/Account/Register" class="auth-link">Đăng ký</a>
-                            </div>
-                        }
+                            {
+                                <div class="auth-links">
+                                    <a href="/Account/Login" class="auth-link">Đăng nhập</a>
+                                    <span class="auth-separator">|</span>
+                                    <a href="/Account/Register" class="auth-link">Đăng ký</a>
+                                </div>
+                            }
+                        </div>
                     </div>
-                </div>
 
-                <!-- Mobile Menu -->
-                <div class="col-12">
-                    <div class="mobile_menu d-block d-lg-none"></div>
+                    <!-- Mobile Menu -->
+                    <div class="col-12">
+                        <div class="mobile_menu d-block d-lg-none"></div>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
-</header>
-<!-- Header Area End -->
+    </header>
+    <!-- Header Area End -->
 
-<!-- Font Awesome -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <style>
+        .user-actions {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+        }
 
-<style>
-    .user-dropdown {
+        .user-dropdown {
         position: relative;
-    }
+        }
+
+        .notification-dropdown {
+        position: relative;
+        }
+
+        .notification-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #f8f9fa;
+        color: #334155;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        position: relative;
+        transition: all 0.2s;
+        }
+
+        .notification-btn:hover {
+        background: #e9ecef;
+        color: #0d6efd;
+        }
+
+        .notification-badge {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        min-width: 18px;
+        height: 18px;
+        border-radius: 999px;
+        background: #dc3545;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 0 5px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid #fff;
+        }
+
+        .notification-menu {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        width: 360px;
+        max-height: 430px;
+        overflow: hidden;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 14px 40px rgba(15, 23, 42, 0.2);
+        border: 1px solid #e2e8f0;
+        z-index: 9999;
+        margin-top: 10px;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-6px);
+        transition: all 0.2s;
+        }
+
+        .notification-menu.show {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+        }
+
+        .notification-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 14px;
+        border-bottom: 1px solid #e2e8f0;
+        font-weight: 600;
+        color: #1e293b;
+        background: #f8fafc;
+        }
+
+        .notification-read-all {
+        border: none;
+        background: transparent;
+        color: #0d6efd;
+        font-size: 12px;
+        padding: 0;
+        cursor: pointer;
+        transition: opacity 0.2s;
+        }
+
+        .notification-read-all:hover {
+        opacity: 0.8;
+        }
+
+        .notification-list {
+        max-height: 360px;
+        overflow-y: auto;
+        padding: 4px 0;
+        }
+
+        .notification-empty {
+        padding: 16px;
+        color: #64748b;
+        font-size: 13px;
+        text-align: center;
+        }
+
+        .notification-item {
+        width: 100%;
+        text-align: left;
+        border: none;
+        background: transparent;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 10px 32px 10px 14px;
+        cursor: pointer;
+        position: relative;
+        }
+
+        .notification-item:hover {
+        background: #f1f5f9;
+        }
+
+        .notification-item.is-unread {
+        background: #eff6ff;
+        }
+
+        .notification-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: #0f172a;
+        }
+
+        .notification-message {
+        font-size: 12px;
+        color: #334155;
+        line-height: 1.35;
+        }
+
+        .notification-time {
+        font-size: 11px;
+        color: #64748b;
+        }
+
+        .notification-delete {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        border: none;
+        background: #f1f5f9;
+        color: #64748b;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        font-size: 14px;
+        line-height: 18px;
+        padding: 0;
+        cursor: pointer;
+        transition: all 0.2s;
+        }
+
+        .notification-delete:hover {
+        background: #fee2e2;
+        color: #dc2626;
+        }
     
-    .user-btn {
+        .user-btn {
         display: flex;
         align-items: center;
         gap: 8px;
@@ -316,36 +561,36 @@
         border-radius: 40px;
         background: #f8f9fa;
         transition: all 0.2s;
-    }
+        }
     
-    .user-btn:hover {
+        .user-btn:hover {
         background: #e9ecef;
-    }
+        }
     
-    .user-avatar {
+        .user-avatar {
         font-size: 24px;
         color: #0d6efd;
-    }
+        }
     
-    .user-name {
+        .user-name {
         font-size: 14px;
         font-weight: 500;
-        max-width: 120px;
+        max-width: 100px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-    }
+        }
     
-    .arrow {
+        .arrow {
         font-size: 12px;
         transition: transform 0.2s;
-    }
+        }
     
-    .user-btn:hover .arrow {
+        .user-btn:hover .arrow {
         transform: rotate(180deg);
-    }
+        }
     
-    .dropdown-menu {
+        .dropdown-menu {
         position: absolute;
         top: 100%;
         right: 0;
@@ -356,58 +601,68 @@
         opacity: 0;
         visibility: hidden;
         transition: all 0.2s;
-        z-index: 1000;
+        z-index: 6000;
         margin-top: 10px;
-    }
+        }
     
-    .dropdown-menu.show {
+        .dropdown-menu.show {
         opacity: 1;
         visibility: visible;
-    }
+        }
     
-    .dropdown-header {
+        .dropdown-header {
         padding: 16px;
         border-bottom: 1px solid #e9ecef;
         background: #f8f9fa;
         border-radius: 12px 12px 0 0;
-    }
+        }
     
-    .user-info {
+        .user-info {
         display: flex;
         flex-direction: column;
         gap: 8px;
-    }
+        }
     
-    .user-fullname {
+        .user-fullname {
         font-weight: 600;
         color: #1e293b;
-    }
+        max-width: 180px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        display: block;
+        }
     
-    .user-email {
+        .user-email {
         font-size: 12px;
         color: #64748b;
-    }
+        max-width: 180px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        display: block;
+        }
     
-    .user-role {
+        .user-role {
         font-size: 11px;
         background: #e2e8f0;
         display: inline-block;
         padding: 2px 8px;
         border-radius: 20px;
         width: fit-content;
-    }
+        }
     
-    .user-company {
+        .user-company {
         font-size: 12px;
         color: #0d6efd;
         margin-top: 4px;
-    }
+        }
     
-    .dropdown-body {
+        .dropdown-body {
         padding: 8px 0;
-    }
+        }
     
-    .dropdown-item {
+        .dropdown-item {
         display: flex;
         align-items: center;
         padding: 10px 16px;
@@ -415,82 +670,309 @@
         color: #334155;
         transition: background 0.2s;
         font-size: 14px;
-    }
+        }
     
-    .dropdown-item:hover {
+        .dropdown-item:hover {
         background: #f1f5f9;
-    }
+        }
     
-    .dropdown-footer {
+        .dropdown-footer {
         padding: 8px 0;
         border-top: 1px solid #e9ecef;
-    }
+        }
     
-    .avatar-placeholder,
-    .company-avatar-placeholder {
+        .avatar-placeholder,
+        .company-avatar-placeholder {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         color: white;
         font-weight: bold;
-    }
+        }
     
-    /* Auth Links */
-    .auth-links {
+        /* Auth Links */
+        .auth-links {
         display: flex;
         align-items: center;
         gap: 8px;
-    }
+        }
     
-    .auth-link {
+        .auth-link {
         text-decoration: none;
         color: #0d6efd;
         font-weight: 500;
         transition: color 0.2s;
-    }
+        }
     
-    .auth-link:hover {
+        .auth-link:hover {
         color: #0a58ca;
-    }
+        }
     
-    .auth-separator {
+        .auth-separator {
         color: #cbd5e1;
-    }
+        }
     
-    /* Responsive */
-    @@media (max-width: 768px) {
+        /* Toast container customization */
+        .swal2-toast {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+    
+        /* Responsive */
+        @@media (max-width: 768px) {
+        .user-actions {
+        gap: 6px;
+        }
+
         .user-name {
-            max-width: 80px;
-            font-size: 12px;
+        max-width: 80px;
+        font-size: 12px;
         }
         
         .dropdown-menu {
-            min-width: 260px;
-            right: -10px;
+        min-width: 260px;
+        right: -10px;
         }
-    }
-</style>
 
-<script>
-    // Toggle user dropdown
-    document.addEventListener('DOMContentLoaded', function () {
+        .notification-menu {
+        width: 320px;
+        right: -10px;
+        }
+        }
+    </style>
+
+    <script>
+        // Toast notification helper
+        const showToast = (icon, title, duration = 3000) => {
+        const Toast = Swal.mixin({
+        toast: true,
+        position: 'top-end',
+        showConfirmButton: false,
+        timer: duration,
+        timerProgressBar: true,
+        didOpen: (toast) => {
+        toast.addEventListener('mouseenter', Swal.stopTimer);
+        toast.addEventListener('mouseleave', Swal.resumeTimer);
+        }
+        });
+        
+        Toast.fire({
+        icon: icon,
+        title: title
+        });
+        };
+
+        // Confirm dialog helper
+        const showConfirm = async (title, text, confirmButtonText = 'Xác nhận', cancelButtonText = 'Hủy') => {
+        const result = await Swal.fire({
+        title: title,
+        text: text,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#0d6efd',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: confirmButtonText,
+        cancelButtonText: cancelButtonText,
+        reverseButtons: true
+        });
+        return result.isConfirmed;
+        };
+
+        // Success dialog
+        const showSuccess = (title, text, redirectUrl = null) => {
+        Swal.fire({
+        icon: 'success',
+        title: title,
+        text: text,
+        confirmButtonColor: '#0d6efd',
+        confirmButtonText: 'OK',
+        timer: redirectUrl ? 2000 : null,
+        showConfirmButton: !redirectUrl
+        }).then(() => {
+        if (redirectUrl) {
+        window.location.href = redirectUrl;
+        }
+        });
+        };
+
+        // Error dialog
+        const showError = (title, text) => {
+        Swal.fire({
+        icon: 'error',
+        title: title,
+        text: text,
+        confirmButtonColor: '#0d6efd',
+        confirmButtonText: 'Đóng'
+        });
+        };
+
+        // Loading dialog
+        let loadingAlert = null;
+        const showLoading = (title = 'Đang xử lý...') => {
+        Swal.fire({
+        title: title,
+        allowOutsideClick: false,
+        didOpen: () => {
+        Swal.showLoading();
+        }
+        });
+        };
+
+        const closeLoading = () => {
+        Swal.close();
+        };
+
+        document.addEventListener('DOMContentLoaded', function () {
         var userDropdown = document.getElementById('userDropdown');
-        var dropdownMenu = document.getElementById('userDropdownMenu');
+        var userMenu = document.getElementById('userDropdownMenu');
+        var notificationDropdown = document.getElementById('notificationDropdown');
+        var notificationMenu = document.getElementById('notificationMenu');
+        var notificationBadge = document.getElementById('notificationBadge');
+        var notificationList = document.getElementById('notificationList');
+        var markAllNotificationsRead = document.getElementById('markAllNotificationsRead');
+        var logoutBtn = document.getElementById('logoutBtn');
+
+        function closeAllMenus() {
+        if (userMenu) userMenu.classList.remove('show');
+        if (notificationMenu) notificationMenu.classList.remove('show');
+        }
+
+        function updateUnreadBadge(delta) {
+        if (!notificationBadge) return;
+
+        var current = parseInt(notificationBadge.textContent, 10);
+        if (Number.isNaN(current)) current = 0;
+        var next = Math.max(0, current + delta);
+
+        if (next === 0) {
+        notificationBadge.remove();
+        return;
+        }
+
+        notificationBadge.textContent = next > 99 ? '99+' : next.toString();
+        }
 
         if (userDropdown) {
-            userDropdown.addEventListener('click', function (e) {
-                e.preventDefault();
-                dropdownMenu.classList.toggle('show');
-            });
+        userDropdown.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (notificationMenu) notificationMenu.classList.remove('show');
+        if (userMenu) userMenu.classList.toggle('show');
+        });
         }
 
-        // Close dropdown when clicking outside
-        document.addEventListener('click', function (event) {
-            if (userDropdown && dropdownMenu &&
-                !userDropdown.contains(event.target) &&
-                !dropdownMenu.contains(event.target)) {
-                dropdownMenu.classList.remove('show');
-            }
+        if (notificationDropdown) {
+        notificationDropdown.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (userMenu) userMenu.classList.remove('show');
+        if (notificationMenu) notificationMenu.classList.toggle('show');
         });
-    });
-</script>
+        }
+
+        if (notificationList) {
+        notificationList.addEventListener('click', async function (e) {
+        var deleteBtn = e.target.closest('.notification-delete');
+        var item = e.target.closest('.notification-item');
+        if (!item) return;
+
+        var notificationId = item.getAttribute('data-notification-id');
+        var actionUrl = item.getAttribute('data-action-url');
+        var isUnread = item.classList.contains('is-unread');
+
+        if (deleteBtn) {
+        const confirmed = await showConfirm('Xóa thông báo', 'Bạn có chắc chắn muốn xóa thông báo này?', 'Xóa', 'Hủy');
+        if (!confirmed) return;
+                    
+        try {
+        showLoading('Đang xóa...');
+        await fetch('/api/notifications/' + notificationId, { method: 'DELETE' });
+        if (isUnread) {
+        updateUnreadBadge(-1);
+        }
+        item.remove();
+        closeLoading();
+        showToast('success', 'Đã xóa thông báo');
+
+        if (notificationList && notificationList.querySelectorAll('.notification-item').length === 0) {
+        notificationList.innerHTML = '<div class="notification-empty">Bạn chưa có thông báo nào.</div>';
+        }
+        } catch (error) {
+        closeLoading();
+        console.error('Cannot delete notification', error);
+        showError('Lỗi', 'Không thể xóa thông báo. Vui lòng thử lại sau.');
+        }
+        return;
+        }
+
+        if (notificationId && isUnread) {
+        try {
+        await fetch('/api/notifications/' + notificationId + '/read', { method: 'POST' });
+        item.classList.remove('is-unread');
+        item.classList.add('is-read');
+        updateUnreadBadge(-1);
+        } catch (error) {
+        console.error('Cannot mark notification as read', error);
+        }
+        }
+
+        if (actionUrl && actionUrl.trim() !== '') {
+        window.location.href = actionUrl;
+        }
+        });
+        }
+
+        if (markAllNotificationsRead) {
+        markAllNotificationsRead.addEventListener('click', async function () {
+        const confirmed = await showConfirm('Đánh dấu tất cả', 'Bạn có chắc muốn đánh dấu tất cả thông báo là đã đọc?', 'Đánh dấu', 'Hủy');
+        if (!confirmed) return;
+                
+        try {
+        showLoading('Đang xử lý...');
+        await fetch('/api/notifications/read-all', { method: 'POST' });
+        var unreadItems = document.querySelectorAll('.notification-item.is-unread');
+        unreadItems.forEach(function (item) {
+        item.classList.remove('is-unread');
+        item.classList.add('is-read');
+        });
+
+        if (notificationBadge) {
+        notificationBadge.remove();
+        }
+
+        markAllNotificationsRead.remove();
+        closeLoading();
+        showToast('success', 'Đã đánh dấu tất cả thông báo là đã đọc');
+        } catch (error) {
+        closeLoading();
+        console.error('Cannot mark all notifications as read', error);
+        showError('Lỗi', 'Không thể đánh dấu tất cả. Vui lòng thử lại sau.');
+        }
+        });
+        }
+
+        // Xử lý logout với SweetAlert
+        if (logoutBtn) {
+        logoutBtn.addEventListener('click', async function (e) {
+        e.preventDefault();
+                
+        const confirmed = await showConfirm('Đăng xuất', 'Bạn có chắc chắn muốn đăng xuất khỏi hệ thống?', 'Đăng xuất', 'Hủy');
+                
+        if (confirmed) {
+        showLoading('Đang đăng xuất...');
+        setTimeout(() => {
+        window.location.href = '/account/logout';
+        }, 500);
+        }
+        });
+        }
+
+        document.addEventListener('click', function (event) {
+        var clickOnUser = userDropdown && userDropdown.contains(event.target);
+        var clickInsideUserMenu = userMenu && userMenu.contains(event.target);
+        var clickOnBell = notificationDropdown && notificationDropdown.contains(event.target);
+        var clickInsideNotificationMenu = notificationMenu && notificationMenu.contains(event.target);
+
+        if (!clickOnUser && !clickInsideUserMenu && !clickOnBell && !clickInsideNotificationMenu) {
+        closeAllMenus();
+        }
+        });
+        });
+    </script>

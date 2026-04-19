@@ -219,11 +219,19 @@ img{display:block;}
     background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;
 }
 .preview-inner{
-    padding:32px;
+    padding:0;
     background:#fff;
     min-height:500px;
 }
-#editablePreview{width:100%;background:white;font-family:inherit;}
+#previewFrame{
+    width:100%;
+    min-height:1100px;
+    border:none;
+    display:block;
+    background:white;
+}
+/* editablePreview bên trong iframe - không ảnh hưởng trang ngoài */
+#editablePreview{width:100%;background:white;}
 
 /* Loading state */
 .loading-state{text-align:center;padding:60px 20px;color:var(--text-muted);}
@@ -234,51 +242,50 @@ img{display:block;}
 }
 @@keyframes spin{to{transform:rotate(360deg)}}
 
-/* ===========================
-   EDITABLE FIELDS
-=========================== */
-.editable-field {
-    display:inline-block;min-width:50px;cursor:pointer;
-    transition:all .15s;color:#6C757D!important;
-    background:transparent;border:1px dashed transparent;
-    padding:2px 5px;border-radius:4px;
-    position:relative;
-}
-.editable-field:empty::before{
-    content:attr(data-placeholder);
-    color:#ADB5BD;font-style:italic;
-}
-.editable-field:hover{background:#EFF6FF;border-color:#BFDBFE;}
-.editable-field[contenteditable="true"]{
-    color:#0F172A!important;background:#FFFBEB!important;
-    border:1.5px solid var(--blue)!important;outline:none;
-    box-shadow:0 0 0 3px rgba(37,99,235,.1);border-radius:4px;
-}
-.editable-field[contenteditable="true"]:focus{background:#FFFBEB!important;}
-
-/* Edit mode global highlight */
-#editablePreview.edit-mode .editable-field{background:#FFFEF7;border-color:#FDE68A;}
-
-.skill-tag{
-    display:inline-block;padding:4px 12px;margin:2px;
-    background:#E9ECEF;border-radius:20px;font-size:13px;color:#495057!important;
-}
-.skill-tag[contenteditable="true"]{background:#FFFBEB!important;color:#0F172A!important;border:1.5px solid var(--blue)!important;}
-
-.experience-item,.education-item,.project-item{margin-bottom:20px;}
-.item-title{font-size:18px;font-weight:bold;margin-bottom:5px;}
-.item-subtitle{font-size:16px;color:var(--blue);margin-bottom:5px;}
-.item-date{font-size:12px;color:#6C757D;margin-bottom:8px;}
-.item-description{font-size:14px;line-height:1.5;}
+/* Editable fields sống bên trong iframe - không cần định nghĩa ở đây */
 
 /* ===========================
    ALERTS
 =========================== */
-.alert-bar{display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:var(--radius-sm);font-size:14px;font-weight:500;margin-bottom:14px;}
-.alert-success{background:#F0FDF4;border:1px solid #BBF7D0;color:var(--green);}
-.alert-danger{background:#FEF2F2;border:1px solid #FECACA;color:var(--red);}
-.alert-bar button{margin-left:auto;background:none;border:none;cursor:pointer;color:inherit;opacity:.5;font-size:16px;padding:0 4px;}
-.alert-bar button:hover{opacity:1;}
+.alert-bar{
+    display:flex;align-items:center;gap:12px;
+    padding:14px 18px;border-radius:var(--radius-md);
+    font-size:14px;font-weight:500;margin-bottom:16px;
+    background:var(--surface);border:1px solid var(--border);
+    box-shadow:0 2px 8px rgba(15,23,42,.06);
+    animation:slideDown .3s ease-out;
+    border-left:4px solid transparent;
+    position:relative;
+}
+@@keyframes slideDown{
+    from{opacity:0;transform:translateY(-12px);}
+    to{opacity:1;transform:translateY(0);}
+}
+.alert-success{
+    background:linear-gradient(135deg,#F0FDF4 0%,#ECFDF5 100%);
+    border-color:#BBEF7D !important;
+    border-left-color:#16A34A !important;
+    color:#15803D;
+}
+.alert-success svg{color:#16A34A;}
+.alert-danger{
+    background:linear-gradient(135deg,#FEF2F2 0%,#FEF0F0 100%);
+    border-color:#FECAca !important;
+    border-left-color:#DC2626 !important;
+    color:#991B1B;
+}
+.alert-danger svg{color:#DC2626;}
+.alert-bar svg{
+    flex-shrink:0;width:18px;height:18px;
+    filter:drop-shadow(0 1px 2px rgba(0,0,0,.05));
+}
+.alert-bar button{
+    margin-left:auto;background:none;border:none;cursor:pointer;
+    color:inherit;opacity:.4;font-size:18px;padding:4px 8px;
+    transition:opacity .2s,transform .2s;border-radius:4px;
+}
+.alert-bar button:hover{opacity:.8;transform:scale(1.1);}
+.alert-bar button:active{transform:scale(0.95);}
 
 /* ===========================
    RESPONSIVE
@@ -468,12 +475,7 @@ img{display:block;}
                     <!-- Preview card -->
                     <div class="preview-card">
                         <div class="preview-inner">
-                            <div id="editablePreview">
-                                <div class="loading-state">
-                                    <div class="loading-spinner"></div>
-                                    <p style="font-size:14px;">Đang tải mẫu CV...</p>
-                                </div>
-                            </div>
+                            <iframe id="previewFrame" title="CV Preview" scrolling="no"></iframe>
                         </div>
                     </div>
                 </form>
@@ -508,8 +510,73 @@ let isEditMode = false;
     </text>
 }
 
+/* -------------------------------------------------------
+   Helpers để lấy/set iframe document
+------------------------------------------------------- */
+function getIframeDoc() {
+    const frame = document.getElementById('previewFrame');
+    return frame ? frame.contentDocument || frame.contentWindow.document : null;
+}
+
+function getEditablePreview() {
+    const doc = getIframeDoc();
+    return doc ? doc.getElementById('editablePreview') : null;
+}
+
+/* -------------------------------------------------------
+   Build HTML được inject vào iframe (bao gồm style riêng)
+------------------------------------------------------- */
+function buildIframeHtml(bodyHtml) {
+    return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<style>
+/* ---- editable fields - chỉ sống bên trong iframe ---- */
+.editable-field {
+    display:inline-block;min-width:50px;cursor:pointer;
+    transition:all .15s;color:#6C757D!important;
+    background:transparent;border:1px dashed transparent;
+    padding:2px 5px;border-radius:4px;position:relative;
+}
+.editable-field:empty::before{
+    content:attr(data-placeholder);
+    color:#ADB5BD;font-style:italic;
+}
+.editable-field:hover{background:#EFF6FF;border-color:#BFDBFE;}
+.editable-field[contenteditable="true"]{
+    color:#0F172A!important;background:#FFFBEB!important;
+    border:1.5px solid #2563EB!important;outline:none;
+    box-shadow:0 0 0 3px rgba(37,99,235,.1);border-radius:4px;
+}
+.editable-field[contenteditable="true"]:focus{background:#FFFBEB!important;}
+#editablePreview.edit-mode .editable-field{background:#FFFEF7;border-color:#FDE68A;}
+.skill-tag{
+    display:inline-block;padding:4px 12px;margin:2px;
+    background:#E9ECEF;border-radius:20px;font-size:13px;color:#495057!important;
+}
+.skill-tag[contenteditable="true"]{background:#FFFBEB!important;color:#0F172A!important;border:1.5px solid #2563EB!important;}
+.experience-item,.education-item,.project-item{margin-bottom:20px;}
+.item-title{font-size:18px;font-weight:bold;margin-bottom:5px;}
+.item-subtitle{font-size:16px;color:#2563EB;margin-bottom:5px;}
+.item-date{font-size:12px;color:#6C757D;margin-bottom:8px;}
+.item-description{font-size:14px;line-height:1.5;}
+.skills-list{display:flex;flex-wrap:wrap;gap:4px;}
+</style>
+</head>
+<body style="margin:0;padding:32px;box-sizing:border-box;">
+<div id="editablePreview">${bodyHtml}</div>
+</body>
+</html>`;
+}
+
+/* -------------------------------------------------------
+   Render CV vào iframe
+------------------------------------------------------- */
 function renderCV() {
     let html = currentTemplateHtml;
+
     const fields = [
         ['{{FullName}}',   'fullName',   'Họ và tên của bạn'],
         ['{{Position}}',   'position',   'Vị trí ứng tuyển'],
@@ -558,18 +625,55 @@ function renderCV() {
     html = html.replace(/\{\{Awards\}\}/g, `<div><span class="editable-field" data-field="award_1" data-placeholder="Giải thưởng 1"></span></div>`);
     html = html.replace(/\{\{Activities\}\}/g, `<div><span class="editable-field" data-field="activity_1" data-placeholder="Hoạt động ngoại khóa"></span></div>`);
 
-    document.getElementById('editablePreview').innerHTML = html;
-    if (isEditMode) enableEditMode();
+    const frame = document.getElementById('previewFrame');
+    if (!frame) return;
+
+    // Ghi vào iframe qua srcdoc (cô lập hoàn toàn CSS)
+    frame.srcdoc = buildIframeHtml(html);
+
+    // Sau khi iframe load xong, auto-resize và apply edit mode nếu cần
+    frame.onload = function () {
+        autoResizeIframe(frame);
+        if (isEditMode) _applyEditModeInFrame(true);
+    };
+}
+
+/* Auto resize iframe theo chiều cao nội dung bên trong */
+function autoResizeIframe(frame) {
+    try {
+        const doc = frame.contentDocument || frame.contentWindow.document;
+        const h = doc.body.scrollHeight;
+        frame.style.height = (h + 64) + 'px'; // +64 for padding
+    } catch(e) {}
+}
+
+/* -------------------------------------------------------
+   Edit mode - thao tác trực tiếp trên iframe document
+------------------------------------------------------- */
+function _applyEditModeInFrame(enable) {
+    const doc = getIframeDoc();
+    if (!doc) return;
+    const preview = doc.getElementById('editablePreview');
+    if (!preview) return;
+
+    if (enable) {
+        preview.classList.add('edit-mode');
+        preview.querySelectorAll('.editable-field').forEach(f => {
+            f.setAttribute('contenteditable', 'true');
+            f.setAttribute('spellcheck', 'false');
+        });
+    } else {
+        preview.classList.remove('edit-mode');
+        preview.querySelectorAll('[contenteditable]').forEach(f => {
+            f.removeAttribute('contenteditable');
+            f.removeAttribute('spellcheck');
+        });
+    }
 }
 
 function enableEditMode() {
     isEditMode = true;
-    const c = document.getElementById('editablePreview');
-    c.classList.add('edit-mode');
-    c.querySelectorAll('.editable-field').forEach(f => {
-        f.setAttribute('contenteditable', 'true');
-        f.setAttribute('spellcheck', 'false');
-    });
+    _applyEditModeInFrame(true);
     document.getElementById('editHint').classList.add('show');
     document.getElementById('editModeText').textContent = 'Xem trước';
     document.getElementById('previewStatusBadge').textContent = '✎ Đang chỉnh sửa';
@@ -579,12 +683,7 @@ function enableEditMode() {
 
 function disableEditMode() {
     isEditMode = false;
-    const c = document.getElementById('editablePreview');
-    c.classList.remove('edit-mode');
-    c.querySelectorAll('[contenteditable]').forEach(f => {
-        f.removeAttribute('contenteditable');
-        f.removeAttribute('spellcheck');
-    });
+    _applyEditModeInFrame(false);
     document.getElementById('editHint').classList.remove('show');
     document.getElementById('editModeText').textContent = 'Chỉnh sửa';
     document.getElementById('previewStatusBadge').textContent = '● Xem trước';
@@ -596,8 +695,12 @@ function toggleEditMode() {
     isEditMode ? disableEditMode() : enableEditMode();
 }
 
+/* -------------------------------------------------------
+   Export PDF - capture iframe content
+------------------------------------------------------- */
 async function exportToPDF() {
-    const el = document.getElementById('editablePreview');
+    const doc = getIframeDoc();
+    const el = doc ? doc.getElementById('editablePreview') : null;
     if (!el) return;
     const wasEdit = isEditMode;
     if (wasEdit) disableEditMode();
@@ -630,15 +733,31 @@ async function exportToPDF() {
     }
 }
 
+/* -------------------------------------------------------
+   Save CV
+------------------------------------------------------- */
 async function saveCV() {
+    // Chỉ khai báo DUY NHẤT một lần ở đầu hàm
+    let iframeDoc = getIframeDoc();
+    
+    if (!iframeDoc || !iframeDoc.getElementById('editablePreview')) {
+        alert('Vui lòng đợi CV tải xong trước khi lưu');
+        return;
+    }
+
     const fileName = document.getElementById('fileNameInput')?.value?.trim();
-    if (!fileName) { alert('Vui lòng nhập tên file'); return; }
+    if (!fileName) { 
+        alert('Vui lòng nhập tên file'); 
+        return; 
+    }
+    
     const finalName = fileName.endsWith('.html') ? fileName : fileName + '.html';
     const isDefault = document.getElementById('isDefaultCheck')?.checked ?? false;
 
-    // Thu thập nội dung từ các editable fields
+    // Thu thập nội dung từ các editable fields bên trong iframe
+    // ĐÃ XÓA DÒNG khai báo const iframeDoc = getIframeDoc(); ở đây
     function getField(fieldName) {
-        const el = document.querySelector(`[data-field="${fieldName}"]`);
+        const el = iframeDoc ? iframeDoc.querySelector(`[data-field="${fieldName}"]`) : null;
         return el ? el.innerText.trim() : '';
     }
 
@@ -690,10 +809,10 @@ async function saveCV() {
         activities:   [getField('activity_1')].filter(a => a)
     };
 
-    // Lấy toàn bộ HTML đã render (kể cả nội dung người dùng đã gõ)
-    const htmlContent = document.getElementById('editablePreview')?.innerHTML || '';
+    // Lấy toàn bộ HTML đã render từ bên trong iframe
+    const previewEl = iframeDoc ? iframeDoc.getElementById('editablePreview') : null;
+    const htmlContent = previewEl?.innerHTML || '';
 
-    // ===== DEBUG: Xem dữ liệu trước khi gửi (mở F12 > Console) =====
     console.group('%c[DEBUG] saveCV() - Dữ liệu sắp gửi lên server', 'color:#2563EB;font-weight:bold');
     console.log('📋 CvData (structured):', cvData);
     console.log('📝 htmlContent length:', htmlContent.length, 'chars');
@@ -701,7 +820,6 @@ async function saveCV() {
     console.log('⭐ isDefault:', isDefault);
     console.log('🎨 templateName:', '@Model.TemplateName');
     console.groupEnd();
-    // ===== END DEBUG =====
 
     const btn = event.currentTarget;
     const orig = btn.innerHTML;
@@ -724,15 +842,18 @@ async function saveCV() {
             body: JSON.stringify(payload)
         });
 
-        // ===== DEBUG: Xem response từ server =====
         console.log('%c[DEBUG] HTTP Status:', 'color:#D97706;font-weight:bold', res.status, res.statusText);
         const data = await res.json();
         console.log('%c[DEBUG] Server response:', 'color:#D97706;font-weight:bold', data);
-        // ===== END DEBUG =====
 
-        if (data.success) { alert('Tạo CV thành công!'); window.location.href = '/candidate/cv'; }
-        else alert('Lỗi: ' + (data.message || 'Không xác định'));
+        if (data.success) { 
+            alert('Tạo CV thành công!'); 
+            window.location.href = '/candidate/cv'; 
+        } else {
+            alert('Lỗi: ' + (data.message || 'Không xác định'));
+        }
     } catch (e) {
+        console.error('Lỗi:', e);
         alert('Có lỗi xảy ra: ' + e.message);
     } finally {
         btn.innerHTML = orig;

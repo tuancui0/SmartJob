@@ -251,8 +251,18 @@ img{display:block;}
 }
 .btn-save:hover { background:var(--blue-light);border-color:var(--blue); }
 
-.btn-saved {
+.btn-report {
     display:flex;align-items:center;justify-content:center;gap:8px;
+    background:transparent;
+    color:var(--red);
+    border:1.5px solid #FECACA;
+    padding:11px;border-radius:var(--radius-sm);
+    font-size:14px;font-weight:600;
+    cursor:pointer;font-family:inherit;
+    transition:all .2s;
+}
+.btn-report:hover { background:var(--red-light); }
+
     background:var(--red-light);color:var(--red);
     border:1.5px solid #FECACA;
     padding:11px;border-radius:var(--radius-sm);
@@ -394,24 +404,96 @@ img{display:block;}
     color:var(--text-primary);margin-bottom:7px;
 }
 .form-label span { color:var(--red); }
-.form-select, .form-textarea {
+
+/* ===========================
+   CV LISTBOX — custom scrollable
+=========================== */
+.cv-listbox-wrap {
+    border:1px solid var(--border);
+    border-radius:var(--radius-sm);
+    background:var(--bg);
+    overflow:hidden;
+    transition:border-color .2s, box-shadow .2s;
+}
+.cv-listbox-wrap:focus-within {
+    border-color:var(--blue);
+    box-shadow:0 0 0 3px rgba(37,99,235,.12);
+    background:var(--surface);
+}
+.cv-listbox {
+    width:100%;
+    max-height:20%;         
+    overflow-y:auto;
+    border:none;
+    outline:none;
+    background:transparent;
+    font-family:inherit;
+    font-size:14px;
+    color:var(--text-primary);
+    -webkit-appearance:listbox;
+    appearance:listbox;
+    padding:4px 0;
+    cursor:pointer;
+    /* thanh cuộn mảnh, hợp với UI */
+    scrollbar-width:thin;
+    scrollbar-color:var(--border) transparent;
+}
+.cv-listbox::-webkit-scrollbar { width:5px; }
+.cv-listbox::-webkit-scrollbar-track { background:transparent; }
+.cv-listbox::-webkit-scrollbar-thumb { background:var(--border);border-radius:99px; }
+.cv-listbox::-webkit-scrollbar-thumb:hover { background:#CBD5E1; }
+
+.cv-listbox option {
+    padding:10px 14px;
+    border-radius:0;
+    cursor:pointer;
+    line-height:1.5;
+}
+.cv-listbox option:hover,
+.cv-listbox option:focus  { background:var(--blue-light); }
+.cv-listbox option:checked {
+    background:var(--blue);
+    color:#fff;
+    font-weight:600;
+}
+
+/* Số lượng CV badge */
+.cv-count-badge {
+    display:inline-flex;align-items:center;gap:4px;
+    font-size:11px;font-weight:600;
+    background:var(--blue-light);color:var(--blue);
+    border-radius:999px;padding:2px 8px;
+    margin-left:6px;vertical-align:middle;
+}
+
+/* CV selected preview */
+.cv-selected-preview {
+    display:flex;align-items:center;gap:8px;
+    margin-top:8px;padding:8px 12px;
+    background:var(--blue-light);
+    border:1px solid var(--blue-mid);
+    border-radius:var(--radius-sm);
+    font-size:13px;color:#1E40AF;
+    min-height:36px;
+}
+.cv-selected-preview svg { flex-shrink:0; }
+.cv-selected-preview .cv-preview-name { font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.cv-selected-preview .cv-preview-size { color:#3B82F6;font-size:12px;flex-shrink:0; }
+
+/* Textarea */
+.form-textarea {
     width:100%;border:1px solid var(--border);
     border-radius:var(--radius-sm);
     padding:10px 14px;font-size:14px;
     font-family:inherit;color:var(--text-primary);
     background:var(--bg);outline:none;
     transition:border-color .2s,box-shadow .2s;
-    -webkit-appearance:none;appearance:none;
+    resize:vertical;min-height:120px;line-height:1.6;
 }
-.form-select { 
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%2394A3B8' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    background-repeat:no-repeat;background-position:right 12px center;
-    padding-right:36px;
-}
-.form-textarea { resize:vertical;min-height:120px;line-height:1.6; }
-.form-select:focus,.form-textarea:focus {
+.form-textarea:focus {
     border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12);background:var(--surface);
 }
+
 .modal-hint {
     display:flex;align-items:flex-start;gap:9px;
     background:var(--blue-light);border:1px solid var(--blue-mid);
@@ -654,6 +736,10 @@ img{display:block;}
                                             </button>
                                         }
                                     }
+                                    <button class="btn-report" onclick="openReportModal(@Model.Job.Id)">
+                                        <svg width="15" height="15" viewBox="0 0 20 20" fill="none"><path d="M13 3l5 5-5 5M18 8H2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                        Báo cáo tin
+                                    </button>
                                 </div>
                                 @if (Model.CVList == null || !Model.CVList.Any())
                                 {
@@ -698,7 +784,7 @@ img{display:block;}
                         <div class="cta-login">
                             <p>Vui lòng đăng nhập để ứng tuyển vào vị trí này</p>
                             <a href="/Account/Login?returnUrl=/jobs/detail/@Model.Job.Id" class="btn-login">
-                                <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M13 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-4M9 14l4-4-4-4M13 10H3" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                <svg width="16" height="16" style="font-size:14px;color:var(--white);" viewBox="0 0 20 20" fill="none"><path d="M13 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-4M9 14l4-4-4-4M13 10H3" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                                 Đăng nhập để ứng tuyển
                             </a>
                         </div>
@@ -822,21 +908,46 @@ img{display:block;}
                     <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5"/><path d="M10 6v4M10 14h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
                     Chọn CV phù hợp và viết thư giới thiệu ngắn gọn để tăng cơ hội được chú ý.
                 </div>
+
+                <!-- CV LISTBOX -->
                 <div class="form-group">
-                    <label class="form-label">Chọn CV <span>*</span></label>
-                    <select id="cvId" class="form-select" required>
-                        <option value="">— Chọn CV để ứng tuyển —</option>
-                        @if (Model.CVList != null)
+                    <label class="form-label">
+                        Chọn CV <span>*</span>
+                        @if (Model.CVList != null && Model.CVList.Count() > 3)
                         {
-                            @foreach (var cv in Model.CVList)
-                            {
-                                <option value="@cv.CvId" @(cv.IsDefault ? "selected" : "")>
-                                    @cv.FileName (@(cv.FileSize / 1024) KB) @(cv.IsDefault ? "✓ Mặc định" : "")
-                                </option>
-                            }
+                            <span class="cv-count-badge">
+                                <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><path d="M4 6h8M4 10h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                                @Model.CVList.Count() CV
+                            </span>
                         }
-                    </select>
+                    </label>
+
+                    <div class="cv-listbox-wrap">
+                        <select id="cvId" class="cv-listbox" size="4" required onchange="onCvChange(this)">
+                            <option value="">— Chọn CV để ứng tuyển —</option>
+                            @if (Model.CVList != null)
+                            {
+                                @foreach (var cv in Model.CVList)
+                                {
+                                    <option value="@cv.CvId"
+                                            data-size="@(cv.FileSize / 1024)"
+                                            data-name="@cv.FileName"
+                                            @(cv.IsDefault ? "selected" : "")>
+                                        @cv.FileName — @(cv.FileSize / 1024) KB @(cv.IsDefault ? "✓ Mặc định" : "")
+                                    </option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Preview CV đang chọn -->
+                    <div class="cv-selected-preview" id="cvPreview" style="display:none">
+                        <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M4 2h8l4 4v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="1.3"/><path d="M12 2v4h4" stroke="currentColor" stroke-width="1.3"/><path d="M6 9h8M6 12h5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                        <span class="cv-preview-name" id="cvPreviewName"></span>
+                        <span class="cv-preview-size" id="cvPreviewSize"></span>
+                    </div>
                 </div>
+
                 <div class="form-group">
                     <label class="form-label">Thư giới thiệu</label>
                     <textarea id="coverLetter" class="form-textarea"
@@ -854,11 +965,54 @@ img{display:block;}
     </div>
 }
 
+@if (Model.IsAuthenticated && Model.UserRole == "Candidate" && Model.Job != null)
+{
+    <div class="modal-overlay" id="reportModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div>
+                    <h4>Báo cáo tin tuyển dụng</h4>
+                    <p>@Model.Job.Title · @Model.Job.CompanyName</p>
+                </div>
+                <button class="modal-close" onclick="closeReportModal()">
+                    <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-hint">
+                    <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5"/><path d="M10 6v4M10 14h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    Vui lòng cho biết lý do báo cáo để chúng tôi xem xét.
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Lý do báo cáo <span>*</span></label>
+                    <input type="text" id="reportReason" class="form-textarea" placeholder="Ví dụ: Tin giả, nội dung không phù hợp..." />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Mô tả chi tiết</label>
+                    <textarea id="reportDescription" class="form-textarea" placeholder="Mô tả thêm nếu cần..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-modal-cancel" onclick="closeReportModal()">Hủy bỏ</button>
+                <button class="btn-modal-submit" id="submitReportBtn" onclick="submitReport(@Model.Job.Id)">
+                    <svg width="15" height="15" viewBox="0 0 20 20" fill="none"><path d="M3 10l4 4 10-10" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    Gửi báo cáo
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
 @section Scripts {
 <partial name="_ValidationScriptsPartial" />
 <script>
 // Modal
-function openModal()  { document.getElementById('applyModal')?.classList.add('open'); }
+function openModal() {
+    document.getElementById('applyModal')?.classList.add('open');
+    // Kích hoạt preview cho CV mặc định khi mở modal
+    const sel = document.getElementById('cvId');
+    if (sel) onCvChange(sel);
+}
 function closeModal() { document.getElementById('applyModal')?.classList.remove('open'); }
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -870,6 +1024,18 @@ document.addEventListener('DOMContentLoaded', function () {
         if (e.key === 'Escape') closeModal();
     });
 });
+
+// CV preview khi chọn
+function onCvChange(sel) {
+    const preview  = document.getElementById('cvPreview');
+    const nameEl   = document.getElementById('cvPreviewName');
+    const sizeEl   = document.getElementById('cvPreviewSize');
+    const opt      = sel.options[sel.selectedIndex];
+    if (!opt || !opt.value) { preview.style.display = 'none'; return; }
+    nameEl.textContent = opt.dataset.name || opt.text;
+    sizeEl.textContent = opt.dataset.size ? opt.dataset.size + ' KB' : '';
+    preview.style.display = 'flex';
+}
 
 // Save / Unsave
 function saveJob(jobId) {
@@ -914,6 +1080,51 @@ function applyJob(jobId) {
     }).catch(e => {
         btn.disabled = false;
         btn.innerHTML = 'Gửi ứng tuyển';
+        alert('Có lỗi xảy ra: ' + e.message);
+    });
+}
+
+function openReportModal(jobId) {
+    document.getElementById('reportModal')?.classList.add('open');
+    document.getElementById('reportReason').value = '';
+    document.getElementById('reportDescription').value = '';
+}
+
+function closeReportModal() {
+    document.getElementById('reportModal')?.classList.remove('open');
+}
+
+function submitReport(jobId) {
+    const reason = document.getElementById('reportReason').value.trim();
+    const description = document.getElementById('reportDescription').value.trim();
+    const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+
+    if (!reason) {
+        alert('Vui lòng nhập lý do báo cáo');
+        return;
+    }
+
+    const btn = document.getElementById('submitReportBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 20 20" fill="none" style="animation:spin .7s linear infinite"><path d="M10 2a8 8 0 1 0 8 8" stroke="white" stroke-width="2" stroke-linecap="round"/></svg> Đang gửi...';
+
+    fetch(`/api/job/${jobId}/report`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
+        body: JSON.stringify({ reason, description })
+    }).then(r => r.json()).then(d => {
+        btn.disabled = false;
+        btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 20 20" fill="none"><path d="M3 10l4 4 10-10" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Gửi báo cáo';
+        if (d.success) {
+            closeReportModal();
+            alert(d.message || 'Báo cáo đã được gửi');
+            location.reload();
+        } else {
+            alert(d.message || 'Báo cáo thất bại');
+        }
+    }).catch(e => {
+        btn.disabled = false;
+        btn.innerHTML = 'Gửi báo cáo';
         alert('Có lỗi xảy ra: ' + e.message);
     });
 }

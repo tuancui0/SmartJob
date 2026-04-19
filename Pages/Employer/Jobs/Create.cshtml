@@ -5,195 +5,574 @@
     ViewData["Title"] = "Đăng tin tuyển dụng mới";
 }
 
-<div class="container-fluid py-4">
-    <div class="row">
-        <div class="col-md-8 mx-auto">
-            <div class="card shadow">
-                <div class="card-header bg-primary text-white">
-                    <h4 class="mb-0">
-                        <i class="bi bi-plus-circle"></i> Đăng tin tuyển dụng mới
-                    </h4>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+    * { font-family: 'Plus Jakarta Sans', sans-serif; }
+
+    .jf-page {
+        background: #f5f7fa;
+        min-height: 100vh;
+        padding: 40px 0 64px;
+    }
+
+    .jf-wrap {
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 0 20px;
+    }
+
+    /* Back */
+    .jf-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 0.85rem;
+        color: #6b7280;
+        text-decoration: none;
+        margin-bottom: 24px;
+        transition: color .2s;
+    }
+
+    .jf-back:hover { color: #2563eb; }
+
+    /* Page heading */
+    .jf-page-head {
+        margin-bottom: 28px;
+    }
+
+    .jf-page-head h1 {
+        font-size: 1.55rem;
+        font-weight: 800;
+        color: #111827;
+        margin: 0 0 5px;
+        letter-spacing: -0.3px;
+    }
+
+    .jf-page-head p {
+        font-size: 0.875rem;
+        color: #6b7280;
+        margin: 0;
+    }
+
+    /* Alert */
+    .jf-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 13px 16px;
+        border-radius: 12px;
+        font-size: 0.875rem;
+        margin-bottom: 22px;
+        border: 1px solid #fecaca;
+        background: #fef2f2;
+        color: #b91c1c;
+    }
+
+    /* Card */
+    .jf-card {
+        background: #fff;
+        border-radius: 18px;
+        border: 1px solid #e4e8ef;
+        overflow: hidden;
+        margin-bottom: 16px;
+    }
+
+    .jf-card-header {
+        padding: 18px 28px;
+        border-bottom: 1px solid #f0f3f8;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .jf-card-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        flex-shrink: 0;
+    }
+
+    .jf-card-icon.blue   { background: #eff6ff; color: #2563eb; }
+    .jf-card-icon.green  { background: #f0fdf4; color: #16a34a; }
+    .jf-card-icon.purple { background: #f5f3ff; color: #7c3aed; }
+    .jf-card-icon.amber  { background: #fffbeb; color: #d97706; }
+
+    .jf-card-header h2 {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #111827;
+        margin: 0;
+    }
+
+    .jf-card-header p {
+        font-size: 0.78rem;
+        color: #9ca3af;
+        margin: 0;
+    }
+
+    .jf-card-body { padding: 28px; }
+
+    /* Form grid */
+    .jf-form-row {
+        display: grid;
+        gap: 20px;
+        margin-bottom: 20px;
+    }
+
+    .jf-form-row.cols-2 { grid-template-columns: 1fr 1fr; }
+    .jf-form-row.cols-1 { grid-template-columns: 1fr; }
+
+    .jf-field label {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #374151;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 8px;
+    }
+
+    .jf-required {
+        color: #ef4444;
+        margin-left: 2px;
+    }
+
+    .jf-field input,
+    .jf-field textarea,
+    .jf-field select {
+        width: 100%;
+        padding: 11px 14px;
+        border: 1.5px solid #e5e7eb;
+        border-radius: 10px;
+        font-size: 0.9rem;
+        color: #111827;
+        background: #f9fafb;
+        font-family: inherit;
+        transition: border-color .2s, background .2s, box-shadow .2s;
+        outline: none;
+        box-sizing: border-box;
+        resize: vertical;
+        appearance: auto;
+    }
+
+    .jf-field input:focus,
+    .jf-field textarea:focus,
+    .jf-field select:focus {
+        border-color: #2563eb;
+        background: #fff;
+        box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+    }
+
+    .jf-field input::placeholder,
+    .jf-field textarea::placeholder { color: #c4c9d4; }
+
+    .jf-validation {
+        font-size: 0.78rem;
+        color: #dc2626;
+        margin-top: 4px;
+        display: block;
+    }
+
+    .jf-hint {
+        font-size: 0.75rem;
+        color: #9ca3af;
+        margin-top: 5px;
+    }
+
+    /* Salary input with currency */
+    .jf-salary-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .jf-salary-wrap input {
+        padding-right: 52px;
+    }
+
+    .jf-salary-suffix {
+        position: absolute;
+        right: 12px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #9ca3af;
+        pointer-events: none;
+        letter-spacing: 0.5px;
+    }
+
+    /* Salary preview */
+    .jf-salary-preview {
+        margin-top: 8px;
+        font-size: 0.82rem;
+        color: #6b7280;
+        min-height: 20px;
+        font-weight: 500;
+    }
+
+    .jf-salary-preview strong { color: #16a34a; }
+
+    /* Char counter */
+    .jf-field-footer {
+        display: flex;
+        justify-content: flex-end;
+        font-size: 0.75rem;
+        color: #9ca3af;
+        margin-top: 4px;
+    }
+
+    /* Actions */
+    .jf-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        padding: 20px 28px;
+        border-top: 1px solid #f0f3f8;
+        background: #fff;
+    }
+
+    .jf-btn-ghost {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 46px;
+        padding: 0 22px;
+        border: 1.5px solid #e5e7eb;
+        border-radius: 12px;
+        background: #fff;
+        color: #6b7280;
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        transition: border-color .2s, color .2s;
+        font-family: inherit;
+    }
+
+    .jf-btn-ghost:hover { border-color: #d1d5db; color: #374151; }
+
+    .jf-btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 46px;
+        padding: 0 28px;
+        background: #2563eb;
+        color: #fff;
+        border: none;
+        border-radius: 12px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background .2s, box-shadow .2s, transform .15s;
+        font-family: inherit;
+        box-shadow: 0 2px 8px rgba(37,99,235,0.22);
+    }
+
+    .jf-btn-primary:hover {
+        background: #1d4ed8;
+        box-shadow: 0 4px 14px rgba(37,99,235,0.35);
+        transform: translateY(-1px);
+    }
+
+    .jf-btn-primary:active { transform: translateY(0); }
+
+    @@media (max-width: 580px) {
+        .jf-form-row.cols-2 { grid-template-columns: 1fr; }
+        .jf-card-body, .jf-card-header { padding-left: 18px; padding-right: 18px; }
+        .jf-actions { padding-left: 18px; padding-right: 18px; flex-direction: column-reverse; }
+        .jf-btn-ghost, .jf-btn-primary { width: 100%; justify-content: center; }
+    }
+    /* Fix dropdown z-index */
+.jf-field select {
+    position: relative;
+    z-index: 10;
+}
+
+/* Đảm bảo container không cắt dropdown */
+.jf-card {
+    overflow: visible;
+}
+
+.jf-card-body {
+    overflow: visible;
+}
+
+.jf-form-row {
+    overflow: visible;
+}
+
+.jf-field {
+    overflow: visible;
+}
+</style>
+
+<div class="jf-page">
+    <div class="jf-wrap">
+
+        <a href="/employer/jobs" class="jf-back">
+            <i class="fas fa-arrow-left"></i>
+            Quay lại danh sách
+        </a>
+
+        <div class="jf-page-head">
+            <h1>Đăng tin tuyển dụng mới</h1>
+            <p>Điền đầy đủ thông tin để thu hút ứng viên phù hợp</p>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="jf-alert">
+                <i class="fas fa-exclamation-circle" style="margin-top:1px;flex-shrink:0;"></i>
+                <span>@Model.ErrorMessage</span>
+            </div>
+        }
+
+        <form method="post" id="jobForm">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="jf-alert" style="display:none;"></div>
+
+            <!-- Basic info -->
+            <div class="jf-card">
+                <div class="jf-card-header">
+                    <div class="jf-card-icon blue"><i class="fas fa-briefcase"></i></div>
+                    <div>
+                        <h2>Thông tin cơ bản</h2>
+                        <p>Tiêu đề, địa điểm và loại hình công việc</p>
+                    </div>
                 </div>
+                <div class="jf-card-body">
+                    <div class="jf-form-row cols-1">
+                        <div class="jf-field">
+                            <label>Tiêu đề công việc <span class="jf-required">*</span></label>
+                            <input asp-for="Job.Title" name="Job.Title" id="Job_Title"
+                                   placeholder="VD: Nhân viên kinh doanh, Lập trình viên Java..." />
+                            <span asp-validation-for="Job.Title" class="jf-validation"></span>
+                        </div>
+                    </div>
 
-                <div class="card-body">
-                    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
-                    {
-                        <div class="alert alert-danger">@Model.ErrorMessage</div>
-                    }
+                    <div class="jf-form-row cols-2">
+                        <div class="jf-field">
+                            <label>Địa điểm làm việc <span class="jf-required">*</span></label>
+                            <input asp-for="Job.Location" name="Job.Location" id="Job_Location"
+                                   placeholder="VD: Hà Nội, TP. Hồ Chí Minh..." />
+                            <span asp-validation-for="Job.Location" class="jf-validation"></span>
+                        </div>
+                        <div class="jf-field">
+                            <label>Loại hình công việc <span class="jf-required">*</span></label>
+                            <select asp-for="Job.JobType" name="Job.JobType" id="Job_JobType">
+                                <option value="">-- Chọn loại hình --</option>
+                                <option value="Full-time">Toàn thời gian (Full-time)</option>
+                                <option value="Part-time">Bán thời gian (Part-time)</option>
+                                <option value="Contract">Hợp đồng (Contract)</option>
+                                <option value="Internship">Thực tập (Internship)</option>
+                                <option value="Remote">Làm việc từ xa (Remote)</option>
+                                <option value="Hybrid">Kết hợp (Hybrid)</option>
+                                <option value="Freelance">Tự do (Freelance)</option>
+                            </select>
+                            <span asp-validation-for="Job.JobType" class="jf-validation"></span>
+                        </div>
+                    </div>
 
-                    <form method="post">
-                        @Html.AntiForgeryToken()
+                    <div class="jf-form-row cols-2">
+                        <div class="jf-field">
+                            <label>Cấp bậc kinh nghiệm <span class="jf-required">*</span></label>
+                            <select asp-for="Job.ExperienceLevel" name="Job.ExperienceLevel" id="Job_ExperienceLevel">
+                                <option value="">-- Chọn cấp bậc --</option>
+                                <option value="Entry">Mới tốt nghiệp (Entry)</option>
+                                <option value="Junior">Dưới 2 năm (Junior)</option>
+                                <option value="Mid-level">2–4 năm (Mid-level)</option>
+                                <option value="Senior">4–6 năm (Senior)</option>
+                                <option value="Lead">6–8 năm (Lead)</option>
+                                <option value="Manager">Trên 8 năm (Manager)</option>
+                                <option value="Director">Giám đốc (Director)</option>
+                            </select>
+                            <span asp-validation-for="Job.ExperienceLevel" class="jf-validation"></span>
+                        </div>
+                        <div class="jf-field">
+                            <label>Hạn nộp hồ sơ <span class="jf-required">*</span></label>
+                            <input asp-for="Job.Deadline" name="Job.Deadline" id="Job_Deadline"
+                                   type="date" min="@DateTime.UtcNow.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="Job.Deadline" class="jf-validation"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
-                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-
-                        <!-- Thông tin cơ bản -->
-                        <h5 class="border-bottom pb-2 mb-3">Thông tin cơ bản</h5>
-
-                        <div class="mb-3">
-                            <label asp-for="Job.Title" class="form-label fw-bold">Tiêu đề công việc <span
-                                class="text-danger">*</span></label>
-                                <input asp-for="Job.Title" name="Job.Title" id="Job_Title" class="form-control"
-                                       placeholder="VD: Nhân viên kinh doanh, Lập trình viên Java..." />
-                                <span asp-validation-for="Job.Title" class="text-danger"></span>
+            <!-- Salary -->
+            <div class="jf-card">
+                <div class="jf-card-header">
+                    <div class="jf-card-icon green"><i class="fas fa-money-bill-wave"></i></div>
+                    <div>
+                        <h2>Mức lương</h2>
+                        <p>Để trống nếu thương lượng</p>
+                    </div>
+                </div>
+                <div class="jf-card-body">
+                    <div class="jf-form-row cols-2">
+                        <div class="jf-field">
+                            <label>Lương tối thiểu</label>
+                            <div class="jf-salary-wrap">
+                                <input asp-for="Job.SalaryFrom" name="Job.SalaryFrom" id="Job_SalaryFrom"
+                                       type="number" min="0" step="10" placeholder="0" />
+                                <span class="jf-salary-suffix">VNĐ</span>
                             </div>
-
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label asp-for="Job.Location" class="form-label fw-bold">Địa điểm làm việc <span
-                                        class="text-danger">*</span></label>
-                                        <input asp-for="Job.Location" name="Job.Location" id="Job_Location" class="form-control"
-                                               placeholder="VD: Hà Nội, TP.HCM..." />
-                                        <span asp-validation-for="Job.Location" class="text-danger"></span>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label asp-for="Job.JobType" class="form-label fw-bold">Loại hình công việc <span
-                                            class="text-danger">*</span></label>
-                                            <select asp-for="Job.JobType" name="Job.JobType" id="Job_JobType" class="form-select">
-                                                <option value="">-- Chọn loại hình --</option>
-                                                <option value="Full-time">Toàn thời gian (Full-time)</option>
-                                                <option value="Part-time">Bán thời gian (Part-time)</option>
-                                                <option value="Contract">Hợp đồng (Contract)</option>
-                                                <option value="Internship">Thực tập (Internship)</option>
-                                                <option value="Remote">Làm việc từ xa (Remote)</option>
-                                                <option value="Hybrid">Kết hợp (Hybrid)</option>
-                                                <option value="Freelance">Tự do (Freelance)</option>
-                                            </select>
-                                            <span asp-validation-for="Job.JobType" class="text-danger"></span>
-                                        </div>
-                                    </div>
-
-                                    <!-- Mức lương -->
-                                    <h5 class="border-bottom pb-2 mb-3">Mức lương</h5>
-
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label asp-for="Job.SalaryFrom" class="form-label fw-bold">Lương tối thiểu (VNĐ)</label>
-                                            <div class="input-group">
-                                                <input asp-for="Job.SalaryFrom" name="Job.SalaryFrom" id="Job_SalaryFrom"
-                                                       class="form-control" type="number" min="0" step="10" />
-                                                <span class="input-group-text">VNĐ</span>
-                                            </div>
-                                            <span asp-validation-for="Job.SalaryFrom" class="text-danger"></span>
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label asp-for="Job.SalaryTo" class="form-label fw-bold">Lương tối đa (VNĐ)</label>
-                                            <div class="input-group">
-                                                <input asp-for="Job.SalaryTo" name="Job.SalaryTo" id="Job_SalaryTo"
-                                                       class="form-control" type="number" min="0" step="10" />
-                                                <span class="input-group-text">VNĐ</span>
-                                            </div>
-                                            <span asp-validation-for="Job.SalaryTo" class="text-danger"></span>
-                                        </div>
-                                    </div>
-
-                                    <!-- Cấp bậc kinh nghiệm và hạn nộp -->
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label asp-for="Job.ExperienceLevel" class="form-label fw-bold">Cấp bậc kinh nghiệm
-                                                <span class="text-danger">*</span></label>
-                                                <select asp-for="Job.ExperienceLevel" name="Job.ExperienceLevel"
-                                                        id="Job_ExperienceLevel" class="form-select">
-                                                    <option value="">-- Chọn cấp bậc --</option>
-                                                    <option value="Entry">Mới tốt nghiệp (Entry)</option>
-                                                    <option value="Junior">Dưới 2 năm (Junior)</option>
-                                                    <option value="Mid-level">2-4 năm (Mid-level)</option>
-                                                    <option value="Senior">4-6 năm (Senior)</option>
-                                                    <option value="Lead">6-8 năm (Lead)</option>
-                                                    <option value="Manager">Trên 8 năm (Manager)</option>
-                                                    <option value="Director">Giám đốc (Director)</option>
-                                                </select>
-                                                <span asp-validation-for="Job.ExperienceLevel" class="text-danger"></span>
-                                            </div>
-                                            <div class="col-md-6 mb-3">
-                                                <label asp-for="Job.Deadline" class="form-label fw-bold">Hạn nộp hồ sơ <span
-                                                    class="text-danger">*</span></label>
-                                                    <input asp-for="Job.Deadline" name="Job.Deadline" id="Job_Deadline" class="form-control"
-                                                           type="date" min="@DateTime.UtcNow.ToString("yyyy-MM-dd")" />
-                                                    <span asp-validation-for="Job.Deadline" class="text-danger"></span>
-                                                </div>
-                                            </div>
-
-                                            <!-- Mô tả chi tiết -->
-                                            <h5 class="border-bottom pb-2 mb-3">Mô tả chi tiết</h5>
-
-                                            <div class="mb-3">
-                                                <label asp-for="Job.Description" class="form-label fw-bold">Mô tả công việc <span
-                                                    class="text-danger">*</span></label>
-                                                    <textarea asp-for="Job.Description" name="Job.Description" id="Job_Description"
-                                                              class="form-control" rows="6"
-                                                              placeholder="Mô tả chi tiết về công việc, trách nhiệm, nhiệm vụ..."></textarea>
-                                                    <span asp-validation-for="Job.Description" class="text-danger"></span>
-                                                </div>
-
-                                                <div class="mb-3">
-                                                    <label asp-for="Job.Requirements" class="form-label fw-bold">Yêu cầu ứng viên <span
-                                                        class="text-danger">*</span></label>
-                                                        <textarea asp-for="Job.Requirements" name="Job.Requirements" id="Job_Requirements"
-                                                                  class="form-control" rows="6"
-                                                                  placeholder="Kỹ năng, kinh nghiệm, bằng cấp yêu cầu..."></textarea>
-                                                        <span asp-validation-for="Job.Requirements" class="text-danger"></span>
-                                                    </div>
-
-                                                    <div class="mb-3">
-                                                        <label asp-for="Job.Benefits" class="form-label fw-bold">Quyền lợi</label>
-                                                        <textarea asp-for="Job.Benefits" name="Job.Benefits" id="Job_Benefits" class="form-control"
-                                                                  rows="4" placeholder="Lương thưởng, bảo hiểm, phúc lợi..."></textarea>
-                                                        <span asp-validation-for="Job.Benefits" class="text-danger"></span>
-                                                    </div>
-                                                    <hr />
-
-                                                    <!-- Buttons -->
-                                                    <div class="d-flex justify-content-between">
-                                                        <a asp-page="./Index" class="btn btn-secondary">
-                                                            <i class="bi bi-arrow-left"></i> Hủy
-                                                        </a>
-                                                        <button type="submit" class="btn btn-primary">
-                                                            <i class="bi bi-check-circle"></i> Đăng tin
-                                                        </button>
-                                                    </div>
-                                                </form>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+                            <span asp-validation-for="Job.SalaryFrom" class="jf-validation"></span>
+                        </div>
+                        <div class="jf-field">
+                            <label>Lương tối đa</label>
+                            <div class="jf-salary-wrap">
+                                <input asp-for="Job.SalaryTo" name="Job.SalaryTo" id="Job_SalaryTo"
+                                       type="number" min="0" step="10" placeholder="0" />
+                                <span class="jf-salary-suffix">VNĐ</span>
                             </div>
+                            <span asp-validation-for="Job.SalaryTo" class="jf-validation"></span>
+                        </div>
+                    </div>
+                    <div class="jf-salary-preview" id="salaryPreview"></div>
+                </div>
+            </div>
 
-                            @section Scripts {
-                                <partial name="_ValidationScriptsPartial" />
+            <!-- Description -->
+            <div class="jf-card">
+                <div class="jf-card-header">
+                    <div class="jf-card-icon purple"><i class="fas fa-align-left"></i></div>
+                    <div>
+                        <h2>Mô tả chi tiết</h2>
+                        <p>Thông tin đầy đủ giúp thu hút đúng ứng viên</p>
+                    </div>
+                </div>
+                <div class="jf-card-body">
+                    <div class="jf-form-row cols-1">
+                        <div class="jf-field">
+                            <label>Mô tả công việc <span class="jf-required">*</span></label>
+                            <textarea asp-for="Job.Description" name="Job.Description" id="Job_Description"
+                                      rows="7" maxlength="5000"
+                                      placeholder="Mô tả chi tiết về công việc, trách nhiệm, nhiệm vụ hàng ngày..."></textarea>
+                            <div class="jf-field-footer"><span id="descCount">0</span>/5000</div>
+                            <span asp-validation-for="Job.Description" class="jf-validation"></span>
+                        </div>
+                    </div>
 
-                                <script>
-                                    $(document).ready(function () {
-                                        // Tự động điều chỉnh salary min/max
-                                        $('#Job_SalaryFrom, #Job_SalaryTo').on('change', function () {
-                                            var from = parseFloat($('#Job_SalaryFrom').val()) || 0;
-                                            var to = parseFloat($('#Job_SalaryTo').val()) || 0;
+                    <div class="jf-form-row cols-1">
+                        <div class="jf-field">
+                            <label>Yêu cầu ứng viên <span class="jf-required">*</span></label>
+                            <textarea asp-for="Job.Requirements" name="Job.Requirements" id="Job_Requirements"
+                                      rows="7" maxlength="5000"
+                                      placeholder="Kỹ năng, kinh nghiệm, bằng cấp, chứng chỉ yêu cầu..."></textarea>
+                            <div class="jf-field-footer"><span id="reqCount">0</span>/5000</div>
+                            <span asp-validation-for="Job.Requirements" class="jf-validation"></span>
+                        </div>
+                    </div>
 
-                                            if (from > to && to > 0) {
-                                                $('#Job_SalaryTo').val(from);
-                                                alert('Lương tối đa phải lớn hơn hoặc bằng lương tối thiểu');
-                                            }
-                                        });
+                    <div class="jf-form-row cols-1">
+                        <div class="jf-field">
+                            <label>Quyền lợi & phúc lợi</label>
+                            <textarea asp-for="Job.Benefits" name="Job.Benefits" id="Job_Benefits"
+                                      rows="5" maxlength="3000"
+                                      placeholder="Lương thưởng, bảo hiểm, nghỉ phép, đào tạo, phụ cấp..."></textarea>
+                            <div class="jf-field-footer"><span id="benCount">0</span>/3000</div>
+                            <span asp-validation-for="Job.Benefits" class="jf-validation"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
-                                        // Hiển thị gợi ý khi chọn loại hình
-                                        $('#Job_JobType').on('change', function () {
-                                            var selected = $(this).val();
-                                            if (selected === 'Internship') {
-                                                $('#Job_ExperienceLevel').val('Entry');
-                                            }
-                                        });
-                                    });
+            <!-- Action bar -->
+            <div class="jf-actions">
+                <a href="/employer/jobs" class="jf-btn-ghost">Hủy</a>
+                <button type="submit" class="jf-btn-primary" id="submitBtn">
+                    <i class="fas fa-paper-plane"></i>
+                    Đăng tin tuyển dụng
+                </button>
+            </div>
 
-                                    // Thêm debug để kiểm tra form data
-                                    document.querySelector('form').addEventListener('submit', function (e) {
-                                        console.log('Form submitted!');
-                                            
-                                        var formData = new FormData(this);
-                                        console.log('Form data:');
-                                        for (var pair of formData.entries()) {
-                                            if (pair[0] !== '__RequestVerificationToken') {
-                                                console.log(pair[0] + ': ' + pair[1]);
-                                            }
-                                        }
-                                    });
-                                </script>
-                            }
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+    (function () {
+        // ── Salary preview ──────────────────────────────────────────────────
+        var salFrom = document.getElementById('Job_SalaryFrom');
+        var salTo   = document.getElementById('Job_SalaryTo');
+        var preview = document.getElementById('salaryPreview');
+
+        function fmt(n) {
+            return n ? n.toLocaleString('vi-VN') + ' đ' : null;
+        }
+
+        function updateSalaryPreview() {
+            var f = parseFloat(salFrom?.value) || 0;
+            var t = parseFloat(salTo?.value) || 0;
+            if (!f && !t) { preview.innerHTML = ''; return; }
+            if (f && t && f <= t) {
+                preview.innerHTML = 'Mức lương: <strong>' + fmt(f) + ' – ' + fmt(t) + '</strong>';
+            } else if (f && !t) {
+                preview.innerHTML = 'Mức lương từ <strong>' + fmt(f) + '</strong> trở lên';
+            } else if (t && !f) {
+                preview.innerHTML = 'Mức lương lên đến <strong>' + fmt(t) + '</strong>';
+            } else if (f > t && t > 0) {
+                preview.innerHTML = '<span style="color:#dc2626;">Lương tối đa phải lớn hơn lương tối thiểu</span>';
+            }
+        }
+
+        if (salFrom) salFrom.addEventListener('input', updateSalaryPreview);
+        if (salTo)   salTo.addEventListener('input', updateSalaryPreview);
+
+        // ── Salary validation on blur ────────────────────────────────────────
+        function validateSalary() {
+            var f = parseFloat(salFrom?.value) || 0;
+            var t = parseFloat(salTo?.value) || 0;
+            if (f > t && t > 0 && salTo) {
+                salTo.value = f;
+                updateSalaryPreview();
+            }
+        }
+
+        if (salFrom) salFrom.addEventListener('change', validateSalary);
+        if (salTo)   salTo.addEventListener('change', validateSalary);
+
+        // ── Auto-set experience for Internship ──────────────────────────────
+        var jobType = document.getElementById('Job_JobType');
+        var expLevel = document.getElementById('Job_ExperienceLevel');
+        if (jobType) {
+            jobType.addEventListener('change', function () {
+                if (this.value === 'Internship' && expLevel) {
+                    expLevel.value = 'Entry';
+                }
+            });
+        }
+
+        // ── Character counters ───────────────────────────────────────────────
+        [
+            ['Job_Description', 'descCount'],
+            ['Job_Requirements', 'reqCount'],
+            ['Job_Benefits', 'benCount']
+        ].forEach(function (pair) {
+            var ta  = document.getElementById(pair[0]);
+            var cnt = document.getElementById(pair[1]);
+            if (ta && cnt) {
+                cnt.textContent = ta.value.length;
+                ta.addEventListener('input', function () { cnt.textContent = this.value.length; });
+            }
+        });
+
+        // ── Submit guard ─────────────────────────────────────────────────────
+        document.getElementById('jobForm').addEventListener('submit', function () {
+            var btn = document.getElementById('submitBtn');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang đăng tin...';
+            }
+        });
+    })();
+    </script>
+}

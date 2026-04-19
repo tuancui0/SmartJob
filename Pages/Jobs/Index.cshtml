@@ -5,533 +5,9 @@
     ViewData["Title"] = "Tìm việc làm";
 }
 
-<style>
-/* ===========================
-   TOKENS (same as homepage)
-=========================== */
-:root {
-    --blue: #2563EB;
-    --blue-light: #EFF6FF;
-    --blue-mid: #BFDBFE;
-    --blue-dark: #1D4ED8;
-    --indigo: #4F46E5;
-    --text-primary: #0F172A;
-    --text-secondary: #475569;
-    --text-muted: #94A3B8;
-    --bg: #F8FAFC;
-    --surface: #FFFFFF;
-    --border: #E2E8F0;
-    --radius-sm: 8px;
-    --radius-md: 12px;
-    --radius-lg: 20px;
-    --shadow-sm: 0 1px 3px rgba(15,23,42,.06),0 1px 2px rgba(15,23,42,.04);
-    --shadow-md: 0 4px 16px rgba(15,23,42,.08),0 2px 6px rgba(15,23,42,.04);
-    --shadow-lg: 0 12px 40px rgba(15,23,42,.1),0 4px 12px rgba(15,23,42,.06);
+@section Styles {
+    <link rel='stylesheet' href='~/assets/css/jobs-index.css' asp-append-version='true' />
 }
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-body{font-family:'Be Vietnam Pro','Segoe UI',sans-serif;color:var(--text-primary);background:var(--bg);}
-a{text-decoration:none;color:inherit;}
-img{display:block;}
-.container{max-width:1200px;margin:0 auto;padding:0 24px;}
-
-/* ===========================
-   PAGE HEADER
-=========================== */
-.page-header {
-    background: linear-gradient(145deg, #0F172A 0%, #1E3A5F 60%, #1E1B4B 100%);
-    padding: 48px 0 56px;
-    position: relative;
-    overflow: hidden;
-}
-.page-header::before {
-    content: '';
-    position: absolute; inset: 0;
-    background-image:
-        linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
-    background-size: 48px 48px;
-    pointer-events: none;
-}
-.page-header-orb {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(70px);
-    pointer-events: none;
-}
-.orb-a { width: 400px; height: 400px; background: #3B82F6; opacity: .25; top: -180px; right: -60px; }
-.orb-b { width: 250px; height: 250px; background: #6366F1; opacity: .2; bottom: -80px; left: 5%; }
-
-.page-header-content {
-    position: relative; z-index: 1;
-    text-align: center;
-}
-.page-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: rgba(255,255,255,.08);
-    border: 1px solid rgba(255,255,255,.15);
-    color: #BAE6FD;
-    font-size: 13px;
-    font-weight: 600;
-    padding: 5px 14px;
-    border-radius: 999px;
-    margin-bottom: 18px;
-}
-.page-eyebrow-dot {
-    width: 6px; height: 6px;
-    border-radius: 50%;
-    background: #34D399;
-    box-shadow: 0 0 8px #34D399;
-}
-.page-title {
-    font-size: clamp(1.8rem, 4vw, 2.8rem);
-    font-weight: 800;
-    color: #fff;
-    letter-spacing: -.02em;
-    margin-bottom: 10px;
-}
-.page-title span {
-    background: linear-gradient(135deg, #60A5FA, #A78BFA);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-}
-.page-sub {
-    color: rgba(255,255,255,.55);
-    font-size: 15px;
-}
-
-/* ===========================
-   QUICK SEARCH BAR
-=========================== */
-.quick-search-wrap {
-    position: relative; z-index: 1;
-    margin-top: -28px;
-}
-.quick-search {
-    background: var(--surface);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg);
-    border: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    padding: 6px 6px 6px 20px;
-    gap: 0;
-}
-.qs-field {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex: 1;
-    min-width: 0;
-}
-.qs-field svg { color: var(--text-muted); flex-shrink: 0; }
-.qs-field input {
-    border: none; outline: none;
-    font-size: 15px;
-    color: var(--text-primary);
-    background: transparent;
-    width: 100%;
-    font-family: inherit;
-}
-.qs-field input::placeholder { color: var(--text-muted); }
-.qs-sep { width: 1px; height: 28px; background: var(--border); margin: 0 16px; flex-shrink: 0; }
-.qs-btn {
-    display: flex; align-items: center; gap: 8px;
-    background: var(--blue);
-    color: white;
-    border: none;
-    border-radius: var(--radius-md);
-    padding: 11px 22px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    font-family: inherit;
-    transition: background .2s, transform .15s;
-    white-space: nowrap;
-}
-.qs-btn:hover { background: var(--blue-dark); transform: scale(1.02); }
-
-/* ===========================
-   LAYOUT
-=========================== */
-.jobs-layout {
-    display: grid;
-    grid-template-columns: 280px 1fr;
-    gap: 28px;
-    padding: 40px 0 72px;
-    align-items: start;
-}
-
-/* ===========================
-   SIDEBAR
-=========================== */
-.sidebar {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: 24px;
-    position: sticky;
-    top: 20px;
-}
-.sidebar-title {
-    font-size: 16px;
-    font-weight: 800;
-    color: var(--text-primary);
-    margin-bottom: 20px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-.sidebar-title svg { color: var(--blue); }
-
-.filter-group {
-    margin-bottom: 20px;
-    padding-bottom: 20px;
-    border-bottom: 1px solid var(--border);
-}
-.filter-group:last-of-type { border-bottom: none; margin-bottom: 16px; padding-bottom: 0; }
-
-.filter-label {
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: .07em;
-    color: var(--text-muted);
-    margin-bottom: 10px;
-    display: block;
-}
-.filter-input {
-    width: 100%;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 9px 12px;
-    font-size: 14px;
-    font-family: inherit;
-    color: var(--text-primary);
-    background: var(--bg);
-    outline: none;
-    transition: border-color .2s, box-shadow .2s;
-    -webkit-appearance: none;
-    appearance: none;
-}
-.filter-input:focus {
-    border-color: var(--blue);
-    box-shadow: 0 0 0 3px rgba(37,99,235,.12);
-    background: var(--surface);
-}
-
-.salary-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-
-.sidebar-actions { display: flex; flex-direction: column; gap: 8px; }
-
-.btn-filter {
-    display: flex; align-items: center; justify-content: center;
-    gap: 8px;
-    padding: 11px;
-    border-radius: var(--radius-sm);
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    font-family: inherit;
-    border: none;
-    transition: all .2s;
-}
-.btn-filter-primary {
-    background: var(--blue);
-    color: white;
-}
-.btn-filter-primary:hover { background: var(--blue-dark); }
-
-.btn-filter-ghost {
-    background: transparent;
-    color: var(--text-secondary);
-    border: 1px solid var(--border);
-    text-decoration: none;
-}
-.btn-filter-ghost:hover { border-color: var(--text-muted); color: var(--text-primary); }
-
-/* Active filters chips */
-.active-filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 12px;
-}
-.filter-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    background: var(--blue-light);
-    color: var(--blue);
-    font-size: 12px;
-    font-weight: 600;
-    padding: 4px 10px;
-    border-radius: 999px;
-    border: 1px solid var(--blue-mid);
-}
-
-/* ===========================
-   RESULTS AREA
-=========================== */
-.results-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 20px;
-    flex-wrap: wrap;
-    gap: 12px;
-}
-.results-count {
-    font-size: 15px;
-    color: var(--text-secondary);
-}
-.results-count strong {
-    color: var(--blue);
-    font-size: 18px;
-    font-weight: 800;
-}
-
-.sort-wrap {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-.sort-label { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
-.sort-select {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 8px 32px 8px 12px;
-    font-size: 13px;
-    font-family: inherit;
-    color: var(--text-primary);
-    background: var(--surface);
-    outline: none;
-    cursor: pointer;
-    -webkit-appearance: none;
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%2394A3B8' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 10px center;
-    transition: border-color .2s;
-}
-.sort-select:focus { border-color: var(--blue); }
-
-/* ===========================
-   JOB CARD (List Style)
-=========================== */
-.job-list { display: flex; flex-direction: column; gap: 14px; }
-
-.job-row {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: 20px 24px;
-    display: grid;
-    grid-template-columns: 60px 1fr auto;
-    gap: 16px;
-    align-items: center;
-    transition: box-shadow .25s, border-color .25s, transform .2s;
-    position: relative;
-    overflow: hidden;
-}
-.job-row::after {
-    content: '';
-    position: absolute;
-    left: 0; top: 0; bottom: 0;
-    width: 3px;
-    background: linear-gradient(180deg, var(--blue), var(--indigo));
-    opacity: 0;
-    transition: opacity .25s;
-}
-.job-row:hover {
-    box-shadow: var(--shadow-md);
-    border-color: var(--blue-mid);
-    transform: translateX(3px);
-}
-.job-row:hover::after { opacity: 1; }
-
-.job-row-logo {
-    width: 56px; height: 56px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    background: var(--bg);
-    overflow: hidden;
-    flex-shrink: 0;
-}
-.job-row-logo img { width: 100%; height: 100%; object-fit: cover; }
-
-.job-row-body {}
-
-.job-row-title {
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--text-primary);
-    margin-bottom: 5px;
-    transition: color .2s;
-    display: -webkit-box;
-    -webkit-line-clamp: 1;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-.job-row:hover .job-row-title { color: var(--blue); }
-
-.job-row-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 14px;
-    margin-bottom: 10px;
-}
-.job-row-meta-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 13px;
-    color: var(--text-secondary);
-}
-.job-row-meta-item svg { color: var(--text-muted); flex-shrink: 0; }
-.meta-salary { color: #16A34A; font-weight: 600; }
-.meta-salary svg { color: #16A34A; }
-
-.job-row-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.job-row-tag {
-    font-size: 11px;
-    font-weight: 600;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: var(--blue-light);
-    color: var(--blue);
-}
-.job-row-tag-gray {
-    background: #F1F5F9;
-    color: var(--text-secondary);
-}
-
-.job-row-aside {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 10px;
-    min-width: 120px;
-}
-.job-row-time {
-    font-size: 12px;
-    color: var(--text-muted);
-    white-space: nowrap;
-}
-.job-row-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    border: 1.5px solid var(--blue);
-    color: var(--blue);
-    padding: 8px 16px;
-    border-radius: var(--radius-sm);
-    font-size: 13px;
-    font-weight: 600;
-    transition: all .2s;
-    white-space: nowrap;
-}
-.job-row:hover .job-row-btn {
-    background: var(--blue);
-    color: white;
-}
-
-/* ===========================
-   EMPTY STATE
-=========================== */
-.empty-state {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: 72px 40px;
-    text-align: center;
-}
-.empty-state-icon {
-    width: 72px; height: 72px;
-    border-radius: var(--radius-md);
-    background: var(--blue-light);
-    display: flex; align-items: center; justify-content: center;
-    margin: 0 auto 20px;
-}
-.empty-state-icon svg { color: var(--blue); }
-.empty-state h4 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
-.empty-state p { font-size: 14px; color: var(--text-secondary); margin-bottom: 24px; }
-.btn-primary-solid {
-    display: inline-flex; align-items: center; gap: 8px;
-    background: var(--blue);
-    color: white;
-    padding: 11px 24px;
-    border-radius: var(--radius-sm);
-    font-size: 14px;
-    font-weight: 600;
-    transition: background .2s;
-}
-.btn-primary-solid:hover { background: var(--blue-dark); color: white; }
-
-/* ===========================
-   PAGINATION
-=========================== */
-.pagination-wrap {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 6px;
-    padding-top: 32px;
-}
-.pag-btn {
-    display: flex; align-items: center; justify-content: center;
-    width: 38px; height: 38px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--text-secondary);
-    font-size: 14px;
-    font-weight: 600;
-    transition: all .2s;
-}
-.pag-btn:hover { border-color: var(--blue); color: var(--blue); }
-.pag-btn.active { background: var(--blue); border-color: var(--blue); color: white; }
-.pag-btn.pag-arrow { color: var(--text-muted); }
-.pag-btn.pag-arrow:hover { color: var(--blue); }
-
-/* ===========================
-   RESPONSIVE
-=========================== */
-@@media (max-width: 992px) {
-    .jobs-layout { grid-template-columns: 1fr; }
-    .sidebar { position: static; }
-    .quick-search { flex-wrap: wrap; gap: 10px; padding: 14px 16px; }
-    .qs-sep { display: none; }
-    .qs-btn { width: 100%; justify-content: center; }
-}
-@@media (max-width: 768px) {
-    .job-row { grid-template-columns: 48px 1fr; }
-    .job-row-aside { display: none; }
-    .page-header { padding: 36px 0 48px; }
-}
-@@media (max-width: 480px) {
-    .job-row-meta { gap: 8px; }
-}
-
-@@keyframes fadeUp {
-    from{opacity:0;transform:translateY(16px);}
-    to{opacity:1;transform:translateY(0);}
-}
-.job-row { animation: fadeUp .4s ease both; }
-.job-row:nth-child(1){animation-delay:.03s}
-.job-row:nth-child(2){animation-delay:.06s}
-.job-row:nth-child(3){animation-delay:.09s}
-.job-row:nth-child(4){animation-delay:.12s}
-.job-row:nth-child(5){animation-delay:.15s}
-.job-row:nth-child(6){animation-delay:.18s}
-.job-row:nth-child(7){animation-delay:.21s}
-.job-row:nth-child(8){animation-delay:.24s}
-.job-row:nth-child(9){animation-delay:.27s}
-.job-row:nth-child(10){animation-delay:.30s}
-</style>
 
 <!-- PAGE HEADER -->
 <div class="page-header">
@@ -552,22 +28,34 @@ img{display:block;}
     <div class="container">
         <form method="get" action="/jobs" class="quick-search">
             <div class="qs-field">
-                <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M15 15l-3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                    <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.5" />
+                    <path d="M15 15l-3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
                 <input type="text" name="keyword" value="@Model.Keyword" placeholder="Vị trí, kỹ năng, công ty...">
             </div>
             <div class="qs-sep"></div>
             <div class="qs-field">
-                <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M10 2C7.24 2 5 4.24 5 7c0 4.25 5 11 5 11s5-6.75 5-11c0-2.76-2.24-5-5-5zm0 6.5A1.5 1.5 0 1 1 10 5a1.5 1.5 0 0 1 0 3.5z" fill="currentColor" opacity=".5"/></svg>
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                    <path
+                    d="M10 2C7.24 2 5 4.24 5 7c0 4.25 5 11 5 11s5-6.75 5-11c0-2.76-2.24-5-5-5zm0 6.5A1.5 1.5 0 1 1 10 5a1.5 1.5 0 0 1 0 3.5z"
+                    fill="currentColor" opacity=".5" />
+                </svg>
                 <input type="text" name="location" value="@Model.Location" placeholder="Hà Nội, TP.HCM, Đà Nẵng...">
             </div>
+            @* Giữ lại các filter hiện tại khi search nhanh *@
             <input type="hidden" name="jobType" value="@Model.JobType" />
             <input type="hidden" name="experienceLevel" value="@Model.ExperienceLevel" />
             <input type="hidden" name="salaryMin" value="@Model.SalaryMin" />
             <input type="hidden" name="salaryMax" value="@Model.SalaryMax" />
             <input type="hidden" name="sort" value="@Model.Sort" />
+            <input type="hidden" name="pageSize" value="@Model.PageSize" />
             <input type="hidden" name="page" value="1" />
             <button type="submit" class="qs-btn">
-                <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6" stroke="white" stroke-width="2"/><path d="M15 15l-3-3" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                    <circle cx="9" cy="9" r="6" stroke="white" stroke-width="2" />
+                    <path d="M15 15l-3-3" stroke="white" stroke-width="2" stroke-linecap="round" />
+                </svg>
                 Tìm kiếm
             </button>
         </form>
@@ -581,7 +69,9 @@ img{display:block;}
         <!-- SIDEBAR -->
         <aside class="sidebar">
             <div class="sidebar-title">
-                <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M3 5h14M6 10h8M9 15h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                    <path d="M3 5h14M6 10h8M9 15h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
                 Bộ lọc
             </div>
 
@@ -589,11 +79,13 @@ img{display:block;}
                 <input type="hidden" name="keyword" value="@Model.Keyword" />
                 <input type="hidden" name="location" value="@Model.Location" />
                 <input type="hidden" name="sort" value="@Model.Sort" />
+                @* FIX: thêm pageSize để không bị mất khi submit filter *@
+                <input type="hidden" name="pageSize" value="@Model.PageSize" />
                 <input type="hidden" name="page" value="1" />
 
                 <div class="filter-group">
                     <span class="filter-label">Loại hình công việc</span>
-                    <select name="jobType" class="filter-input" onchange="this.form.submit()">
+                    <select name="jobType" class="filter-input">
                         <option value="">Tất cả loại hình</option>
                         @foreach (var type in Model.JobTypes)
                         {
@@ -604,11 +96,12 @@ img{display:block;}
 
                 <div class="filter-group">
                     <span class="filter-label">Kinh nghiệm</span>
-                    <select name="experienceLevel" class="filter-input" onchange="this.form.submit()">
+                    <select name="experienceLevel" class="filter-input">
                         <option value="">Tất cả cấp độ</option>
                         @foreach (var level in Model.ExperienceLevels)
                         {
-                            <option value="@level.Value" selected="@(level.Value == Model.ExperienceLevel)">@level.Text</option>
+                            <option value="@level.Value" selected="@(level.Value == Model.ExperienceLevel)">@level.Text
+                            </option>
                         }
                     </select>
                 </div>
@@ -616,18 +109,26 @@ img{display:block;}
                 <div class="filter-group">
                     <span class="filter-label">Mức lương (triệu VND)</span>
                     <div class="salary-row">
-                        <input type="number" class="filter-input" name="salaryMin" value="@Model.SalaryMin" placeholder="Tối thiểu">
-                        <input type="number" class="filter-input" name="salaryMax" value="@Model.SalaryMax" placeholder="Tối đa">
+                        <input type="number" class="filter-input" name="salaryMin" value="@Model.SalaryMin"
+                               placeholder="Tối thiểu">
+                        <input type="number" class="filter-input" name="salaryMax" value="@Model.SalaryMax"
+                               placeholder="Tối đa">
                     </div>
                 </div>
 
                 <div class="sidebar-actions">
                     <button type="submit" class="btn-filter btn-filter-primary">
-                        <svg width="15" height="15" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6" stroke="white" stroke-width="1.8"/><path d="M15 15l-3-3" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>
+                        <svg width="15" height="15" viewBox="0 0 20 20" fill="none">
+                            <circle cx="9" cy="9" r="6" stroke="white" stroke-width="1.8" />
+                            <path d="M15 15l-3-3" stroke="white" stroke-width="1.8" stroke-linecap="round" />
+                        </svg>
                         Áp dụng bộ lọc
                     </button>
                     <a href="/jobs" class="btn-filter btn-filter-ghost">
-                        <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                        <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+                            <path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="1.5"
+                                  stroke-linecap="round" />
+                        </svg>
                         Xóa bộ lọc
                     </a>
                 </div>
@@ -655,7 +156,8 @@ img{display:block;}
 
             @if (!string.IsNullOrEmpty(Model.ErrorMessage))
             {
-                <div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:var(--radius-sm);padding:14px 18px;color:#DC2626;font-size:14px;margin-bottom:16px;">
+                <div
+                    style="background:#FEF2F2;border:1px solid #FECACA;border-radius:var(--radius-sm);padding:14px 18px;color:#DC2626;font-size:14px;margin-bottom:16px;">
                     @Model.ErrorMessage
                 </div>
             }
@@ -683,24 +185,42 @@ img{display:block;}
                                 <div class="job-row-title">@job.Title</div>
                                 <div class="job-row-meta">
                                     <span class="job-row-meta-item">
-                                        <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M3 5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v8H3V5z" stroke="currentColor" stroke-width="1.2"/><path d="M1 13h14" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                                        <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                                            <path d="M3 5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v8H3V5z" stroke="currentColor"
+                                                  stroke-width="1.2" />
+                                            <path d="M1 13h14" stroke="currentColor" stroke-width="1.2"
+                                                  stroke-linecap="round" />
+                                        </svg>
                                         @(string.IsNullOrEmpty(job.CompanyName) ? "Đang cập nhật" : job.CompanyName)
                                     </span>
                                     <span class="job-row-meta-item">
-                                        <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M8 1.5A3.5 3.5 0 0 0 4.5 5C4.5 8.5 8 14.5 8 14.5S11.5 8.5 11.5 5A3.5 3.5 0 0 0 8 1.5zm0 5A1.5 1.5 0 1 1 8 3a1.5 1.5 0 0 1 0 3z" fill="currentColor" opacity=".5"/></svg>
+                                        <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                                            <path
+                                            d="M8 1.5A3.5 3.5 0 0 0 4.5 5C4.5 8.5 8 14.5 8 14.5S11.5 8.5 11.5 5A3.5 3.5 0 0 0 8 1.5zm0 5A1.5 1.5 0 1 1 8 3a1.5 1.5 0 0 1 0 3z"
+                                            fill="currentColor" opacity=".5" />
+                                        </svg>
                                         @(string.IsNullOrEmpty(job.Location) ? "Đang cập nhật" : job.Location)
                                     </span>
-                                    @if (job.SalaryFrom.HasValue && job.SalaryTo.HasValue && job.SalaryFrom > 0 && job.SalaryTo > 0)
+                                    @if (job.SalaryFrom.HasValue && job.SalaryTo.HasValue && job.SalaryFrom > 0 && job.SalaryTo
+                                                                > 0)
                                     {
                                         <span class="job-row-meta-item meta-salary">
-                                            <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.2"/><path d="M8 4v8M6 6h3a1 1 0 0 1 0 2H6v2h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                                            <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                                                <circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.2" />
+                                                <path d="M8 4v8M6 6h3a1 1 0 0 1 0 2H6v2h4" stroke="currentColor" stroke-width="1.2"
+                                                      stroke-linecap="round" />
+                                            </svg>
                                             @job.SalaryFrom.Value.ToString("N0") – @job.SalaryTo.Value.ToString("N0") tr
                                         </span>
                                     }
                                     else
                                     {
                                         <span class="job-row-meta-item meta-salary">
-                                            <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.2"/><path d="M8 4v8M6 6h3a1 1 0 0 1 0 2H6v2h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                                            <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                                                <circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.2" />
+                                                <path d="M8 4v8M6 6h3a1 1 0 0 1 0 2H6v2h4" stroke="currentColor" stroke-width="1.2"
+                                                      stroke-linecap="round" />
+                                            </svg>
                                             Thỏa thuận
                                         </span>
                                     }
@@ -716,12 +236,19 @@ img{display:block;}
                                     var daysAgo = (DateTime.UtcNow - job.CreatedAt).Days;
                                 }
                                 <span class="job-row-time">
-                                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" style="display:inline;vertical-align:middle;margin-right:3px"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.2"/><path d="M8 5v3l2 2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none"
+                                         style="display:inline;vertical-align:middle;margin-right:3px">
+                                        <circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.2" />
+                                        <path d="M8 5v3l2 2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+                                    </svg>
                                     @(daysAgo == 0 ? "Hôm nay" : daysAgo + " ngày trước")
                                 </span>
                                 <span class="job-row-btn">
                                     Xem chi tiết
-                                    <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M4 10h12M10 4l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                    <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+                                        <path d="M4 10h12M10 4l6 6-6 6" stroke="currentColor" stroke-width="1.5"
+                                              stroke-linecap="round" stroke-linejoin="round" />
+                                    </svg>
                                 </span>
                             </div>
                         </a>
@@ -731,64 +258,80 @@ img{display:block;}
                 <!-- Pagination -->
                 @if (Model.Jobs.TotalPages > 1)
                 {
+                    @* FIX: dùng Model.Page (từ PageModel) thay vì Model.Jobs.Page vì Jobs.Page có thể = 0 nếu API không trả về
+            *@
+                    var currentPage = Model.Jobs.Page > 0 ? Model.Jobs.Page : Model.Page;
+
                     <div class="pagination-wrap">
-                        @if (Model.Jobs.Page > 1)
+                        @if (currentPage > 1)
                         {
-                            <a class="pag-btn pag-arrow"
-                               asp-page="./Index"
-                               asp-route-keyword="@Model.Keyword"
-                               asp-route-location="@Model.Location"
-                               asp-route-jobType="@Model.JobType"
-                               asp-route-experienceLevel="@Model.ExperienceLevel"
-                               asp-route-salaryMin="@Model.SalaryMin"
-                               asp-route-salaryMax="@Model.SalaryMax"
-                               asp-route-sort="@Model.Sort"
-                               asp-route-page="@(Model.Jobs.Page - 1)">
-                                <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M12 4l-6 6 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <a class="pag-btn pag-arrow" asp-page="./Index" asp-route-keyword="@Model.Keyword"
+                                   asp-route-location="@Model.Location" asp-route-jobType="@Model.JobType"
+                                   asp-route-experienceLevel="@Model.ExperienceLevel" asp-route-salaryMin="@Model.SalaryMin"
+                                   asp-route-salaryMax="@Model.SalaryMax" asp-route-sort="@Model.Sort"
+                                   asp-route-pageSize="@Model.PageSize" asp-route-page="@(currentPage - 1)">
+                                <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+                                    <path d="M12 4l-6 6 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                                          stroke-linejoin="round" />
+                                </svg>
                             </a>
                         }
 
                         @{
-                            int start = Math.Max(1, Model.Jobs.Page - 2);
-                            int end   = Math.Min(Model.Jobs.TotalPages, start + 4);
-                        }
-                        @if (start > 1)
-                        {
-                            <a class="pag-btn" asp-page="./Index" asp-route-page="1" asp-route-keyword="@Model.Keyword" asp-route-sort="@Model.Sort">1</a>
-                            if (start > 2) { <span style="color:var(--text-muted);font-size:14px;padding:0 4px">…</span> }
-                        }
-                        @for (int i = start; i <= end; i++)
-                        {
-                            <a class="pag-btn @(i == Model.Jobs.Page ? "active" : "")"
-                               asp-page="./Index"
-                               asp-route-keyword="@Model.Keyword"
-                               asp-route-location="@Model.Location"
-                               asp-route-jobType="@Model.JobType"
-                               asp-route-experienceLevel="@Model.ExperienceLevel"
-                               asp-route-salaryMin="@Model.SalaryMin"
-                               asp-route-salaryMax="@Model.SalaryMax"
-                               asp-route-sort="@Model.Sort"
-                               asp-route-page="@i">@i</a>
-                        }
-                        @if (end < Model.Jobs.TotalPages)
-                        {
-                            if (end < Model.Jobs.TotalPages - 1) { <span style="color:var(--text-muted);font-size:14px;padding:0 4px">…</span> }
-                            <a class="pag-btn" asp-page="./Index" asp-route-page="@Model.Jobs.TotalPages" asp-route-keyword="@Model.Keyword" asp-route-sort="@Model.Sort">@Model.Jobs.TotalPages</a>
+                            int start = Math.Max(1, currentPage - 2);
+                            int end = Math.Min(Model.Jobs.TotalPages, start + 4);
+                            // điều chỉnh start nếu end bị cắt để luôn hiển thị đủ 5 trang khi có thể
+                            if (end - start < 4)
+                                start = Math.Max(1, end - 4);
                         }
 
-                        @if (Model.Jobs.Page < Model.Jobs.TotalPages)
+                        @if (start > 1)
                         {
-                            <a class="pag-btn pag-arrow"
-                               asp-page="./Index"
-                               asp-route-keyword="@Model.Keyword"
-                               asp-route-location="@Model.Location"
-                               asp-route-jobType="@Model.JobType"
-                               asp-route-experienceLevel="@Model.ExperienceLevel"
-                               asp-route-salaryMin="@Model.SalaryMin"
-                               asp-route-salaryMax="@Model.SalaryMax"
-                               asp-route-sort="@Model.Sort"
-                               asp-route-page="@(Model.Jobs.Page + 1)">
-                                <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <a class="pag-btn" asp-page="./Index" asp-route-keyword="@Model.Keyword"
+                               asp-route-location="@Model.Location" asp-route-jobType="@Model.JobType"
+                               asp-route-experienceLevel="@Model.ExperienceLevel" asp-route-salaryMin="@Model.SalaryMin"
+                               asp-route-salaryMax="@Model.SalaryMax" asp-route-sort="@Model.Sort"
+                               asp-route-pageSize="@Model.PageSize" asp-route-page="1">1</a>
+                            if (start > 2)
+                            {
+                                <span style="color:var(--text-muted);font-size:14px;padding:0 4px">…</span>
+                            }
+                        }
+
+                        @for (int i = start; i <= end; i++)
+                        {
+                            <a class="pag-btn @(i == currentPage ? "active" : "")" asp-page="./Index"
+                               asp-route-keyword="@Model.Keyword" asp-route-location="@Model.Location"
+                               asp-route-jobType="@Model.JobType" asp-route-experienceLevel="@Model.ExperienceLevel"
+                               asp-route-salaryMin="@Model.SalaryMin" asp-route-salaryMax="@Model.SalaryMax"
+                               asp-route-sort="@Model.Sort" asp-route-pageSize="@Model.PageSize" asp-route-page="@i">@i</a>
+                        }
+
+                        @if (end < Model.Jobs.TotalPages)
+                        {
+                            if (end < Model.Jobs.TotalPages - 1)
+                            {
+                                <span style="color:var(--text-muted);font-size:14px;padding:0 4px">…</span>
+                            }
+                            <a class="pag-btn" asp-page="./Index" asp-route-keyword="@Model.Keyword"
+                               asp-route-location="@Model.Location" asp-route-jobType="@Model.JobType"
+                               asp-route-experienceLevel="@Model.ExperienceLevel" asp-route-salaryMin="@Model.SalaryMin"
+                               asp-route-salaryMax="@Model.SalaryMax" asp-route-sort="@Model.Sort"
+                               asp-route-pageSize="@Model.PageSize"
+                               asp-route-page="@Model.Jobs.TotalPages">@Model.Jobs.TotalPages</a>
+                        }
+
+                        @if (currentPage < Model.Jobs.TotalPages)
+                        {
+                            <a class="pag-btn pag-arrow" asp-page="./Index" asp-route-keyword="@Model.Keyword"
+                                   asp-route-location="@Model.Location" asp-route-jobType="@Model.JobType"
+                                   asp-route-experienceLevel="@Model.ExperienceLevel" asp-route-salaryMin="@Model.SalaryMin"
+                                   asp-route-salaryMax="@Model.SalaryMax" asp-route-sort="@Model.Sort"
+                                   asp-route-pageSize="@Model.PageSize" asp-route-page="@(currentPage + 1)">
+                                <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+                                    <path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                                          stroke-linejoin="round" />
+                                </svg>
                             </a>
                         }
                     </div>
@@ -798,12 +341,18 @@ img{display:block;}
             {
                 <div class="empty-state">
                     <div class="empty-state-icon">
-                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><rect x="2" y="7" width="20" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" stroke="currentColor" stroke-width="1.5"/></svg>
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+                            <rect x="2" y="7" width="20" height="14" rx="2" stroke="currentColor" stroke-width="1.5" />
+                            <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" stroke="currentColor" stroke-width="1.5" />
+                        </svg>
                     </div>
                     <h4>Không tìm thấy việc làm phù hợp</h4>
                     <p>Thử thay đổi từ khóa tìm kiếm hoặc xóa bớt bộ lọc</p>
                     <a href="/jobs" class="btn-primary-solid">
-                        <svg width="15" height="15" viewBox="0 0 20 20" fill="none"><path d="M4 10h12M10 4l6 6-6 6" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <svg width="15" height="15" viewBox="0 0 20 20" fill="none">
+                            <path d="M4 10h12M10 4l6 6-6 6" stroke="white" stroke-width="1.5" stroke-linecap="round"
+                                  stroke-linejoin="round" />
+                        </svg>
                         Xem tất cả việc làm
                     </a>
                 </div>
@@ -813,12 +362,12 @@ img{display:block;}
 </div>
 
 @section Scripts {
-<script>
-function updateSort(val) {
-    const url = new URL(window.location.href);
-    url.searchParams.set('sort', val);
-    url.searchParams.set('page', '1');
-    return url.toString();
-}
-</script>
+    <script>
+        function updateSort(val) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('sort', val);
+            url.searchParams.set('page', '1');
+            return url.toString();
+        }
+    </script>
 }

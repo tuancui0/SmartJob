@@ -37,6 +37,25 @@ namespace api.Services.Frontend
             }
         }
 
+        private static JobListDto NormalizeJobList(JobListDto job)
+        {
+            job.CompanyLogo = MediaPathHelper.Normalize(job.CompanyLogo);
+            return job;
+        }
+
+        private static JobDetailDto? NormalizeJobDetail(JobDetailDto? job)
+        {
+            if (job == null) return null;
+            job.CompanyLogo = MediaPathHelper.Normalize(job.CompanyLogo);
+            return job;
+        }
+
+        private static JobApplicationDto NormalizeApplication(JobApplicationDto application)
+        {
+            application.CompanyLogo = MediaPathHelper.Normalize(application.CompanyLogo) ?? string.Empty;
+            return application;
+        }
+
         // ==================== PUBLIC JOB APIs ====================
 
         public async Task<ApiResponse<PagedResult<JobListDto>>> GetPublicJobsAsync(
@@ -83,6 +102,10 @@ namespace api.Services.Frontend
                         firstData.TryGetProperty("data", out var secondData))
                     {
                         var result = JsonSerializer.Deserialize<PagedResult<JobListDto>>(secondData.ToString(), _jsonOptions);
+                        if (result?.Items != null)
+                        {
+                            result.Items = result.Items.Select(NormalizeJobList).ToList();
+                        }
                         return new ApiResponse<PagedResult<JobListDto>>
                         {
                             Success = true,
@@ -116,7 +139,7 @@ namespace api.Services.Frontend
                     if (root.TryGetProperty("data", out var firstData) &&
                         firstData.TryGetProperty("data", out var secondData))
                     {
-                        var result = JsonSerializer.Deserialize<JobDetailDto>(secondData.ToString(), _jsonOptions);
+                        var result = NormalizeJobDetail(JsonSerializer.Deserialize<JobDetailDto>(secondData.ToString(), _jsonOptions));
                         return new ApiResponse<JobDetailDto>
                         {
                             Success = true,
@@ -191,6 +214,10 @@ namespace api.Services.Frontend
                         firstData.TryGetProperty("data", out var secondData))
                     {
                         var result = JsonSerializer.Deserialize<PagedResult<JobApplicationDto>>(secondData.ToString(), _jsonOptions);
+                        if (result?.Items != null)
+                        {
+                            result.Items = result.Items.Select(NormalizeApplication).ToList();
+                        }
                         return new ApiResponse<PagedResult<JobApplicationDto>>
                         {
                             Success = true,
@@ -210,148 +237,152 @@ namespace api.Services.Frontend
         }
 
         public async Task<ApiResponse> SaveJobAsync(int jobId)
-{
-    try
-    {
-        AddAuthorizationHeader();
-        var response = await _httpClient.PostAsync($"/api/job/{jobId}/save", null);
-        var content = await response.Content.ReadAsStringAsync();
-        var result = JsonSerializer.Deserialize<ApiResponse>(content, _jsonOptions);
-
-        if (response.IsSuccessStatusCode)
-            return result ?? new ApiResponse { Success = true };
-
-        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-            return new ApiResponse { Success = false, Message = "Vui lòng đăng nhập để lưu việc làm" };
-
-        return result ?? new ApiResponse { Success = false, Message = $"Lỗi: {response.StatusCode}" };
-    }
-    catch (Exception ex)
-    {
-        _logger.LogError(ex, $"Lỗi khi lưu job {jobId}");
-        return new ApiResponse { Success = false, Message = ex.Message };
-    }
-}
-
-public async Task<ApiResponse> UnsaveJobAsync(int jobId)
-{
-    try
-    {
-        AddAuthorizationHeader();
-        var response = await _httpClient.DeleteAsync($"/api/job/{jobId}/save");
-        var content = await response.Content.ReadAsStringAsync();
-
-        if (response.IsSuccessStatusCode)
         {
-            using var doc = JsonDocument.Parse(content);
-            var root = doc.RootElement;
-
-            if (root.TryGetProperty("data", out var firstData) &&
-                firstData.TryGetProperty("data", out var secondData))
+            try
             {
-                var success = secondData.TryGetProperty("success", out var s) && s.GetBoolean();
-                var message = secondData.TryGetProperty("message", out var m) ? m.GetString() : "";
-                if (success) return new ApiResponse { Success = true, Message = message ?? "Đã bỏ lưu việc làm" };
+                AddAuthorizationHeader();
+                var response = await _httpClient.PostAsync($"/api/job/{jobId}/save", null);
+                var content = await response.Content.ReadAsStringAsync();
+                var result = JsonSerializer.Deserialize<ApiResponse>(content, _jsonOptions);
+
+                if (response.IsSuccessStatusCode)
+                    return result ?? new ApiResponse { Success = true };
+
+                if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                    return new ApiResponse { Success = false, Message = "Vui lòng đăng nhập để lưu việc làm" };
+
+                return result ?? new ApiResponse { Success = false, Message = $"Lỗi: {response.StatusCode}" };
             }
-
-            var result = JsonSerializer.Deserialize<ApiResponse>(content, _jsonOptions);
-            if (result?.Success == true) return result;
-        }
-
-        return new ApiResponse { Success = false, Message = $"Lỗi: {response.StatusCode}" };
-    }
-    catch (Exception ex)
-    {
-        _logger.LogError(ex, $"Lỗi khi bỏ lưu job {jobId}");
-        return new ApiResponse { Success = false, Message = ex.Message };
-    }
-}
-
-public async Task<ApiResponse<PagedResult<JobListDto>>> GetSavedJobsAsync(int page = 1, int pageSize = 20)
-{
-    try
-    {
-        AddAuthorizationHeader();
-        var response = await _httpClient.GetAsync($"/api/job/saved?page={page}&pageSize={pageSize}");
-        var content = await response.Content.ReadAsStringAsync();
-
-        if (!response.IsSuccessStatusCode)
-        {
-            return new ApiResponse<PagedResult<JobListDto>>
+            catch (Exception ex)
             {
-                Success = false,
-                Message = $"API trả về lỗi: {response.StatusCode}"
-            };
-        }
-
-        using var doc = JsonDocument.Parse(content);
-        var root = doc.RootElement;
-
-        // Cấu trúc: data.data (2 lớp)
-        var firstData = root.GetProperty("data");
-        var secondData = firstData.GetProperty("data");
-
-        var result = JsonSerializer.Deserialize<PagedResult<JobListDto>>(secondData.ToString(), _jsonOptions);
-        
-        if (result != null)
-        {
-            return new ApiResponse<PagedResult<JobListDto>>
-            {
-                Success = true,
-                Data = result,
-                Message = "Lấy danh sách việc làm đã lưu thành công"
-            };
-        }
-
-        return new ApiResponse<PagedResult<JobListDto>>
-        {
-            Success = false,
-            Message = "Không thể parse dữ liệu từ server"
-        };
-    }
-    catch (Exception ex)
-    {
-        _logger.LogError(ex, "Lỗi trong GetSavedJobsAsync");
-        return new ApiResponse<PagedResult<JobListDto>>
-        {
-            Success = false,
-            Message = ex.Message
-        };
-    }
-}
-public async Task<ApiResponse<bool>> IsJobSavedAsync(int jobId)
-{
-    try
-    {
-        AddAuthorizationHeader();
-        var response = await _httpClient.GetAsync($"/api/job/{jobId}/is-saved");
-        var content = await response.Content.ReadAsStringAsync();
-
-        if (response.IsSuccessStatusCode)
-        {
-            using var doc = JsonDocument.Parse(content);
-            var root = doc.RootElement;
-
-            if (root.TryGetProperty("data", out var firstData) &&
-                firstData.TryGetProperty("data", out var secondData))
-            {
-                if (secondData.ValueKind == JsonValueKind.True || secondData.ValueKind == JsonValueKind.False)
-                    return new ApiResponse<bool> { Success = true, Data = secondData.GetBoolean() };
+                _logger.LogError(ex, $"Lỗi khi lưu job {jobId}");
+                return new ApiResponse { Success = false, Message = ex.Message };
             }
-
-            if (root.TryGetProperty("data", out var data) &&
-                (data.ValueKind == JsonValueKind.True || data.ValueKind == JsonValueKind.False))
-                return new ApiResponse<bool> { Success = true, Data = data.GetBoolean() };
         }
 
-        return new ApiResponse<bool> { Success = false, Data = false };
-    }
-    catch (Exception ex)
-    {
-        _logger.LogError(ex, $"Error checking saved status for job {jobId}");
-        return new ApiResponse<bool> { Success = false, Data = false, Message = ex.Message };
-    }
-}
+        public async Task<ApiResponse> UnsaveJobAsync(int jobId)
+        {
+            try
+            {
+                AddAuthorizationHeader();
+                var response = await _httpClient.DeleteAsync($"/api/job/{jobId}/save");
+                var content = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    using var doc = JsonDocument.Parse(content);
+                    var root = doc.RootElement;
+
+                    if (root.TryGetProperty("data", out var firstData) &&
+                        firstData.TryGetProperty("data", out var secondData))
+                    {
+                        var success = secondData.TryGetProperty("success", out var s) && s.GetBoolean();
+                        var message = secondData.TryGetProperty("message", out var m) ? m.GetString() : "";
+                        if (success) return new ApiResponse { Success = true, Message = message ?? "Đã bỏ lưu việc làm" };
+                    }
+
+                    var result = JsonSerializer.Deserialize<ApiResponse>(content, _jsonOptions);
+                    if (result?.Success == true) return result;
+                }
+
+                return new ApiResponse { Success = false, Message = $"Lỗi: {response.StatusCode}" };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"Lỗi khi bỏ lưu job {jobId}");
+                return new ApiResponse { Success = false, Message = ex.Message };
+            }
+        }
+
+        public async Task<ApiResponse<PagedResult<JobListDto>>> GetSavedJobsAsync(int page = 1, int pageSize = 20)
+        {
+            try
+            {
+                AddAuthorizationHeader();
+                var response = await _httpClient.GetAsync($"/api/job/saved?page={page}&pageSize={pageSize}");
+                var content = await response.Content.ReadAsStringAsync();
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    return new ApiResponse<PagedResult<JobListDto>>
+                    {
+                        Success = false,
+                        Message = $"API trả về lỗi: {response.StatusCode}"
+                    };
+                }
+
+                using var doc = JsonDocument.Parse(content);
+                var root = doc.RootElement;
+
+                // Cấu trúc: data.data (2 lớp)
+                var firstData = root.GetProperty("data");
+                var secondData = firstData.GetProperty("data");
+
+                var result = JsonSerializer.Deserialize<PagedResult<JobListDto>>(secondData.ToString(), _jsonOptions);
+                if (result?.Items != null)
+                {
+                    result.Items = result.Items.Select(NormalizeJobList).ToList();
+                }
+
+                if (result != null)
+                {
+                    return new ApiResponse<PagedResult<JobListDto>>
+                    {
+                        Success = true,
+                        Data = result,
+                        Message = "Lấy danh sách việc làm đã lưu thành công"
+                    };
+                }
+
+                return new ApiResponse<PagedResult<JobListDto>>
+                {
+                    Success = false,
+                    Message = "Không thể parse dữ liệu từ server"
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Lỗi trong GetSavedJobsAsync");
+                return new ApiResponse<PagedResult<JobListDto>>
+                {
+                    Success = false,
+                    Message = ex.Message
+                };
+            }
+        }
+        public async Task<ApiResponse<bool>> IsJobSavedAsync(int jobId)
+        {
+            try
+            {
+                AddAuthorizationHeader();
+                var response = await _httpClient.GetAsync($"/api/job/{jobId}/is-saved");
+                var content = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    using var doc = JsonDocument.Parse(content);
+                    var root = doc.RootElement;
+
+                    if (root.TryGetProperty("data", out var firstData) &&
+                        firstData.TryGetProperty("data", out var secondData))
+                    {
+                        if (secondData.ValueKind == JsonValueKind.True || secondData.ValueKind == JsonValueKind.False)
+                            return new ApiResponse<bool> { Success = true, Data = secondData.GetBoolean() };
+                    }
+
+                    if (root.TryGetProperty("data", out var data) &&
+                        (data.ValueKind == JsonValueKind.True || data.ValueKind == JsonValueKind.False))
+                        return new ApiResponse<bool> { Success = true, Data = data.GetBoolean() };
+                }
+
+                return new ApiResponse<bool> { Success = false, Data = false };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"Error checking saved status for job {jobId}");
+                return new ApiResponse<bool> { Success = false, Data = false, Message = ex.Message };
+            }
+        }
 
         public async Task<ApiResponse<bool>> HasAppliedAsync(int jobId)
         {
@@ -515,40 +546,54 @@ public async Task<ApiResponse<bool>> IsJobSavedAsync(int jobId)
         }
 
         public async Task<ApiResponse<JobDetailDto>> UpdateJobAsync(int id, JobUpdateDto dto)
+{
+    try
+    {
+        AddAuthorizationHeader();
+        var response = await _httpClient.PutAsJsonAsync($"/api/job/employer/{id}", dto);
+        var content = await response.Content.ReadAsStringAsync();
+        
+        _logger.LogInformation("UpdateJobAsync response: {Content}", content);
+
+        if (response.IsSuccessStatusCode)
         {
-            try
-            {
-                AddAuthorizationHeader();
-                var response = await _httpClient.PutAsJsonAsync($"/api/job/employer/{id}", dto);
-                var content = await response.Content.ReadAsStringAsync();
+            using var doc = JsonDocument.Parse(content);
+            var root = doc.RootElement;
 
-                if (response.IsSuccessStatusCode)
+            // Cấu trúc: data.data (2 lớp)
+            if (root.TryGetProperty("data", out var firstData) &&
+                firstData.TryGetProperty("data", out var secondData))
+            {
+                var result = JsonSerializer.Deserialize<JobDetailDto>(secondData.ToString(), _jsonOptions);
+                return new ApiResponse<JobDetailDto>
                 {
-                    using var doc = JsonDocument.Parse(content);
-                    var root = doc.RootElement;
-
-                    if (root.TryGetProperty("data", out var firstData) &&
-                        firstData.TryGetProperty("data", out var secondData))
-                    {
-                        var result = JsonSerializer.Deserialize<JobDetailDto>(secondData.ToString(), _jsonOptions);
-                        return new ApiResponse<JobDetailDto>
-                        {
-                            Success = true,
-                            Data = result,
-                            Message = "Cập nhật tin thành công"
-                        };
-                    }
-                }
-
-                return new ApiResponse<JobDetailDto> { Success = false, Message = "Cập nhật thất bại" };
+                    Success = true,
+                    Data = result,
+                    Message = "Cập nhật tin thành công"
+                };
             }
-            catch (Exception ex)
+            
+            // Fallback: nếu chỉ có 1 lớp data
+            if (root.TryGetProperty("data", out var singleData))
             {
-                _logger.LogError(ex, $"Error in UpdateJobAsync for job {id}");
-                return new ApiResponse<JobDetailDto> { Success = false, Message = ex.Message };
+                var result = JsonSerializer.Deserialize<JobDetailDto>(singleData.ToString(), _jsonOptions);
+                return new ApiResponse<JobDetailDto>
+                {
+                    Success = true,
+                    Data = result,
+                    Message = "Cập nhật tin thành công"
+                };
             }
         }
 
+        return new ApiResponse<JobDetailDto> { Success = false, Message = "Cập nhật thất bại" };
+    }
+    catch (Exception ex)
+    {
+        _logger.LogError(ex, $"Error in UpdateJobAsync for job {id}");
+        return new ApiResponse<JobDetailDto> { Success = false, Message = ex.Message };
+    }
+}
         public async Task<ApiResponse> DeleteJobAsync(int id)
         {
             try
@@ -585,108 +630,116 @@ public async Task<ApiResponse<bool>> IsJobSavedAsync(int jobId)
 
         public async Task<ApiResponse<PagedResult<JobApplicationDto>>> GetJobApplicantsAsync(
     int jobId, string? status = null, string? sort = "applied_date_desc", int page = 1, int pageSize = 20)
-{
-    try
-    {
-        AddAuthorizationHeader();
-        var query = $"?status={status}&sort={sort}&page={page}&pageSize={pageSize}";
-        var response = await _httpClient.GetAsync($"/api/job/employer/{jobId}/applicants{query}");
-        var content = await response.Content.ReadAsStringAsync();
-
-        if (!response.IsSuccessStatusCode)
-        {
-            return new ApiResponse<PagedResult<JobApplicationDto>>
-            {
-                Success = false,
-                Data = new PagedResult<JobApplicationDto>(new List<JobApplicationDto>(), 0, page, pageSize),
-                Message = "Không có dữ liệu"
-            };
-        }
-
-        using var doc = JsonDocument.Parse(content);
-        var root = doc.RootElement;
-
-        if (!root.TryGetProperty("data", out var firstData) ||
-            !firstData.TryGetProperty("data", out var secondData))
-        {
-            return new ApiResponse<PagedResult<JobApplicationDto>> { Success = false };
-        }
-
-        if (!secondData.TryGetProperty("items", out var itemsElement))
-        {
-            return new ApiResponse<PagedResult<JobApplicationDto>> { Success = false };
-        }
-
-        var applications = new List<JobApplicationDto>();
-
-        foreach (var item in itemsElement.EnumerateArray())
-        {
-            var app = new JobApplicationDto
-            {
-                Id = item.GetProperty("id").GetInt32(),
-                JobId = item.GetProperty("jobId").GetInt32(),
-                JobTitle = item.TryGetProperty("jobTitle", out var jt) ? jt.GetString() ?? "" : "",
-                CompanyName = item.TryGetProperty("companyName", out var cn) ? cn.GetString() ?? "" : "",
-                CandidateName = item.TryGetProperty("candidateName", out var candName)
-                    ? candName.GetString() ?? "Ứng viên"
-                    : item.TryGetProperty("candidateProfile", out var profile) && profile.TryGetProperty("fullName", out var fullName)
-                        ? fullName.GetString() ?? "Ứng viên"
-                        : "Ứng viên",
-                CandidateEmail = item.TryGetProperty("candidateEmail", out var email)
-                    ? email.GetString()
-                    : item.TryGetProperty("candidateProfile", out var profile2) && profile2.TryGetProperty("email", out var email2)
-                        ? email2.GetString() : "",
-                CVId = item.TryGetProperty("cvId", out var cvId) ? cvId.GetInt32() : (int?)null,
-                CVFileName = item.TryGetProperty("cvFileName", out var cvFile) ? cvFile.GetString() : "",
-                CVFileUrl = item.TryGetProperty("cvFileUrl", out var cvUrl) ? cvUrl.GetString() : "",
-                CVFileSize = item.TryGetProperty("cvFileSize", out var cvSize) ? cvSize.GetInt64() : (long?)null,
-                CoverLetter = item.TryGetProperty("coverLetter", out var cl) ? cl.GetString() : "",
-                Status = item.GetProperty("status").GetString() ?? "Pending",
-                AppliedDate = item.GetProperty("appliedDate").GetDateTime(),
-                ReviewedDate = item.TryGetProperty("reviewedDate", out var rd) && rd.ValueKind != JsonValueKind.Null ? rd.GetDateTime() : null,
-                Feedback = item.TryGetProperty("feedback", out var fb) ? fb.GetString() : ""
-            };
-            applications.Add(app);
-        }
-
-        var totalCount = secondData.TryGetProperty("totalCount", out var total) ? total.GetInt32() : 0;
-        var currentPage = secondData.TryGetProperty("page", out var p) ? p.GetInt32() : page;
-        var currentPageSize = secondData.TryGetProperty("pageSize", out var ps) ? ps.GetInt32() : pageSize;
-
-        return new ApiResponse<PagedResult<JobApplicationDto>>
-        {
-            Success = true,
-            Data = new PagedResult<JobApplicationDto>(applications, totalCount, currentPage, currentPageSize),
-            Message = "Lấy danh sách ứng viên thành công"
-        };
-    }
-    catch (Exception ex)
-    {
-        _logger.LogError(ex, $"Lỗi khi lấy danh sách ứng viên cho job {jobId}");
-        return new ApiResponse<PagedResult<JobApplicationDto>>
-        {
-            Success = false,
-            Message = ex.Message,
-            Data = new PagedResult<JobApplicationDto>(new List<JobApplicationDto>(), 0, page, pageSize)
-        };
-    }
-}
-
-        public async Task<ApiResponse> UpdateApplicationStatusAsync(int applicationId, string newStatus, string? feedback = null)
         {
             try
             {
                 AddAuthorizationHeader();
-                var response = await _httpClient.PatchAsJsonAsync($"/api/job/employer/applications/{applicationId}/status", new { NewStatus = newStatus, Feedback = feedback });
-                return response.IsSuccessStatusCode
-                    ? new ApiResponse { Success = true, Message = "Cập nhật trạng thái thành công" }
-                    : new ApiResponse { Success = false, Message = "Cập nhật thất bại" };
+                var query = $"?status={status}&sort={sort}&page={page}&pageSize={pageSize}";
+                var response = await _httpClient.GetAsync($"/api/job/employer/{jobId}/applicants{query}");
+                var content = await response.Content.ReadAsStringAsync();
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    return new ApiResponse<PagedResult<JobApplicationDto>>
+                    {
+                        Success = false,
+                        Data = new PagedResult<JobApplicationDto>(new List<JobApplicationDto>(), 0, page, pageSize),
+                        Message = "Không có dữ liệu"
+                    };
+                }
+
+                using var doc = JsonDocument.Parse(content);
+                var root = doc.RootElement;
+
+                if (!root.TryGetProperty("data", out var firstData) ||
+                    !firstData.TryGetProperty("data", out var secondData))
+                {
+                    return new ApiResponse<PagedResult<JobApplicationDto>> { Success = false };
+                }
+
+                if (!secondData.TryGetProperty("items", out var itemsElement))
+                {
+                    return new ApiResponse<PagedResult<JobApplicationDto>> { Success = false };
+                }
+
+                var applications = new List<JobApplicationDto>();
+
+                foreach (var item in itemsElement.EnumerateArray())
+                {
+                    var app = new JobApplicationDto
+                    {
+                        Id = item.GetProperty("id").GetInt32(),
+                        JobId = item.GetProperty("jobId").GetInt32(),
+                        JobTitle = item.TryGetProperty("jobTitle", out var jt) ? jt.GetString() ?? "" : "",
+                        CompanyName = item.TryGetProperty("companyName", out var cn) ? cn.GetString() ?? "" : "",
+                        CandidateName = item.TryGetProperty("candidateName", out var candName)
+                            ? candName.GetString() ?? "Ứng viên"
+                            : item.TryGetProperty("candidateProfile", out var profile) && profile.TryGetProperty("fullName", out var fullName)
+                                ? fullName.GetString() ?? "Ứng viên"
+                                : "Ứng viên",
+                        CandidateEmail = item.TryGetProperty("candidateEmail", out var email)
+                            ? email.GetString()
+                            : item.TryGetProperty("candidateProfile", out var profile2) && profile2.TryGetProperty("email", out var email2)
+                                ? email2.GetString() : "",
+                        CVId = item.TryGetProperty("cvId", out var cvId) ? cvId.GetInt32() : (int?)null,
+                        CVFileName = item.TryGetProperty("cvFileName", out var cvFile) ? cvFile.GetString() : "",
+                        CVFileUrl = item.TryGetProperty("cvFileUrl", out var cvUrl) ? cvUrl.GetString() : "",
+                        CVFileSize = item.TryGetProperty("cvFileSize", out var cvSize) ? cvSize.GetInt64() : (long?)null,
+                        CoverLetter = item.TryGetProperty("coverLetter", out var cl) ? cl.GetString() : "",
+                        Status = item.GetProperty("status").GetString() ?? "Pending",
+                        AppliedDate = item.GetProperty("appliedDate").GetDateTime(),
+                        ReviewedDate = item.TryGetProperty("reviewedDate", out var rd) && rd.ValueKind != JsonValueKind.Null ? rd.GetDateTime() : null,
+                        Feedback = item.TryGetProperty("feedback", out var fb) ? fb.GetString() : ""
+                    };
+                    applications.Add(app);
+                }
+
+                var totalCount = secondData.TryGetProperty("totalCount", out var total) ? total.GetInt32() : 0;
+                var currentPage = secondData.TryGetProperty("page", out var p) ? p.GetInt32() : page;
+                var currentPageSize = secondData.TryGetProperty("pageSize", out var ps) ? ps.GetInt32() : pageSize;
+
+                return new ApiResponse<PagedResult<JobApplicationDto>>
+                {
+                    Success = true,
+                    Data = new PagedResult<JobApplicationDto>(applications, totalCount, currentPage, currentPageSize),
+                    Message = "Lấy danh sách ứng viên thành công"
+                };
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, $"Error in UpdateApplicationStatusAsync for application {applicationId}");
-                return new ApiResponse { Success = false, Message = ex.Message };
+                _logger.LogError(ex, $"Lỗi khi lấy danh sách ứng viên cho job {jobId}");
+                return new ApiResponse<PagedResult<JobApplicationDto>>
+                {
+                    Success = false,
+                    Message = ex.Message,
+                    Data = new PagedResult<JobApplicationDto>(new List<JobApplicationDto>(), 0, page, pageSize)
+                };
             }
         }
+
+        public async Task<ApiResponse> UpdateApplicationStatusAsync(int applicationId, string newStatus, string? feedback = null)
+{
+    try
+    {
+        AddAuthorizationHeader();
+        var response = await _httpClient.PatchAsJsonAsync($"/api/job/employer/applications/{applicationId}/status", 
+            new { NewStatus = newStatus, Feedback = feedback });
+        
+        var content = await response.Content.ReadAsStringAsync();
+        _logger.LogInformation("Update status response: {Content}", content);
+        
+        if (response.IsSuccessStatusCode)
+        {
+            return new ApiResponse { Success = true, Message = "Cập nhật trạng thái thành công" };
+        }
+        
+        return new ApiResponse { Success = false, Message = $"Lỗi: {response.StatusCode}" };
+    }
+    catch (Exception ex)
+    {
+        _logger.LogError(ex, $"Error in UpdateApplicationStatusAsync for application {applicationId}");
+        return new ApiResponse { Success = false, Message = ex.Message };
+    }
+}
     }
 }

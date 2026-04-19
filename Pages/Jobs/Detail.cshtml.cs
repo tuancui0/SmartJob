@@ -16,11 +16,12 @@ namespace api.Pages.Jobs
         private readonly ILogger<DetailModel> _logger;
         private readonly CvService _cvService;
 
-        public DetailModel(JobService jobService, ILogger<DetailModel> logger, CvService cvService)
+        public DetailModel(JobService jobService, ILogger<DetailModel> logger, CvService cvService, EmployerService employerService)
         {
             _jobService = jobService;
             _logger = logger;
             _cvService = cvService;
+            _employerService = employerService;
         }
 
         public JobDetailDto? Job { get; set; }

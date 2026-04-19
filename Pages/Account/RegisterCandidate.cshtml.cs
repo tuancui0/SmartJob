@@ -60,6 +60,7 @@ namespace api.Pages.Account
             if (Password != ConfirmPassword)
             {
                 ModelState.AddModelError(string.Empty, "Mật khẩu xác nhận không khớp");
+                ErrorMessage = "Mật khẩu xác nhận không khớp";
                 return Page();
             }
 
@@ -90,41 +91,7 @@ namespace api.Pages.Account
                 if (response?.Success == true && response.Data != null)
                 {
                     _logger.LogInformation("Candidate registered successfully: {Email}", Email);
-                    
-                    // Lưu thông tin user vào session
-                    if (response.Data.User != null)
-                    {
-                        string? userId = null;
-                        
-                        // Cast object sang UserResponse
-                        if (response.Data.User is UserResponse userAsUserResponse)
-                        {
-                            var userJson = JsonSerializer.Serialize(userAsUserResponse);
-                            HttpContext.Session.SetString("CurrentUser", userJson);
-                            userId = userAsUserResponse.Id;
-                            _logger.LogInformation("User saved to session: {UserId}", userId);
-                        }
-                        else
-                        {
-                            // Thử convert bằng JsonSerializer
-                            try
-                            {
-                                var userJson = JsonSerializer.Serialize(response.Data.User);
-                                var convertedUser = JsonSerializer.Deserialize<UserResponse>(userJson);
-                                if (convertedUser != null)
-                                {
-                                    HttpContext.Session.SetString("CurrentUser", userJson);
-                                    userId = convertedUser.Id;
-                                    _logger.LogInformation("User saved to session (converted): {UserId}", userId);
-                                }
-                            }
-                            catch (Exception ex)
-                            {
-                                _logger.LogWarning(ex, "Error converting user data to UserResponse");
-                            }
-                        }
-                    }
-                    
+
                     // Lưu token vào cookie
                     if (!string.IsNullOrEmpty(response.Data.AccessToken))
                     {
@@ -136,7 +103,7 @@ namespace api.Pages.Account
                             Expires = DateTime.UtcNow.AddDays(7)
                         });
                     }
-                    
+
                     if (!string.IsNullOrEmpty(response.Data.RefreshToken))
                     {
                         Response.Cookies.Append("RefreshToken", response.Data.RefreshToken, new CookieOptions
@@ -147,7 +114,15 @@ namespace api.Pages.Account
                             Expires = DateTime.UtcNow.AddDays(7)
                         });
                     }
-                    
+
+                    // Lưu thông tin user vào session
+                    if (response.Data.User != null)
+                    {
+                        var userJson = JsonSerializer.Serialize(response.Data.User);
+                        HttpContext.Session.SetString("CurrentUser", userJson);
+                        // _logger.LogInformation("User saved to session: {UserId}", response.Data.User.Id);
+                    }
+
                     TempData["SuccessMessage"] = "Đăng ký tài khoản ứng viên thành công!";
                     return RedirectToPage("/Index");
                 }
@@ -155,14 +130,6 @@ namespace api.Pages.Account
                 {
                     ErrorMessage = response?.Message ?? "Đăng ký thất bại";
                     _logger.LogWarning("Registration failed: {Message}", ErrorMessage);
-                    
-                    if (response?.Errors != null)
-                    {
-                        foreach (var error in response.Errors)
-                        {
-                            ModelState.AddModelError(string.Empty, error);
-                        }
-                    }
                     return Page();
                 }
             }

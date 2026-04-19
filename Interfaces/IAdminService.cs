@@ -21,6 +21,9 @@ namespace api.Interfaces
         Task<ApiResponse<PagedResult<AdminJobDto>>> GetAllJobsAsync(AdminJobQueryParams query);
         Task<ApiResponse<object>> ApproveJobAsync(int jobId);
         Task<ApiResponse<object>> RejectJobAsync(int jobId, string reason);
+        Task<ApiResponse<object>> DeleteJobAsync(int jobId);
+        Task<ApiResponse<PagedResult<JobReportDto>>> GetJobReportsAsync(int jobId, int page = 1, int pageSize = 10);
+        Task<ApiResponse<object>> ResolveReportAsync(int reportId, bool resolved);
 
         // Employer & Candidate Overview
         Task<ApiResponse<PagedResult<AdminEmployerDto>>> GetAllEmployersAsync(AdminEmployerQueryParams query);

@@ -26,21 +26,27 @@ namespace api.Pages.Candidate
         public string ErrorMessage { get; set; } = string.Empty;
         public string SuccessMessage { get; set; } = string.Empty;
 
-        [BindProperty(SupportsGet = true)]
-        public int Page { get; set; } = 1;
+        [BindProperty(SupportsGet = true, Name = "page")]
+        public int CurrentPage { get; set; } = 1;
 
         [BindProperty(SupportsGet = true)]
         public int PageSize { get; set; } = 10;
 
        public async Task<IActionResult> OnGetAsync()
 {
+    CurrentPage = CurrentPage < 1 ? 1 : CurrentPage;
+    if (PageSize < 1) PageSize = 10;
+    if (PageSize > 100) PageSize = 100;
+
     try
     {
-        var response = await _jobService.GetSavedJobsAsync(Page, PageSize);
+        var response = await _jobService.GetSavedJobsAsync(CurrentPage, PageSize);
         
         if (response.Success && response.Data != null)
         {
             SavedJobs = response.Data;
+            if (SavedJobs.Page < 1) SavedJobs.Page = CurrentPage;
+            if (SavedJobs.PageSize < 1) SavedJobs.PageSize = PageSize;
             _logger.LogInformation("Loaded {Count} saved jobs", SavedJobs.Items?.Count ?? 0);
         }
         else
@@ -79,7 +85,7 @@ namespace api.Pages.Candidate
                 ErrorMessage = "Có lỗi xảy ra khi bỏ lưu việc làm";
             }
 
-            return RedirectToPage(new { Page, PageSize });
+            return RedirectToPage(new { page = CurrentPage, PageSize });
         }
     }
 }

@@ -11,7 +11,7 @@
     margin: 0 auto;
     padding: 60px 24px 48px;
     display: grid;
-    grid-template-columns: 2fr 1fr 1fr 1fr;
+    grid-template-columns: 1.5fr 1.2fr 1.3fr;
     gap: 48px;
 }
 .ftr-brand-logo {
@@ -24,7 +24,7 @@
     font-size: 14px; line-height: 1.7; color: #64748b;
     margin-bottom: 24px; max-width: 280px;
 }
-.ftr-social { display: flex; gap: 10px; }
+.ftr-social { display: flex; gap: 10px; margin-bottom: 20px; }
 .ftr-social a {
     width: 36px; height: 36px; border-radius: 8px;
     background: rgba(255,255,255,0.05);
@@ -33,7 +33,7 @@
     color: #64748b; text-decoration: none; font-size: 14px; transition: all 0.2s;
 }
 .ftr-social a:hover { background: rgba(99,102,241,0.2); border-color: #6366f1; color: #818cf8; transform: translateY(-2px); }
-.ftr-app-badges { display: flex; gap: 8px; margin-top: 20px; }
+.ftr-app-badges { display: flex; gap: 8px; }
 .ftr-app-badge {
     display: flex; align-items: center; gap: 8px;
     padding: 7px 14px; border-radius: 8px;
@@ -58,6 +58,37 @@
 .ftr-contact { display: flex; flex-direction: column; gap: 10px; }
 .ftr-contact-item { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; color: #64748b; }
 .ftr-contact-item i { color: #6366f1; width: 16px; margin-top: 2px; font-size: 13px; }
+
+/* Map styles */
+.ftr-map {
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+.ftr-map iframe {
+    width: 100%;
+    height: 200px;
+    display: block;
+    border: none;
+}
+.ftr-address {
+    margin-top: 12px;
+    font-size: 13px;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.ftr-address i {
+    color: #6366f1;
+    font-size: 14px;
+}
+.ftr-address span {
+    line-height: 1.5;
+}
+
 .ftr-divider { max-width: 1280px; margin: 0 auto; height: 1px; background: rgba(255,255,255,0.07); }
 .ftr-bottom {
     max-width: 1280px; margin: 0 auto; padding: 20px 24px;
@@ -69,6 +100,7 @@
 .ftr-bottom-links { display: flex; gap: 20px; }
 .ftr-bottom-links a { font-size: 13px; color: #475569; text-decoration: none; transition: color 0.2s; }
 .ftr-bottom-links a:hover { color: #818cf8; }
+
 @@media (max-width: 991px) {
     .ftr-top { grid-template-columns: 1fr 1fr; gap: 36px; }
     .ftr-brand { grid-column: 1 / -1; }
@@ -82,6 +114,7 @@
 
 <footer class="smartjob-footer">
     <div class="ftr-top">
+        <!-- Cột 1: Brand & Social -->
         <div class="ftr-brand">
             <a href="/" class="ftr-brand-logo">
                 <img src="/assets/img/logo/logo.png" alt="SmartJob" style="height:32px;" onerror="this.style.display='none'">
@@ -114,33 +147,13 @@
             </div>
         </div>
 
-        <div class="ftr-col">
-            <div class="ftr-col-title">Ứng viên</div>
-            <ul>
-                <li><a href="/jobs">Tìm việc làm</a></li>
-                <li><a href="/candidate/profile">Hồ sơ cá nhân</a></li>
-                <li><a href="/Candidate/CV/Index">Quản lý CV</a></li>
-                <li><a href="/candidate/applications">Việc đã ứng tuyển</a></li>
-                <li><a href="/candidate/jobs/saved">Việc đã lưu</a></li>
-            </ul>
-        </div>
-
-        <div class="ftr-col">
-            <div class="ftr-col-title">Nhà tuyển dụng</div>
-            <ul>
-                <li><a href="/employer/jobs/create">Đăng tin tuyển dụng</a></li>
-                <li><a href="/employer/jobs">Quản lý tin đăng</a></li>
-                <li><a href="/employer/profile">Hồ sơ công ty</a></li>
-                <li><a href="/Account/Register">Đăng ký tài khoản</a></li>
-            </ul>
-        </div>
-
+        <!-- Cột 2: Thông tin liên hệ -->
         <div class="ftr-col">
             <div class="ftr-col-title">Liên hệ</div>
             <div class="ftr-contact">
                 <div class="ftr-contact-item">
                     <i class="fas fa-map-marker-alt"></i>
-                    <span>123 Đường ABC, Quận 1, TP. Hồ Chí Minh</span>
+                    <span>Thái Hòa - Hòa Xá - Ứng Hòa - Hà Nội</span>
                 </div>
                 <div class="ftr-contact-item">
                     <i class="fas fa-phone"></i>
@@ -156,10 +169,32 @@
                 </div>
             </div>
         </div>
+
+        <!-- Cột 3: Bản đồ -->
+        <div class="ftr-col">
+            <div class="ftr-col-title">Vị trí của chúng tôi</div>
+            <div class="ftr-map">
+                <iframe 
+                    src="https://www.google.com/maps?q=Số+34+Thái+Hòa,+Hòa+Xá,+Ứng+Hòa,+Hà+Nội&output=embed"
+                    width="100%" 
+                    height="200" 
+                    style="border:0;" 
+                    allowfullscreen="" 
+                    loading="lazy" 
+                    referrerpolicy="no-referrer-when-downgrade"
+                    title="Bản đồ SmartJob">
+                </iframe>
+            </div>
+            <div class="ftr-address">
+                <i class="fas fa-location-dot"></i>
+                <span>Thái Hòa - Hòa Xá - Ứng Hòa - Hà Nội</span>
+            </div>
+        </div>
     </div>
 
     <div class="ftr-divider"></div>
 
+    <!-- Phần bottom giữ nguyên như yêu cầu của bạn -->
     <div class="ftr-bottom">
         <p class="ftr-copyright">
             &copy; @DateTime.Now.Year <a href="/">SmartJob</a>. Bản quyền được bảo lưu.

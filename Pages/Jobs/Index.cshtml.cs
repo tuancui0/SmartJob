@@ -5,6 +5,7 @@ using api.Services.Frontend;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
+
 namespace api.Pages.Jobs
 {
     public class IndexModel : PageModel
@@ -42,10 +43,15 @@ namespace api.Pages.Jobs
         [BindProperty(SupportsGet = true)]
         public string? Sort { get; set; } = "latest";
 
+        // FIX: đổi Name = "page" thành tên property trùng với query string ?page=
         [BindProperty(SupportsGet = true)]
         public int Page { get; set; } = 1;
 
+        [BindProperty(SupportsGet = true)]
         public int PageSize { get; set; } = 6;
+
+        [BindProperty(SupportsGet = true)]
+        public int? EmployerId { get; set; }
 
         public List<SelectListItem> JobTypes { get; set; } = new()
         {
@@ -72,27 +78,32 @@ namespace api.Pages.Jobs
             new SelectListItem { Value = "views_desc", Text = "Xem nhiều nhất" }
         };
 
-        [BindProperty(SupportsGet = true)]
-        public int? EmployerId { get; set; }
-
         public async Task<IActionResult> OnGetAsync()
         {
+            // FIX: đảm bảo Page và PageSize hợp lệ
+            if (Page < 1) Page = 1;
+            if (PageSize < 1) PageSize = 6;
+
             try
             {
                 var response = await _jobService.GetPublicJobsAsync(
                     Keyword, Location, SalaryMin, SalaryMax,
                     JobType, ExperienceLevel, Sort, Page, PageSize,
-                    employerId: EmployerId // Thêm tham số này
+                    employerId: EmployerId
                 );
 
                 if (response.Success)
                 {
                     Jobs = response.Data ?? new PagedResult<JobListDto>();
 
+                    // FIX: nếu API không trả về Page, tự gán lại từ query string
+                    if (Jobs.Page < 1)
+                        Jobs.Page = Page;
+                    if (Jobs.PageSize < 1)
+                        Jobs.PageSize = PageSize;
+
                     if (EmployerId.HasValue && Jobs.Items.Any())
-                    {
                         ViewData["Title"] = $"Việc làm tại {Jobs.Items.First().CompanyName}";
-                    }
                 }
                 else
                 {

@@ -25,6 +25,11 @@ namespace api.Models
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; set; }
 
+        // Admin approval fields
+        public string Status { get; set; } = "Pending"; // Pending, Approved, Rejected
+        public DateTime? ApprovedAt { get; set; }
+        public string? RejectedReason { get; set; }
+
         [ForeignKey("Employer")]
         public int EmployerId { get; set; }
 
@@ -32,5 +37,6 @@ namespace api.Models
         public Employer Employer { get; set; }
         public ICollection<JobApplication> JobApplications { get; set; } = new List<JobApplication>();
         public ICollection<SavedJob> SavedJobs { get; set; } = new List<SavedJob>();
+        public ICollection<JobReport> JobReports { get; set; } = new List<JobReport>();
     }
 }
