@@ -33,8 +33,8 @@ namespace api.Pages.Employer
         [BindProperty(SupportsGet = true)]
         public string? Sort { get; set; } = "applied_date_desc";
         
-        [BindProperty(SupportsGet = true)]
-        public int Page { get; set; } = 1;
+        [BindProperty(SupportsGet = true, Name = "page")]
+        public int CurrentPage { get; set; } = 1;
         
         [BindProperty(SupportsGet = true)]
         public int PageSize { get; set; } = 10;
@@ -62,6 +62,9 @@ namespace api.Pages.Employer
         public async Task<IActionResult> OnGetAsync(int id)
         {
             JobId = id;
+            if (CurrentPage < 1) CurrentPage = 1;
+            if (PageSize < 1) PageSize = 10;
+            if (PageSize > 100) PageSize = 100;
             
             try
             {
@@ -76,13 +79,16 @@ namespace api.Pages.Employer
                 var response = await _jobService.GetJobApplicantsAsync(
                     jobId: id,
                     status: Status,
-                    page: Page,
+                    sort: Sort,
+                    page: CurrentPage,
                     pageSize: PageSize
                 );
                 
                 if (response.Success && response.Data != null)
                 {
                     Applications = response.Data;
+                    if (Applications.Page < 1) Applications.Page = CurrentPage;
+                    if (Applications.PageSize < 1) Applications.PageSize = PageSize;
                 }
                 else
                 {
@@ -98,7 +104,7 @@ namespace api.Pages.Employer
             return Page();
         }
         
-        public async Task<IActionResult> OnPostUpdateStatusAsync(int applicationId, string newStatus, string? feedback)
+        public async Task<IActionResult> OnPostUpdateStatusAsync(int id, int applicationId, string newStatus, string? feedback)
         {
             try
             {
@@ -119,7 +125,7 @@ namespace api.Pages.Employer
                 TempData["ErrorMessage"] = "Có lỗi xảy ra";
             }
             
-            return RedirectToPage(new { id = JobId, Status, Sort, Page });
+            return RedirectToPage(new { id, Status, Sort, page = CurrentPage, PageSize });
         }
     }
 }

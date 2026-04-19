@@ -23,7 +23,24 @@
                         </div>
                     }
 
-                    <form method="post" id="registerForm">
+                    @if (!ModelState.IsValid)
+                    {
+                        <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                            <i class="fas fa-info-circle me-2"></i> <strong>Vui lòng kiểm tra lại các trường dưới đây:</strong>
+                            <ul class="mb-0 mt-2">
+                                @foreach (var modelState in ViewData.ModelState.Values)
+                                {
+                                    @foreach (var error in modelState.Errors)
+                                    {
+                                        <li>@error.ErrorMessage</li>
+                                    }
+                                }
+                            </ul>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <form method="post" id="registerForm" novalidate>
                         @Html.AntiForgeryToken()
                         
                         <!-- Progress Steps -->
@@ -189,89 +206,27 @@
         </div>
     </div>
 </div>
-
-<style>
-    /* Progress Steps */
-    .progress-steps {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin-bottom: 30px;
-    }
-    
-    .step {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        background: #e9ecef;
-        color: #6c757d;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: bold;
-        transition: all 0.3s ease;
-    }
-    
-    .step.active {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        transform: scale(1.1);
-    }
-    
-    .step.completed {
-        background: #28a745;
-        color: white;
-    }
-    
-    .step-line {
-        width: 60px;
-        height: 2px;
-        background: #e9ecef;
-        margin: 0 10px;
-    }
-    
-    /* Form Styling */
-    .input-group-text {
-        border-right: none;
-    }
-    
-    .form-control:focus, .form-select:focus {
-        border-color: #667eea;
-        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
-    }
-    
-    .btn-primary {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        border: none;
-        transition: all 0.3s ease;
-    }
-    
-    .btn-primary:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
-    }
-    
-    .btn-success {
-        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
-        border: none;
-    }
-    
-    .btn-success:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 5px 15px rgba(40, 167, 69, 0.3);
-    }
-</style>
+@section Styles {
+    <link rel='stylesheet' href='~/assets/css/register-candidate.css' asp-append-version='true' />
+}
 
 @section Scripts {
     <script>
         let currentStep = 1;
         
         function nextStep(step) {
+            if (!validateCurrentStep()) {
+                return;
+            }
+            
             document.getElementById('step' + currentStep).style.display = 'none';
             document.getElementById('step' + step).style.display = 'block';
             
             document.getElementById('step' + currentStep + '-indicator').classList.remove('active');
             document.getElementById('step' + step + '-indicator').classList.add('active');
+            
+            // Mark previous steps as completed
+            document.getElementById('step' + currentStep + '-indicator').classList.add('completed');
             
             currentStep = step;
         }
@@ -286,14 +241,83 @@
             currentStep = step;
         }
         
+        function validateCurrentStep() {
+            let form = document.getElementById('registerForm');
+            
+            if (currentStep === 1) {
+                // Validate Step 1 fields
+                let email = document.getElementById('email');
+                let password = document.getElementById('password');
+                let confirmPassword = document.getElementById('confirmPassword');
+                let fullName = document.getElementById('fullName');
+                let phoneNumber = document.getElementById('phoneNumber');
+                
+                let isValid = true;
+                
+                if (!email.value.trim()) {
+                    email.classList.add('is-invalid');
+                    isValid = false;
+                } else {
+                    email.classList.remove('is-invalid');
+                }
+                
+                if (!password.value.trim()) {
+                    password.classList.add('is-invalid');
+                    isValid = false;
+                } else {
+                    password.classList.remove('is-invalid');
+                }
+                
+                if (!confirmPassword.value.trim()) {
+                    confirmPassword.classList.add('is-invalid');
+                    isValid = false;
+                } else if (confirmPassword.value !== password.value) {
+                    confirmPassword.classList.add('is-invalid');
+                    isValid = false;
+                } else {
+                    confirmPassword.classList.remove('is-invalid');
+                }
+                
+                if (!fullName.value.trim()) {
+                    fullName.classList.add('is-invalid');
+                    isValid = false;
+                } else {
+                    fullName.classList.remove('is-invalid');
+                }
+                
+                if (!phoneNumber.value.trim()) {
+                    phoneNumber.classList.add('is-invalid');
+                    isValid = false;
+                } else {
+                    phoneNumber.classList.remove('is-invalid');
+                }
+                
+                return isValid;
+            }
+            
+            return true;
+        }
+        
+        // Password confirmation validation
         document.getElementById('confirmPassword').addEventListener('input', function() {
             var password = document.getElementById('password').value;
             var confirm = this.value;
             
             if (password !== confirm) {
+                this.classList.add('is-invalid');
                 this.setCustomValidity('Mật khẩu không khớp');
             } else {
+                this.classList.remove('is-invalid');
                 this.setCustomValidity('');
+            }
+        });
+        
+        // Form submission handler
+        document.getElementById('registerForm').addEventListener('submit', function(e) {
+            if (!validateCurrentStep()) {
+                e.preventDefault();
+                alert('Vui lòng hoàn tất tất cả các bước trước khi đăng ký');
+                return false;
             }
         });
     </script>

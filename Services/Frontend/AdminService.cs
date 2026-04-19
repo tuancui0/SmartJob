@@ -88,49 +88,48 @@ namespace api.Services.Frontend
         }
 
         public async Task<ApiResponse<PagedResult<AdminUserDto>>> GetUsersAsync(AdminUserQueryParams query)
-{
-    try
-    {
-        AddAuthorizationHeader();
-        var queryString = $"?page={query.Page}&pageSize={query.PageSize}";
-        if (!string.IsNullOrEmpty(query.Search)) queryString += $"&search={Uri.EscapeDataString(query.Search)}";
-        if (!string.IsNullOrEmpty(query.Role)) queryString += $"&role={query.Role}";
-        if (query.EmailConfirmed.HasValue) queryString += $"&emailConfirmed={query.EmailConfirmed.Value}";
-        if (!string.IsNullOrEmpty(query.SortBy)) queryString += $"&sortBy={query.SortBy}";
-
-        var response = await _httpClient.GetAsync($"/api/admin/users{queryString}");
-        var content = await response.Content.ReadAsStringAsync();
-
-        _logger.LogInformation("GetUsers Response: {Content}", content);
-
-        if (response.IsSuccessStatusCode)
         {
-            using var doc = JsonDocument.Parse(content);
-            var root = doc.RootElement;
-
-            // Cấu trúc: data.data.data
-            if (root.TryGetProperty("data", out var firstData) &&
-                firstData.TryGetProperty("data", out var secondData) &&
-                secondData.TryGetProperty("data", out var thirdData))
+            try
             {
-                var result = JsonSerializer.Deserialize<PagedResult<AdminUserDto>>(thirdData.ToString(), _jsonOptions);
-                return new ApiResponse<PagedResult<AdminUserDto>>
+                AddAuthorizationHeader();
+                var queryString = $"?page={query.Page}&pageSize={query.PageSize}";
+                if (!string.IsNullOrEmpty(query.Search)) queryString += $"&search={Uri.EscapeDataString(query.Search)}";
+                if (!string.IsNullOrEmpty(query.Role)) queryString += $"&role={query.Role}";
+                if (query.EmailConfirmed.HasValue) queryString += $"&emailConfirmed={query.EmailConfirmed.Value}";
+                if (!string.IsNullOrEmpty(query.SortBy)) queryString += $"&sortBy={query.SortBy}";
+
+                var response = await _httpClient.GetAsync($"/api/admin/users{queryString}");
+                var content = await response.Content.ReadAsStringAsync();
+
+
+                if (response.IsSuccessStatusCode)
                 {
-                    Success = true,
-                    Data = result,
-                    Message = "Lấy danh sách người dùng thành công"
-                };
+                    using var doc = JsonDocument.Parse(content);
+                    var root = doc.RootElement;
+
+                    // Cấu trúc: data.data.data
+                    if (root.TryGetProperty("data", out var firstData) &&
+                        firstData.TryGetProperty("data", out var secondData) &&
+                        secondData.TryGetProperty("data", out var thirdData))
+                    {
+                        var result = JsonSerializer.Deserialize<PagedResult<AdminUserDto>>(thirdData.ToString(), _jsonOptions);
+                        return new ApiResponse<PagedResult<AdminUserDto>>
+                        {
+                            Success = true,
+                            Data = result,
+                            Message = "Lấy danh sách người dùng thành công"
+                        };
+                    }
+                }
+
+                return new ApiResponse<PagedResult<AdminUserDto>> { Success = false };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting users");
+                return new ApiResponse<PagedResult<AdminUserDto>> { Success = false, Message = ex.Message };
             }
         }
-
-        return new ApiResponse<PagedResult<AdminUserDto>> { Success = false };
-    }
-    catch (Exception ex)
-    {
-        _logger.LogError(ex, "Error getting users");
-        return new ApiResponse<PagedResult<AdminUserDto>> { Success = false, Message = ex.Message };
-    }
-}
 
         public async Task<ApiResponse> UpdateUserRoleAsync(string userId, string role)
         {
@@ -233,6 +232,307 @@ namespace api.Services.Frontend
             {
                 _logger.LogError(ex, "Error deleting user");
                 return new ApiResponse { Success = false, Message = ex.Message };
+            }
+        }
+
+        // ============ JOB MANAGEMENT ============
+        public async Task<ApiResponse<PagedResult<AdminJobDto>>> GetAllJobsAsync(AdminJobQueryParams query)
+        {
+            try
+            {
+                AddAuthorizationHeader();
+                var queryString = $"?page={query.Page}&pageSize={query.PageSize}";
+                if (!string.IsNullOrEmpty(query.Search)) queryString += $"&search={Uri.EscapeDataString(query.Search)}";
+                if (!string.IsNullOrEmpty(query.Status)) queryString += $"&status={query.Status}";
+                if (!string.IsNullOrEmpty(query.SortBy)) queryString += $"&sortBy={query.SortBy}";
+
+                var response = await _httpClient.GetAsync($"/api/admin/jobs{queryString}");
+                var content = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    using var doc = JsonDocument.Parse(content);
+                    var root = doc.RootElement;
+
+                    if (root.TryGetProperty("data", out var firstData) &&
+                        firstData.TryGetProperty("data", out var secondData) &&
+                        secondData.TryGetProperty("data", out var thirdData))
+                    {
+                        var result = JsonSerializer.Deserialize<PagedResult<AdminJobDto>>(thirdData.ToString(), _jsonOptions);
+                        return new ApiResponse<PagedResult<AdminJobDto>>
+                        {
+                            Success = true,
+                            Data = result,
+                            Message = "Lấy danh sách việc làm thành công"
+                        };
+                    }
+                }
+
+                return new ApiResponse<PagedResult<AdminJobDto>> { Success = false, Message = "Lấy danh sách thất bại" };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting jobs");
+                return new ApiResponse<PagedResult<AdminJobDto>> { Success = false, Message = ex.Message };
+            }
+        }
+
+        public async Task<ApiResponse> ApproveJobAsync(int jobId)
+        {
+            try
+            {
+                AddAuthorizationHeader();
+                var url = $"/api/admin/jobs/{jobId}/approve";
+
+                var response = await _httpClient.PutAsJsonAsync(url, new { });
+                var content = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    using var doc = JsonDocument.Parse(content);
+                    var root = doc.RootElement;
+
+                    if (root.TryGetProperty("data", out var firstData) &&
+                        firstData.TryGetProperty("data", out var secondData))
+                    {
+                        var success = secondData.TryGetProperty("success", out var s) && s.GetBoolean();
+                        var message = secondData.TryGetProperty("message", out var m) ? m.GetString() : "";
+
+                        return new ApiResponse { Success = success, Message = message ?? "Phê duyệt thành công" };
+                    }
+                }
+
+                return new ApiResponse { Success = false, Message = "Phê duyệt thất bại" };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error approving job");
+                return new ApiResponse { Success = false, Message = ex.Message };
+            }
+        }
+
+        public async Task<ApiResponse> RejectJobAsync(int jobId, string reason)
+        {
+            try
+            {
+                AddAuthorizationHeader();
+                var url = $"/api/admin/jobs/{jobId}/reject";
+                var payload = new { reason };
+
+                var response = await _httpClient.PutAsJsonAsync(url, payload);
+                var content = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    using var doc = JsonDocument.Parse(content);
+                    var root = doc.RootElement;
+
+                    if (root.TryGetProperty("data", out var firstData) &&
+                        firstData.TryGetProperty("data", out var secondData))
+                    {
+                        var success = secondData.TryGetProperty("success", out var s) && s.GetBoolean();
+                        var message = secondData.TryGetProperty("message", out var m) ? m.GetString() : "";
+
+                        return new ApiResponse { Success = success, Message = message ?? "Từ chối thành công" };
+                    }
+                }
+
+                return new ApiResponse { Success = false, Message = "Từ chối thất bại" };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error rejecting job");
+                return new ApiResponse { Success = false, Message = ex.Message };
+            }
+        }
+
+        public async Task<ApiResponse> DeleteJobAsync(int jobId)
+        {
+            try
+            {
+                AddAuthorizationHeader();
+                var url = $"/api/admin/jobs/{jobId}";
+
+                var response = await _httpClient.DeleteAsync(url);
+                var content = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    using var doc = JsonDocument.Parse(content);
+                    var root = doc.RootElement;
+
+                    if (root.TryGetProperty("data", out var firstData) &&
+                        firstData.TryGetProperty("data", out var secondData))
+                    {
+                        var success = secondData.TryGetProperty("success", out var s) && s.GetBoolean();
+                        var message = secondData.TryGetProperty("message", out var m) ? m.GetString() : "";
+
+                        return new ApiResponse { Success = success, Message = message ?? "Xóa thành công" };
+                    }
+                }
+
+                return new ApiResponse { Success = false, Message = "Xóa thất bại" };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error deleting job");
+                return new ApiResponse { Success = false, Message = ex.Message };
+            }
+        }
+
+        public async Task<ApiResponse<PagedResult<JobReportDto>>> GetJobReportsAsync(int jobId, int page = 1, int pageSize = 10)
+        {
+            try
+            {
+                AddAuthorizationHeader();
+                var queryString = $"?page={page}&pageSize={pageSize}";
+                var url = $"/api/admin/jobs/{jobId}/reports{queryString}";
+
+                var response = await _httpClient.GetAsync(url);
+                var content = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    using var doc = JsonDocument.Parse(content);
+                    var root = doc.RootElement;
+
+                    if (root.TryGetProperty("data", out var firstData) &&
+                        firstData.TryGetProperty("data", out var secondData) &&
+                        secondData.TryGetProperty("data", out var thirdData))
+                    {
+                        var result = JsonSerializer.Deserialize<PagedResult<JobReportDto>>(thirdData.ToString(), _jsonOptions);
+                        return new ApiResponse<PagedResult<JobReportDto>>
+                        {
+                            Success = true,
+                            Data = result,
+                            Message = "Lấy danh sách báo cáo thành công"
+                        };
+                    }
+                }
+
+                return new ApiResponse<PagedResult<JobReportDto>> { Success = false, Message = "Lấy danh sách báo cáo thất bại" };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting job reports");
+                return new ApiResponse<PagedResult<JobReportDto>> { Success = false, Message = ex.Message };
+            }
+        }
+
+        public async Task<ApiResponse> ResolveReportAsync(int reportId, bool resolved)
+        {
+            try
+            {
+                AddAuthorizationHeader();
+                var url = $"/api/admin/reports/{reportId}/resolve";
+                var payload = resolved;
+
+                var response = await _httpClient.PutAsJsonAsync(url, payload);
+                var content = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    using var doc = JsonDocument.Parse(content);
+                    var root = doc.RootElement;
+
+                    if (root.TryGetProperty("data", out var firstData) &&
+                        firstData.TryGetProperty("data", out var secondData))
+                    {
+                        var success = secondData.TryGetProperty("success", out var s) && s.GetBoolean();
+                        var message = secondData.TryGetProperty("message", out var m) ? m.GetString() : "";
+
+                        return new ApiResponse { Success = success, Message = message ?? "Cập nhật thành công" };
+                    }
+                }
+
+                return new ApiResponse { Success = false, Message = "Cập nhật thất bại" };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error resolving report");
+                return new ApiResponse { Success = false, Message = ex.Message };
+            }
+        }
+
+        // ============ EMPLOYER MANAGEMENT ============
+        public async Task<ApiResponse<PagedResult<AdminEmployerDto>>> GetAllEmployersAsync(AdminEmployerQueryParams query)
+        {
+            try
+            {
+                AddAuthorizationHeader();
+                var queryString = $"?page={query.Page}&pageSize={query.PageSize}";
+                if (!string.IsNullOrEmpty(query.Search)) queryString += $"&search={Uri.EscapeDataString(query.Search)}";
+                if (!string.IsNullOrEmpty(query.SortBy)) queryString += $"&sortBy={query.SortBy}";
+
+                var response = await _httpClient.GetAsync($"/api/admin/employers{queryString}");
+                var content = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    using var doc = JsonDocument.Parse(content);
+                    var root = doc.RootElement;
+
+                    if (root.TryGetProperty("data", out var firstData) &&
+                        firstData.TryGetProperty("data", out var secondData) &&
+                        secondData.TryGetProperty("data", out var thirdData))
+                    {
+                        var result = JsonSerializer.Deserialize<PagedResult<AdminEmployerDto>>(thirdData.ToString(), _jsonOptions);
+                        return new ApiResponse<PagedResult<AdminEmployerDto>>
+                        {
+                            Success = true,
+                            Data = result,
+                            Message = "Lấy danh sách nhà tuyển dụng thành công"
+                        };
+                    }
+                }
+
+                return new ApiResponse<PagedResult<AdminEmployerDto>> { Success = false, Message = "Lấy danh sách thất bại" };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting employers");
+                return new ApiResponse<PagedResult<AdminEmployerDto>> { Success = false, Message = ex.Message };
+            }
+        }
+
+        // ============ CANDIDATE MANAGEMENT ============
+        public async Task<ApiResponse<PagedResult<AdminCandidateDto>>> GetAllCandidatesAsync(AdminCandidateQueryParams query)
+        {
+            try
+            {
+                AddAuthorizationHeader();
+                var queryString = $"?page={query.Page}&pageSize={query.PageSize}";
+                if (!string.IsNullOrEmpty(query.Search)) queryString += $"&search={Uri.EscapeDataString(query.Search)}";
+                if (!string.IsNullOrEmpty(query.SortBy)) queryString += $"&sortBy={query.SortBy}";
+
+                var response = await _httpClient.GetAsync($"/api/admin/candidates{queryString}");
+                var content = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    using var doc = JsonDocument.Parse(content);
+                    var root = doc.RootElement;
+
+                    if (root.TryGetProperty("data", out var firstData) &&
+                        firstData.TryGetProperty("data", out var secondData) &&
+                        secondData.TryGetProperty("data", out var thirdData))
+                    {
+                        var result = JsonSerializer.Deserialize<PagedResult<AdminCandidateDto>>(thirdData.ToString(), _jsonOptions);
+                        return new ApiResponse<PagedResult<AdminCandidateDto>>
+                        {
+                            Success = true,
+                            Data = result,
+                            Message = "Lấy danh sách ứng viên thành công"
+                        };
+                    }
+                }
+
+                return new ApiResponse<PagedResult<AdminCandidateDto>> { Success = false, Message = "Lấy danh sách thất bại" };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting candidates");
+                return new ApiResponse<PagedResult<AdminCandidateDto>> { Success = false, Message = ex.Message };
             }
         }
     }

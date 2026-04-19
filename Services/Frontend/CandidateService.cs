@@ -36,6 +36,13 @@ namespace api.Services.Frontend
             }
         }
 
+        private static CandidateProfileDto? NormalizeCandidate(CandidateProfileDto? profile)
+        {
+            if (profile == null) return null;
+            profile.AvatarUrl = MediaPathHelper.Normalize(profile.AvatarUrl);
+            return profile;
+        }
+
         public async Task<ApiResponse<CandidateProfileDto>> GetCurrentCandidateProfileAsync()
         {
             try
@@ -67,7 +74,7 @@ namespace api.Services.Frontend
                     if (root.TryGetProperty("data", out var firstData) &&
                         firstData.TryGetProperty("data", out var secondData))
                     {
-                        var profile = JsonSerializer.Deserialize<CandidateProfileDto>(secondData.ToString(), _jsonOptions);
+                        var profile = NormalizeCandidate(JsonSerializer.Deserialize<CandidateProfileDto>(secondData.ToString(), _jsonOptions));
                         return new ApiResponse<CandidateProfileDto>
                         {
                             Success = true,
@@ -111,7 +118,7 @@ namespace api.Services.Frontend
                         firstData.TryGetProperty("data", out var secondData) &&
                         secondData.TryGetProperty("data", out var thirdData))
                     {
-                        var profile = JsonSerializer.Deserialize<CandidateProfileDto>(thirdData.ToString(), _jsonOptions);
+                        var profile = NormalizeCandidate(JsonSerializer.Deserialize<CandidateProfileDto>(thirdData.ToString(), _jsonOptions));
                         if (profile != null)
                         {
                             return new ApiResponse<CandidateProfileDto>

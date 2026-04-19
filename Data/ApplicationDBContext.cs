@@ -22,6 +22,8 @@ namespace api.Data
         public DbSet<CV> CVs { get; set; }
         public DbSet<JobApplication> JobApplications { get; set; }
         public DbSet<SavedJob> SavedJobs { get; set; }
+        public DbSet<Notification> Notifications { get; set; }
+        public DbSet<JobReport> JobReports { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -90,6 +92,20 @@ namespace api.Data
                 .HasForeignKey(s => s.JobId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            // JobReport - Job (one-to-many)
+            modelBuilder.Entity<JobReport>()
+                .HasOne(r => r.Job)
+                .WithMany(j => j.JobReports)
+                .HasForeignKey(r => r.JobId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // JobReport - User (one-to-many)
+            modelBuilder.Entity<JobReport>()
+                .HasOne(r => r.User)
+                .WithMany(u => u.JobReports)
+                .HasForeignKey(r => r.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
             // Thêm các index và constraint khác
             modelBuilder.Entity<CandidateProfile>()
                 .HasIndex(cp => cp.UserId)
@@ -109,6 +125,14 @@ namespace api.Data
             modelBuilder.Entity<SavedJob>()
                 .HasIndex(sj => new { sj.JobId, sj.CandidateProfileId })
                 .IsUnique();  // Mỗi job chỉ được save 1 lần bởi 1 candidate
+            modelBuilder.Entity<Notification>()
+                .HasOne(n => n.User)
+                .WithMany(u => u.Notifications)
+                .HasForeignKey(n => n.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Notification>()
+                .HasIndex(n => new { n.UserId, n.IsRead, n.CreatedAt });
         }
     }
 }

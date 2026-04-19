@@ -1,5 +1,6 @@
 using api.Data;
 using api.DTOs.Employer;
+using api.DTOs.Paging;
 using api.Helpers;
 using api.Models;
 using Microsoft.EntityFrameworkCore;
@@ -46,22 +47,22 @@ namespace api.Services
             {
                 var employers = await _context.Employers
                     .Include(e => e.Jobs)
-                    .Where(e => e.Jobs.Any(j => j.IsActive))
-                    .OrderByDescending(e => e.Jobs.Count(j => j.IsActive))
+                    .Where(e => e.Jobs.Any(j => j.Status == "Approved" && j.IsActive))
+                    .OrderByDescending(e => e.Jobs.Count(j => j.Status == "Approved" && j.IsActive))
                     .Take(count)
                     .Select(e => new EmployerDto
                     {
                         Id = e.Id,
                         UserId = e.UserId,
                         CompanyName = e.CompanyName,
-                        CompanyLogo = e.CompanyLogo,
+                        CompanyLogo = MediaPathHelper.Normalize(e.CompanyLogo),
                         CompanyAddress = e.CompanyAddress,
                         Website = e.Website,
                         Description = e.Description,
                         TaxCode = e.TaxCode,
                         CreatedAt = e.CreatedAt,
                         UpdatedAt = e.UpdatedAt,
-                        TotalJobs = e.Jobs.Count(j => j.IsActive)    // Sửa lỗi này
+                        TotalJobs = e.Jobs.Count(j => j.Status == "Approved" && j.IsActive)    // Sửa lỗi này
                     })
                     .ToListAsync();
 
@@ -97,17 +98,45 @@ namespace api.Services
             };
         }
 
-        public async Task<ApiResponse<IEnumerable<EmployerDto>>> GetAllAsync()
+        public async Task<ApiResponse<PagedResult<EmployerDto>>> GetAllAsync(string? search = null, int page = 1, int pageSize = 12)
         {
-            var employers = await _context.Employers.ToListAsync();
-            var dtos = employers.Select(MapToDto);
+            if (page < 1) page = 1;
+            if (pageSize < 1) pageSize = 12;
+            if (pageSize > 100) pageSize = 100;
 
-            return new ApiResponse<IEnumerable<EmployerDto>>
+            var query = _context.Employers
+                .AsNoTracking()
+                .Include(e => e.Jobs)
+                .Where(e => e.Jobs.Any(j => j.Status == "Approved" && j.IsActive))
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var keyword = search.Trim().ToLower();
+                query = query.Where(e => e.CompanyName.ToLower().Contains(keyword));
+            }
+
+            var totalCount = await query.CountAsync();
+
+            var employers = await query
+                .OrderByDescending(e => e.CreatedAt)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            var dtos = employers.Select(e =>
+            {
+                var dto = MapToDto(e);
+                dto.TotalJobs = e.Jobs.Count(j => j.Status == "Approved" && j.IsActive);
+                return dto;
+            }).ToList();
+
+            return new ApiResponse<PagedResult<EmployerDto>>
             {
                 StatusCode = 200,
                 Success = true,
-                Message = "Lấy danh sách nhà tuyển dụng thành công",
-                Data = dtos
+                Message = "Lay danh sach nha tuyen dung thanh cong",
+                Data = new PagedResult<EmployerDto>(dtos, totalCount, page, pageSize)
             };
         }
 
@@ -143,7 +172,7 @@ namespace api.Services
             {
                 UserId = dto.UserId,
                 CompanyName = dto.CompanyName,
-                CompanyLogo = dto.CompanyLogo,
+                CompanyLogo = MediaPathHelper.Normalize(dto.CompanyLogo),
                 CompanyAddress = dto.CompanyAddress,
                 Website = dto.Website,
                 Description = dto.Description,
@@ -183,7 +212,7 @@ namespace api.Services
                 employer.CompanyName = dto.CompanyName;
 
             if (!string.IsNullOrWhiteSpace(dto.CompanyLogo))
-                employer.CompanyLogo = dto.CompanyLogo;
+                employer.CompanyLogo = MediaPathHelper.Normalize(dto.CompanyLogo);
 
             if (!string.IsNullOrWhiteSpace(dto.CompanyAddress))
                 employer.CompanyAddress = dto.CompanyAddress;
@@ -246,7 +275,7 @@ namespace api.Services
                 Id = employer.Id,
                 UserId = employer.UserId,
                 CompanyName = employer.CompanyName,
-                CompanyLogo = employer.CompanyLogo,
+                CompanyLogo = MediaPathHelper.Normalize(employer.CompanyLogo),
                 CompanyAddress = employer.CompanyAddress,
                 Website = employer.Website,
                 Description = employer.Description,

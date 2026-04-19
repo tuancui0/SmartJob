@@ -42,8 +42,8 @@ namespace api.Mappers
             CreateMap<CandidateProfile, AdminCandidateDto>()
                 .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.User.Email))
                 .ForMember(dest => dest.FullName, opt => opt.MapFrom(src => src.User.FullName))
-                .ForMember(dest => dest.TotalCVs, opt => opt.MapFrom(src => src.CVs.Count))
-                .ForMember(dest => dest.TotalApplications, opt => opt.MapFrom(src => src.JobApplications.Count));
+                .ForMember(dest => dest.AppliedJobCount, opt => opt.MapFrom(src => src.JobApplications.Count))
+                .ForMember(dest => dest.SavedJobCount, opt => opt.MapFrom(src => src.SavedJobs.Count));
 
             // ========================== Job ==========================
             CreateMap<Job, AdminJobDto>()

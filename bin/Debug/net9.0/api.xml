@@ -10,6 +10,64 @@
             Nếu có giá trị này, backend sẽ lưu thẳng thay vì tái tạo từ template.
             </summary>
         </member>
+        <member name="T:api.Helpers.PathProtectionHelper">
+            <summary>
+            Helper class để bảo vệ đường dẫn khỏi các tấn công path traversal và các lỗ hổng bảo mật liên quan
+            </summary>
+        </member>
+        <member name="M:api.Helpers.PathProtectionHelper.IsPathSafe(System.String,System.String)">
+            <summary>
+            Kiểm tra và xác thực đường dẫn an toàn
+            </summary>
+            <param name="inputPath">Đường dẫn cần kiểm tra</param>
+            <param name="basePath">Đường dẫn gốc/thư mục được phép</param>
+            <returns>True nếu đường dẫn an toàn, False nếu không</returns>
+        </member>
+        <member name="M:api.Helpers.PathProtectionHelper.ContainsInvalidPathCharacters(System.String)">
+            <summary>
+            Kiểm tra URL/đường dẫn có chứa ký tự không hợp lệ không
+            </summary>
+            <param name="path">Đường dẫn cần kiểm tra</param>
+            <returns>True nếu chứa ký tự không hợp lệ</returns>
+        </member>
+        <member name="M:api.Helpers.PathProtectionHelper.ContainsPathTraversalPattern(System.String)">
+            <summary>
+            Kiểm tra xem đường dẫn có chứa path traversal pattern không (../,..\\,etc)
+            </summary>
+            <param name="path">Đường dẫn cần kiểm tra</param>
+            <returns>True nếu chứa pattern nguy hiểm</returns>
+        </member>
+        <member name="M:api.Helpers.PathProtectionHelper.SafeNormalizePath(System.String,System.String)">
+            <summary>
+            Chuẩn hóa và bảo vệ đường dẫn file
+            </summary>
+            <param name="filePath">Đường dẫn file cần bảo vệ</param>
+            <param name="basePath">Thư mục gốc được phép</param>
+            <returns>Đường dẫn an toàn sau chuẩn hóa, hoặc null nếu không an toàn</returns>
+        </member>
+        <member name="M:api.Helpers.PathProtectionHelper.IsUrlSafe(System.String)">
+            <summary>
+            Kiểm tra một URL/đường dẫn action có an toàn không
+            </summary>
+            <param name="url">URL/đường dẫn cần kiểm tra</param>
+            <returns>True nếu URL khả dụng an toàn</returns>
+        </member>
+        <member name="M:api.Helpers.PathProtectionHelper.IsFileExtensionAllowed(System.String,System.String[])">
+            <summary>
+            Kiểm tra file extension có được phép không
+            </summary>
+            <param name="filePath">Đường dẫn file</param>
+            <param name="allowedExtensions">Danh sách extension được phép (với dấu chấm, ví dụ: ".pdf", ".docx")</param>
+            <returns>True nếu extension hợp lệ</returns>
+        </member>
+        <member name="M:api.Helpers.PathProtectionHelper.GenerateSafeFileName(System.String,System.String)">
+            <summary>
+            Tạo đường dẫn an toàn cho file upload
+            </summary>
+            <param name="fileName">Tên file gốc</param>
+            <param name="uploadDirectory">Thư mục upload</param>
+            <returns>Đường dẫn an toàn cho lưu file</returns>
+        </member>
         <member name="M:api.Interfaces.IJobService.GetPublicJobsAsync(System.String,System.String,System.Nullable{System.Decimal},System.Nullable{System.Decimal},System.String,System.String,System.String,System.Int32,System.Int32,System.Nullable{System.Int32})">
             <summary>
             Lấy danh sách việc làm công khai (có filter, sort, phân trang)
@@ -158,6 +216,54 @@
             <inheritdoc />
         </member>
         <member name="M:api.Migrations.AddCvTemplateSupport.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:api.Migrations.AddNotifications">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddNotifications.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddNotifications.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddNotifications.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:api.Migrations.AddJobStatusFields">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddJobStatusFields.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddJobStatusFields.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddJobStatusFields.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:api.Migrations.AddUserProfileColumns">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddUserProfileColumns.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddUserProfileColumns.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddUserProfileColumns.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:api.Migrations.AddJobReports">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddJobReports.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddJobReports.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:api.Migrations.AddJobReports.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
     </members>

@@ -221,7 +221,7 @@
                 <div class="employers-track" id="empTrack">
                     @foreach (var employer in Model.TopEmployers)
                     {
-                        <a href="/jobs?employerId=@employer.Id" class="employer-card">
+                        <a href="/employer/detail/@employer.Id" class="employer-card">
                             <div class="employer-logo-wrap">
                                 @if (!string.IsNullOrEmpty(employer.CompanyLogo))
                                 {

@@ -1,7 +1,7 @@
 using api.DTOs.Admin;
 using api.DTOs.Paging;
 using api.Services.Frontend;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace api.Pages.Admin
 {
-    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme, Roles = "Admin")]
+    [Authorize(AuthenticationSchemes = CookieAuthenticationDefaults.AuthenticationScheme, Roles = "Admin")]
     public class UsersModel : PageModel
     {
         private readonly AdminFrontendService _adminService;
@@ -22,7 +22,10 @@ namespace api.Pages.Admin
         }
 
         public PagedResult<AdminUserDto> Users { get; set; } = new();
+        [TempData]
         public string ErrorMessage { get; set; } = string.Empty;
+
+        [TempData]
         public string SuccessMessage { get; set; } = string.Empty;
 
         [BindProperty(SupportsGet = true)]
@@ -34,8 +37,8 @@ namespace api.Pages.Admin
         [BindProperty(SupportsGet = true)]
         public bool? EmailConfirmed { get; set; }
 
-        [BindProperty(SupportsGet = true)]
-        public int Page { get; set; } = 1;
+        [BindProperty(SupportsGet = true, Name = "page")]
+        public int CurrentPage { get; set; } = 1;
 
         [BindProperty(SupportsGet = true)]
         public int PageSize { get; set; } = 10;
@@ -50,6 +53,10 @@ namespace api.Pages.Admin
 
         public async Task<IActionResult> OnGetAsync()
         {
+            // Validate and normalize page parameters
+            if (CurrentPage < 1) CurrentPage = 1;
+            if (PageSize < 1) PageSize = 10;
+
             try
             {
                 var query = new AdminUserQueryParams
@@ -57,16 +64,20 @@ namespace api.Pages.Admin
                     Search = Search,
                     Role = Role,
                     EmailConfirmed = EmailConfirmed,
-                    Page = Page,
+                    Page = CurrentPage,
                     PageSize = PageSize,
                     SortBy = "createdAt"
                 };
 
                 var response = await _adminService.GetUsersAsync(query);
-                
+
                 if (response.Success && response.Data != null)
                 {
                     Users = response.Data;
+
+                    // Fallback if API returned invalid page data
+                    if (Users.Page < 1) Users.Page = CurrentPage;
+                    if (Users.PageSize < 1) Users.PageSize = PageSize;
                 }
                 else
                 {
@@ -102,7 +113,7 @@ namespace api.Pages.Admin
                 ErrorMessage = "Có lỗi xảy ra";
             }
 
-            return RedirectToPage(new { Search, Role, EmailConfirmed, Page, PageSize });
+            return RedirectToPage("/Admin/Users", new { Search, Role, EmailConfirmed, page = CurrentPage, PageSize });
         }
 
         public async Task<IActionResult> OnPostLockoutAsync(string userId, bool lockout)
@@ -125,7 +136,7 @@ namespace api.Pages.Admin
                 ErrorMessage = "Có lỗi xảy ra";
             }
 
-            return RedirectToPage(new { Search, Role, EmailConfirmed, Page, PageSize });
+            return RedirectToPage("/Admin/Users", new { Search, Role, EmailConfirmed, page = CurrentPage, PageSize });
         }
 
         public async Task<IActionResult> OnPostDeleteAsync(string userId)
@@ -148,7 +159,7 @@ namespace api.Pages.Admin
                 ErrorMessage = "Có lỗi xảy ra";
             }
 
-            return RedirectToPage(new { Search, Role, EmailConfirmed, Page, PageSize });
+            return RedirectToPage("/Admin/Users", new { Search, Role, EmailConfirmed, page = CurrentPage, PageSize });
         }
     }
 }

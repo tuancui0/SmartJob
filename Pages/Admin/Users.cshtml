@@ -4,373 +4,768 @@
     ViewData["Title"] = "Quản lý người dùng";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h2 mb-2">Quản lý người dùng</h1>
-        <p class="text-muted">Quản lý tất cả người dùng trên hệ thống</p>
-    </div>
-    <div>
-        <span class="badge bg-primary fs-6 p-2">
-            <i class="fas fa-users me-1"></i> Tổng: @Model.Users.TotalCount
-        </span>
-    </div>
-</div>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-<!-- Messages -->
-@if (!string.IsNullOrEmpty(Model.SuccessMessage))
-{
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <i class="fas fa-check-circle me-2"></i> @Model.SuccessMessage
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-}
-@if (!string.IsNullOrEmpty(Model.ErrorMessage))
-{
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-        <i class="fas fa-exclamation-circle me-2"></i> @Model.ErrorMessage
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-}
+<style>
+    * { font-family: 'Plus Jakarta Sans', sans-serif; }
 
-<!-- Filters -->
-<div class="card shadow-sm border-0 mb-4">
-    <div class="card-body">
-        <form method="get" class="row g-3">
-            <div class="col-md-4">
-                <input type="text" name="Search" class="form-control" placeholder="Tìm kiếm theo tên, email..." value="@Model.Search" />
+    .um-page { background: #f5f7fa; min-height: 100vh; padding: 40px 0 64px; }
+    .um-wrap { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+
+    .um-page-header {
+        display: flex; align-items: flex-start; justify-content: space-between;
+        gap: 16px; margin-bottom: 26px; flex-wrap: wrap;
+    }
+    .um-page-header h1 { font-size: 1.55rem; font-weight: 800; color: #111827; margin: 0 0 5px; letter-spacing: -0.3px; }
+    .um-page-header p  { font-size: 0.875rem; color: #6b7280; margin: 0; }
+
+    .um-total-badge {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 9px 18px; background: #fff; border: 1px solid #e4e8ef;
+        border-radius: 12px; font-size: 0.875rem; font-weight: 700; color: #374151; white-space: nowrap;
+    }
+    .um-total-badge i { color: #2563eb; font-size: 14px; }
+
+    .um-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+    .um-stat {
+        background: #fff; border-radius: 14px; border: 1px solid #e4e8ef;
+        padding: 16px 20px; display: flex; align-items: center; gap: 14px;
+    }
+    .um-stat-icon {
+        width: 42px; height: 42px; border-radius: 11px;
+        display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+    }
+    .um-stat-icon.all     { background: #eff6ff; color: #2563eb; }
+    .um-stat-icon.active  { background: #f0fdf4; color: #16a34a; }
+    .um-stat-icon.locked  { background: #fef2f2; color: #dc2626; }
+    .um-stat-icon.pending { background: #fffbeb; color: #d97706; }
+    .um-stat-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #9ca3af; margin-bottom: 3px; }
+    .um-stat-value { font-size: 1.4rem; font-weight: 800; color: #111827; line-height: 1; }
+
+    .um-alert {
+        display: flex; align-items: flex-start; gap: 10px; padding: 13px 16px;
+        border-radius: 12px; font-size: 0.875rem; font-weight: 500;
+        margin-bottom: 18px; border: 1px solid transparent; animation: fadeSlide .3s ease;
+    }
+    @@keyframes fadeSlide {
+        from { opacity: 0; transform: translateY(-6px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    .um-alert.success { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+    .um-alert.danger  { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+    .um-alert i { margin-top: 1px; flex-shrink: 0; }
+    .um-alert-close { margin-left: auto; background: none; border: none; color: inherit; opacity: .5; cursor: pointer; font-size: .85rem; padding: 0 2px; }
+    .um-alert-close:hover { opacity: 1; }
+
+    .um-filter-card {
+        background: #fff; border-radius: 16px; border: 1px solid #e4e8ef;
+        padding: 18px 22px; margin-bottom: 18px; display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap;
+    }
+    .um-filter-field { flex: 1; min-width: 160px; }
+    .um-filter-field label { display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #9ca3af; margin-bottom: 7px; }
+    .um-filter-field input,
+    .um-filter-field select {
+        width: 100%; height: 40px; padding: 0 12px; border: 1.5px solid #e5e7eb;
+        border-radius: 9px; background: #f9fafb; color: #374151; font-size: 0.875rem;
+        font-family: inherit; outline: none; box-sizing: border-box;
+        transition: border-color .2s, background .2s, box-shadow .2s; appearance: auto;
+    }
+    .um-filter-field input:focus,
+    .um-filter-field select:focus { border-color: #2563eb; background: #fff; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+    .um-filter-field input::placeholder { color: #c4c9d4; }
+    .um-filter-search { flex: 2; min-width: 240px; position: relative; }
+    .um-filter-search input { padding-left: 36px; }
+    .um-search-icon { position: absolute; left: 12px; bottom: 11px; color: #9ca3af; font-size: 13px; pointer-events: none; }
+    .um-filter-actions { display: flex; gap: 8px; align-items: flex-end; }
+    .um-btn-search {
+        height: 40px; padding: 0 20px; background: #2563eb; color: #fff; border: none;
+        border-radius: 9px; font-size: 0.875rem; font-weight: 600; cursor: pointer;
+        font-family: inherit; display: flex; align-items: center; gap: 6px;
+        transition: background .2s; white-space: nowrap;
+    }
+    .um-btn-search:hover { background: #1d4ed8; }
+    .um-btn-reset {
+        height: 40px; padding: 0 16px; background: #fff; color: #6b7280;
+        border: 1.5px solid #e5e7eb; border-radius: 9px; font-size: 0.875rem; font-weight: 600;
+        cursor: pointer; font-family: inherit; display: flex; align-items: center; gap: 6px;
+        text-decoration: none; transition: border-color .2s, color .2s; white-space: nowrap;
+    }
+    .um-btn-reset:hover { border-color: #d1d5db; color: #374151; }
+
+    .um-card { background: #fff; border-radius: 18px; border: 1px solid #e4e8ef; overflow: hidden; }
+    .um-table-wrap { overflow-x: auto; }
+    .um-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    .um-table thead th {
+        padding: 12px 16px; text-align: left; font-size: 0.72rem; font-weight: 700;
+        text-transform: uppercase; letter-spacing: 0.5px; color: #9ca3af;
+        background: #f9fafb; border-bottom: 1px solid #f0f3f8; white-space: nowrap;
+    }
+    .um-table thead th:first-child { padding-left: 24px; }
+    .um-table thead th:last-child  { padding-right: 24px; }
+    .um-table tbody tr { border-bottom: 1px solid #f9fafb; transition: background .15s; }
+    .um-table tbody tr:hover { background: #fafafa; }
+    .um-table tbody tr:last-child { border-bottom: none; }
+    .um-table tbody tr.is-locked { background: #fff8f8; }
+    .um-table tbody tr.is-locked:hover { background: #fef2f2; }
+    .um-table td { padding: 13px 16px; vertical-align: middle; color: #374151; }
+    .um-table td:first-child { padding-left: 24px; }
+    .um-table td:last-child  { padding-right: 24px; }
+
+    .um-row-num {
+        width: 26px; height: 26px; background: #f3f4f6; border-radius: 7px;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 0.72rem; font-weight: 700; color: #9ca3af;
+    }
+    .um-user-cell { display: flex; align-items: center; gap: 12px; }
+    .um-user-name     { font-size: 0.9rem; font-weight: 700; color: #111827; margin-bottom: 2px; }
+    .um-user-username { font-size: 0.75rem; color: #9ca3af; }
+
+    .um-email-cell { font-size: 0.85rem; color: #374151; }
+    .um-email-unconfirmed {
+        display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 700;
+        color: #d97706; background: #fef9c3; border: 1px solid #fde68a;
+        border-radius: 99px; padding: 1px 7px; margin-left: 6px;
+    }
+
+    .um-badge-role { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 99px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+    .um-badge-role.admin     { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .um-badge-role.employer  { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .um-badge-role.candidate { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+
+    .um-badge-status { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 99px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+    .um-badge-status.active  { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+    .um-badge-status.locked  { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .um-badge-status.pending { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .um-badge-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .um-badge-dot.active  { background: #22c55e; }
+    .um-badge-dot.locked  { background: #ef4444; }
+    .um-badge-dot.pending { background: #f59e0b; }
+
+    .um-date { font-size: 0.82rem; color: #9ca3af; white-space: nowrap; }
+
+    .um-actions { display: flex; align-items: center; gap: 5px; }
+    .um-action-btn {
+        width: 32px; height: 32px; border-radius: 8px; border: 1px solid #e5e7eb; background: #fff;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 12px; cursor: pointer; transition: all .18s; color: #6b7280;
+    }
+    .um-action-btn:hover         { border-color: #d1d5db; }
+    .um-action-btn.role:hover    { background: #eff6ff; border-color: #bfdbfe; color: #2563eb; }
+    .um-action-btn.unlock:hover  { background: #f0fdf4; border-color: #bbf7d0; color: #16a34a; }
+    .um-action-btn.lock:hover    { background: #fffbeb; border-color: #fde68a; color: #d97706; }
+    .um-action-btn.del:hover     { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
+
+    .um-pagination {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 16px 24px; border-top: 1px solid #f0f3f8;
+        font-size: 0.82rem; color: #9ca3af; flex-wrap: wrap; gap: 12px;
+    }
+    .um-pages { display: flex; gap: 4px; }
+    .um-page-link {
+        min-width: 34px; height: 34px; padding: 0 8px; border-radius: 8px;
+        border: 1px solid #e5e7eb; background: #fff;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 0.82rem; font-weight: 600; color: #6b7280; text-decoration: none; transition: all .2s;
+    }
+    .um-page-link:hover { border-color: #2563eb; color: #2563eb; }
+    .um-page-link.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .um-page-link.ellipsis { border: none; background: none; cursor: default; }
+    .um-page-link.ellipsis:hover { color: #9ca3af; border: none; }
+
+    .um-empty { text-align: center; padding: 64px 24px; }
+    .um-empty-icon {
+        width: 72px; height: 72px; border-radius: 20px; background: #f3f4f6;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 28px; color: #d1d5db; margin: 0 auto 18px;
+    }
+    .um-empty h4 { font-size: 1rem; font-weight: 700; color: #374151; margin: 0 0 6px; }
+    .um-empty p  { font-size: 0.875rem; color: #9ca3af; margin: 0; }
+
+    .um-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 9999; align-items: center; justify-content: center; }
+    .um-modal-overlay.show { display: flex; }
+    .um-modal { background: #fff; border-radius: 20px; width: 100%; max-width: 400px; margin: 16px; box-shadow: 0 24px 60px rgba(0,0,0,0.18); animation: popIn .2s ease; }
+    @@keyframes popIn {
+        from { opacity: 0; transform: scale(.95); }
+        to   { opacity: 1; transform: scale(1); }
+    }
+    .um-modal-header { padding: 22px 24px 16px; border-bottom: 1px solid #f0f3f8; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .um-modal-title-wrap { display: flex; align-items: center; gap: 12px; }
+    .um-modal-icon { width: 40px; height: 40px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+    .um-modal-icon.role   { background: #eff6ff; color: #2563eb; }
+    .um-modal-icon.lock   { background: #fffbeb; color: #d97706; }
+    .um-modal-icon.unlock { background: #f0fdf4; color: #16a34a; }
+    .um-modal-icon.del    { background: #fef2f2; color: #dc2626; }
+    .um-modal-header h3 { font-size: 0.98rem; font-weight: 700; color: #111827; margin: 0 0 3px; }
+    .um-modal-header p  { font-size: 0.78rem; color: #9ca3af; margin: 0; }
+    .um-modal-close { background: none; border: none; color: #9ca3af; cursor: pointer; font-size: 14px; padding: 2px; flex-shrink: 0; line-height: 1; transition: color .2s; }
+    .um-modal-close:hover { color: #374151; }
+    .um-modal-body { padding: 20px 24px; }
+    .um-modal-body label { display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #9ca3af; margin-bottom: 8px; }
+    .um-modal-body select {
+        width: 100%; height: 44px; padding: 0 12px; border: 1.5px solid #e5e7eb;
+        border-radius: 10px; background: #f9fafb; color: #374151; font-size: 0.9rem;
+        font-family: inherit; outline: none; box-sizing: border-box;
+        transition: border-color .2s, background .2s, box-shadow .2s; appearance: auto;
+    }
+    .um-modal-body select:focus { border-color: #2563eb; background: #fff; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+    .um-modal-body p { font-size: 0.875rem; color: #6b7280; line-height: 1.6; margin: 0; }
+    .um-modal-body p strong { color: #111827; }
+    .um-modal-footer { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 24px 22px; }
+    .um-btn-cancel { height: 40px; padding: 0 20px; border: 1.5px solid #e5e7eb; border-radius: 10px; background: #fff; color: #6b7280; font-size: 0.875rem; font-weight: 600; cursor: pointer; font-family: inherit; transition: all .2s; }
+    .um-btn-cancel:hover { border-color: #d1d5db; color: #374151; }
+    .um-btn-confirm { height: 40px; padding: 0 22px; border: none; border-radius: 10px; color: #fff; font-size: 0.875rem; font-weight: 600; cursor: pointer; font-family: inherit; transition: background .2s; display: flex; align-items: center; gap: 7px; }
+    .um-btn-confirm.blue  { background: #2563eb; }
+    .um-btn-confirm.blue:hover  { background: #1d4ed8; }
+    .um-btn-confirm.red   { background: #dc2626; }
+    .um-btn-confirm.red:hover   { background: #b91c1c; }
+    .um-btn-confirm.amber { background: #d97706; }
+    .um-btn-confirm.amber:hover { background: #b45309; }
+    .um-btn-confirm.green { background: #16a34a; }
+    .um-btn-confirm.green:hover { background: #15803d; }
+    .um-btn-confirm:disabled { opacity: .6; cursor: not-allowed; }
+
+    @@media (max-width: 900px) { .um-stats { grid-template-columns: repeat(2, 1fr); } }
+    @@media (max-width: 640px) {
+        .um-filter-card { flex-direction: column; }
+        .um-filter-field, .um-filter-search { width: 100%; min-width: unset; flex: none; }
+        .um-filter-actions { width: 100%; }
+        .um-btn-search, .um-btn-reset { flex: 1; justify-content: center; }
+    }
+</style>
+
+<div class="um-page">
+<div class="um-wrap">
+
+    <div class="um-page-header">
+        <div>
+            <h1>Quản lý người dùng</h1>
+            <p>Xem, chỉnh sửa và quản lý tất cả tài khoản trên hệ thống</p>
+        </div>
+        <div class="um-total-badge">
+            <i class="fas fa-users"></i>
+            Tổng cộng: <strong>@Model.Users.TotalCount</strong> người dùng
+        </div>
+    </div>
+
+    <div class="um-stats">
+        <div class="um-stat">
+            <div class="um-stat-icon all"><i class="fas fa-users"></i></div>
+            <div>
+                <div class="um-stat-label">Tổng tài khoản</div>
+                <div class="um-stat-value">@Model.Users.TotalCount</div>
             </div>
-            <div class="col-md-3">
-                <select name="Role" class="form-select">
+        </div>
+        <div class="um-stat">
+            <div class="um-stat-icon active"><i class="fas fa-user-check"></i></div>
+            <div>
+                <div class="um-stat-label">Đang hoạt động</div>
+                <div class="um-stat-value">@(Model.Users.Items?.Count(u => !u.IsLockedOut && u.EmailConfirmed) ?? 0)</div>
+            </div>
+        </div>
+        <div class="um-stat">
+            <div class="um-stat-icon locked"><i class="fas fa-user-lock"></i></div>
+            <div>
+                <div class="um-stat-label">Đã khóa</div>
+                <div class="um-stat-value">@(Model.Users.Items?.Count(u => u.IsLockedOut) ?? 0)</div>
+            </div>
+        </div>
+        <div class="um-stat">
+            <div class="um-stat-icon pending"><i class="fas fa-user-clock"></i></div>
+            <div>
+                <div class="um-stat-label">Chờ xác thực</div>
+                <div class="um-stat-value">@(Model.Users.Items?.Count(u => !u.EmailConfirmed) ?? 0)</div>
+            </div>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="um-alert success" id="umAlertOk">
+            <i class="fas fa-check-circle"></i>
+            <span>@Model.SuccessMessage</span>
+            <button type="button" class="um-alert-close" onclick="this.closest('.um-alert').remove()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="um-alert danger" id="umAlertErr">
+            <i class="fas fa-exclamation-circle"></i>
+            <span>@Model.ErrorMessage</span>
+            <button type="button" class="um-alert-close" onclick="this.closest('.um-alert').remove()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    }
+
+    <form method="get" id="filterForm">
+        <div class="um-filter-card">
+            <div class="um-filter-search">
+                <label>Tìm kiếm</label>
+                <i class="fas fa-search um-search-icon"></i>
+                <input type="text" name="Search" placeholder="Tìm theo tên, email, username..." value="@Model.Search" />
+            </div>
+            <div class="um-filter-field" style="max-width:180px;">
+                <label>Vai trò</label>
+                <select name="Role">
                     @foreach (var option in Model.RoleOptions)
                     {
-                        <option value="@option.Value" selected="@(option.Value == Model.Role)">
-                            @option.Text
-                        </option>
+                        <option value="@option.Value" selected="@(option.Value == Model.Role)">@option.Text</option>
                     }
                 </select>
             </div>
-            <div class="col-md-2">
-                <select name="EmailConfirmed" class="form-select">
+            <div class="um-filter-field" style="max-width:180px;">
+                <label>Xác thực email</label>
+                <select name="EmailConfirmed">
                     <option value="">Tất cả</option>
-                    <option value="true" selected="@(Model.EmailConfirmed == true)">Đã xác thực</option>
+                    <option value="true"  selected="@(Model.EmailConfirmed == true)">Đã xác thực</option>
                     <option value="false" selected="@(Model.EmailConfirmed == false)">Chưa xác thực</option>
                 </select>
             </div>
-            <div class="col-md-2">
-                <select name="PageSize" class="form-select" onchange="this.form.submit()">
+            <div class="um-filter-field" style="max-width:130px;">
+                <label>Hiển thị</label>
+                <select name="PageSize" onchange="this.form.submit()">
                     <option value="10" selected="@(Model.PageSize == 10)">10 / trang</option>
                     <option value="20" selected="@(Model.PageSize == 20)">20 / trang</option>
                     <option value="50" selected="@(Model.PageSize == 50)">50 / trang</option>
                 </select>
             </div>
-            <div class="col-md-1">
-                <button type="submit" class="btn btn-primary w-100">
-                    <i class="fas fa-search"></i>
+            <div class="um-filter-actions">
+                <button type="submit" class="um-btn-search">
+                    <i class="fas fa-search" style="font-size:12px;"></i>
+                    Tìm kiếm
                 </button>
+                <a href="?" class="um-btn-reset">
+                    <i class="fas fa-redo" style="font-size:12px;"></i>
+                    Đặt lại
+                </a>
             </div>
-        </form>
-    </div>
-</div>
+        </div>
+    </form>
 
-<!-- Users Table -->
-<div class="card shadow-sm border-0">
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th style="width: 5%">#</th>
-                        <th style="width: 25%">Người dùng</th>
-                        <th style="width: 20%">Email</th>
-                        <th style="width: 12%">Vai trò</th>
-                        <th style="width: 12%">Trạng thái</th>
-                        <th style="width: 10%">Ngày tạo</th>
-                        <th style="width: 16%">Thao tác</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (Model.Users.Items != null && Model.Users.Items.Any())
-                    {
-                        int index = (Model.Users.Page - 1) * Model.Users.PageSize + 1;
-                        foreach (var user in Model.Users.Items)
+    <div class="um-card">
+        @if (Model.Users.Items != null && Model.Users.Items.Any())
+        {
+            <div class="um-table-wrap">
+                <table class="um-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Người dùng</th>
+                            <th>Email</th>
+                            <th>Vai trò</th>
+                            <th>Trạng thái</th>
+                            <th>Ngày tạo</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{
+                            int rowIndex = (Model.Users.Page - 1) * Model.Users.PageSize + 1;
+                        }
+                        @foreach (var user in Model.Users.Items)
                         {
-                            var roleClass = user.PrimaryRole == "Admin" ? "danger" : 
-                                           (user.PrimaryRole == "Employer" ? "primary" : "success");
-                            var roleName = user.PrimaryRole == "Employer" ? "Nhà tuyển dụng" : 
-                                          (user.PrimaryRole == "Candidate" ? "Ứng viên" : user.PrimaryRole);
-                            
-                            var avatarText = !string.IsNullOrEmpty(user.FullName) && user.FullName != "string" 
-                                ? user.FullName.Substring(0, 1).ToUpper() 
-                                : (user.Email?.Substring(0, 1).ToUpper() ?? "U");
-                            
-                            var displayName = !string.IsNullOrEmpty(user.FullName) && user.FullName != "string" 
-                                ? user.FullName 
-                                : user.Email?.Split('@')[0] ?? "Unknown";
-                            
-                            var isLocked = user.IsLockedOut;
-                            var isConfirmed = user.EmailConfirmed;
-                            
-                            <tr>
-                                <td class="text-center fw-semibold text-muted">@index</td>
+                            bool isLocked    = user.IsLockedOut;
+                            bool isConfirmed = user.EmailConfirmed;
+
+                            string roleKey = (user.PrimaryRole ?? "").ToLower() switch
+                            {
+                                "admin"    => "admin",
+                                "employer" => "employer",
+                                _          => "candidate"
+                            };
+
+                            string roleName = (user.PrimaryRole ?? "") switch
+                            {
+                                "Admin"     => "Admin",
+                                "Employer"  => "Nhà tuyển dụng",
+                                "Candidate" => "Ứng viên",
+                                _           => user.PrimaryRole ?? "—"
+                            };
+
+                            string roleIcon = (user.PrimaryRole ?? "") switch
+                            {
+                                "Admin"    => "fa-crown",
+                                "Employer" => "fa-building",
+                                _          => "fa-user-graduate"
+                            };
+
+                            string displayName = (!string.IsNullOrEmpty(user.FullName) && user.FullName != "string")
+                                ? user.FullName
+                                : (user.Email?.Split('@')[0] ?? "Unknown");
+
+                            string statusClass = isLocked ? "locked" : (isConfirmed ? "active" : "pending");
+                            string statusText  = isLocked ? "Đã khóa" : (isConfirmed ? "Hoạt động" : "Chờ xác thực");
+                            string rowClass    = isLocked ? "is-locked" : "";
+
+                            <tr class="@rowClass">
+                                <td><span class="um-row-num">@rowIndex</span></td>
                                 <td>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="avatar-circle">
-                                            @avatarText
-                                        </div>
+                                    <div class="um-user-cell">
                                         <div>
-                                            <div class="fw-semibold">@displayName</div>
-                                            <small class="text-muted">@user.UserName</small>
+                                            <div class="um-user-name">@displayName</div>
+                                            <div class="um-user-username">@user.UserName</div>
                                         </div>
                                     </div>
                                 </td>
                                 <td>
-                                    @user.Email
+                                    <span class="um-email-cell">@user.Email</span>
                                     @if (!isConfirmed)
                                     {
-                                        <span class="badge bg-warning ms-1" title="Chưa xác thực email">!</span>
+                                        <span class="um-email-unconfirmed">
+                                            <i class="fas fa-exclamation" style="font-size:8px;"></i>
+                                            Chưa xác thực
+                                        </span>
                                     }
                                 </td>
                                 <td>
-                                    <span class="badge bg-@roleClass px-3 py-2">
-                                        <i class="fas @(user.PrimaryRole == "Admin" ? "fa-crown" : user.PrimaryRole == "Employer" ? "fa-building" : "fa-user-graduate") me-1"></i>
+                                    <span class="um-badge-role @roleKey">
+                                        <i class="fas @roleIcon" style="font-size:10px;"></i>
                                         @roleName
                                     </span>
                                 </td>
                                 <td>
-                                    @if (isLocked)
-                                    {
-                                        <span class="badge bg-danger">
-                                            <i class="fas fa-lock me-1"></i> Đã khóa
-                                        </span>
-                                    }
-                                    else if (isConfirmed)
-                                    {
-                                        <span class="badge bg-success">
-                                            <i class="fas fa-check-circle me-1"></i> Hoạt động
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-warning">
-                                            <i class="fas fa-clock me-1"></i> Chờ xác thực
-                                        </span>
-                                    }
+                                    <span class="um-badge-status @statusClass">
+                                        <span class="um-badge-dot @statusClass"></span>
+                                        @statusText
+                                    </span>
                                 </td>
                                 <td>
-                                    <small>@user.CreatedAt.ToString("dd/MM/yyyy")</small>
+                                    <span class="um-date">@user.CreatedAt.ToString("dd/MM/yyyy")</span>
                                 </td>
                                 <td>
-                                    <div class="btn-group btn-group-sm">
-                                        <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#roleModal-@user.Id.Replace("-", "")" title="Đổi vai trò">
+                                    <div class="um-actions">
+                                        <button type="button"
+                                                class="um-action-btn role"
+                                                title="Đổi vai trò"
+                                                data-id="@user.Id"
+                                                data-role="@user.PrimaryRole"
+                                                data-name="@displayName"
+                                                onclick="openRoleModal(this.dataset.id, this.dataset.role, this.dataset.name)">
                                             <i class="fas fa-user-tag"></i>
                                         </button>
+
                                         @if (isLocked)
                                         {
-                                            <button type="button" class="btn btn-outline-success" onclick="toggleLock('@user.Id', false)" title="Mở khóa">
+                                            <button type="button"
+                                                    class="um-action-btn unlock"
+                                                    title="Mở khóa tài khoản"
+                                                    data-id="@user.Id"
+                                                    data-name="@displayName"
+                                                    onclick="openLockModal(this.dataset.id, false, this.dataset.name)">
                                                 <i class="fas fa-unlock-alt"></i>
                                             </button>
                                         }
                                         else
                                         {
-                                            <button type="button" class="btn btn-outline-warning" onclick="toggleLock('@user.Id', true)" title="Khóa tài khoản">
+                                            <button type="button"
+                                                    class="um-action-btn lock"
+                                                    title="Khóa tài khoản"
+                                                    data-id="@user.Id"
+                                                    data-name="@displayName"
+                                                    onclick="openLockModal(this.dataset.id, true, this.dataset.name)">
                                                 <i class="fas fa-lock"></i>
                                             </button>
                                         }
-                                        <button type="button" class="btn btn-outline-danger" onclick="deleteUser('@user.Id')" title="Xóa">
+
+                                        <button type="button"
+                                                class="um-action-btn del"
+                                                title="Xóa tài khoản"
+                                                data-id="@user.Id"
+                                                data-name="@displayName"
+                                                onclick="openDeleteModal(this.dataset.id, this.dataset.name)">
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     </div>
-
-                                    <!-- Role Modal -->
-                                    <div class="modal fade" id="roleModal-@user.Id.Replace("-", "")" tabindex="-1">
-                                        <div class="modal-dialog modal-sm">
-                                            <div class="modal-content">
-                                                <form method="post" asp-page-handler="UpdateRole">
-                                                    <input type="hidden" name="userId" value="@user.Id" />
-                                                    <div class="modal-header">
-                                                        <h5 class="modal-title">Đổi vai trò</h5>
-                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                                    </div>
-                                                    <div class="modal-body">
-                                                        <select name="newRole" class="form-select">
-                                                            <option value="Candidate" selected="@(user.PrimaryRole == "Candidate")">Ứng viên</option>
-                                                            <option value="Employer" selected="@(user.PrimaryRole == "Employer")">Nhà tuyển dụng</option>
-                                                            <option value="Admin" selected="@(user.PrimaryRole == "Admin")">Admin</option>
-                                                        </select>
-                                                    </div>
-                                                    <div class="modal-footer">
-                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-                                                        <button type="submit" class="btn btn-primary">Lưu</button>
-                                                    </div>
-                                                </form>
-                                            </div>
-                                        </div>
-                                    </div>
                                 </td>
                             </tr>
-                            index++;
+                            rowIndex++;
                         }
-                    }
-                    else
-                    {
-                        <tr>
-                            <td colspan="7" class="text-center py-5">
-                                <i class="fas fa-users fa-3x text-muted mb-3 d-block"></i>
-                                <p class="text-muted mb-0">Không có người dùng nào</p>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
+                    </tbody>
+                </table>
+            </div>
 
-<!-- Pagination -->
-@if (Model.Users.TotalPages > 1)
-{
-    <nav class="mt-4">
-        <ul class="pagination justify-content-center">
-            @if (Model.Users.HasPreviousPage)
+            @if (Model.Users.TotalPages > 1)
             {
-                <li class="page-item">
-                    <a class="page-link" href="?page=@(Model.Users.Page - 1)&Search=@Model.Search&Role=@Model.Role&EmailConfirmed=@Model.EmailConfirmed&PageSize=@Model.PageSize">
-                        <i class="fas fa-chevron-left"></i> Trước
-                    </a>
-                </li>
-            }
-            @{
                 int startPage = Math.Max(1, Model.Users.Page - 2);
-                int endPage = Math.Min(Model.Users.TotalPages, startPage + 4);
+                int endPage   = Math.Min(Model.Users.TotalPages, startPage + 4);
                 if (endPage - startPage < 4 && startPage > 1)
                 {
                     startPage = Math.Max(1, endPage - 4);
                 }
-            }
-            @if (startPage > 1)
-            {
-                <li class="page-item">
-                    <a class="page-link" href="?page=1&Search=@Model.Search&Role=@Model.Role&EmailConfirmed=@Model.EmailConfirmed&PageSize=@Model.PageSize">1</a>
-                </li>
-                @if (startPage > 2)
-                {
-                    <li class="page-item disabled"><span class="page-link">...</span></li>
-                }
-            }
-            @for (int i = startPage; i <= endPage; i++)
-            {
-                <li class="page-item @(i == Model.Users.Page ? "active" : "")">
-                    <a class="page-link" href="?page=@i&Search=@Model.Search&Role=@Model.Role&EmailConfirmed=@Model.EmailConfirmed&PageSize=@Model.PageSize">@i</a>
-                </li>
-            }
-            @if (endPage < Model.Users.TotalPages)
-            {
-                @if (endPage < Model.Users.TotalPages - 1)
-                {
-                    <li class="page-item disabled"><span class="page-link">...</span></li>
-                }
-                <li class="page-item">
-                    <a class="page-link" href="?page=@Model.Users.TotalPages&Search=@Model.Search&Role=@Model.Role&EmailConfirmed=@Model.EmailConfirmed&PageSize=@Model.PageSize">@Model.Users.TotalPages</a>
-                </li>
-            }
-            @if (Model.Users.HasNextPage)
-            {
-                <li class="page-item">
-                    <a class="page-link" href="?page=@(Model.Users.Page + 1)&Search=@Model.Search&Role=@Model.Role&EmailConfirmed=@Model.EmailConfirmed&PageSize=@Model.PageSize">
-                        Sau <i class="fas fa-chevron-right"></i>
-                    </a>
-                </li>
-            }
-        </ul>
-    </nav>
-}
+                // Build base query string once
+                string qBase = $"Search={Uri.EscapeDataString(Model.Search ?? "")}&Role={Uri.EscapeDataString(Model.Role ?? "")}&EmailConfirmed={Model.EmailConfirmed}&PageSize={Model.PageSize}";
+                <div class="um-pagination">
+                    <span>
+                        Hiển thị <strong>@Model.Users.Items.Count</strong> /
+                        <strong>@Model.Users.TotalCount</strong> người dùng
+                        &nbsp;·&nbsp; Trang @Model.Users.Page / @Model.Users.TotalPages
+                    </span>
+                    <div class="um-pages">
+                        @if (Model.Users.HasPreviousPage)
+                        {
+                            <a href="?page=@(Model.Users.Page - 1)&@qBase" class="um-page-link" title="Trang trước">
+                                <i class="fas fa-chevron-left" style="font-size:11px;"></i>
+                            </a>
+                        }
 
-<!-- Summary -->
-<div class="text-muted text-center mt-3 small">
-    Hiển thị <strong>@Model.Users.Items?.Count</strong> / <strong>@Model.Users.TotalCount</strong> người dùng
-    (Trang @Model.Users.Page / @Model.Users.TotalPages)
+                        @if (startPage > 1)
+                        {
+                            <a href="?page=1&@qBase" class="um-page-link">1</a>
+                            if (startPage > 2)
+                            {
+                                <span class="um-page-link ellipsis">…</span>
+                            }
+                        }
+
+                        @for (int i = startPage; i <= endPage; i++)
+                        {
+                            string pgClass = (i == Model.Users.Page) ? "um-page-link active" : "um-page-link";
+                            <a href="?page=@i&@qBase" class="@pgClass">@i</a>
+                        }
+
+                        @if (endPage < Model.Users.TotalPages)
+                        {
+                            if (endPage < Model.Users.TotalPages - 1)
+                            {
+                                <span class="um-page-link ellipsis">…</span>
+                            }
+                            <a href="?page=@Model.Users.TotalPages&@qBase" class="um-page-link">@Model.Users.TotalPages</a>
+                        }
+
+                        @if (Model.Users.HasNextPage)
+                        {
+                            <a href="?page=@(Model.Users.Page + 1)&@qBase" class="um-page-link" title="Trang sau">
+                                <i class="fas fa-chevron-right" style="font-size:11px;"></i>
+                            </a>
+                        }
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="um-empty">
+                <div class="um-empty-icon"><i class="fas fa-users"></i></div>
+                <h4>Không tìm thấy người dùng</h4>
+                <p>Thử điều chỉnh bộ lọc hoặc từ khoá tìm kiếm</p>
+            </div>
+        }
+    </div>
+
+</div>
 </div>
 
-<style>
-    .avatar-circle {
-        width: 40px;
-        height: 40px;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        border-radius: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: white;
-        font-weight: bold;
-        font-size: 16px;
-        flex-shrink: 0;
-    }
-    
-    .table td {
-        vertical-align: middle;
-    }
-    
-    .btn-group .btn {
-        padding: 0.25rem 0.6rem;
-    }
-    
-    .badge {
-        font-weight: 500;
-    }
-    
-    @@media (max-width: 768px) {
-        .avatar-circle {
-            width: 32px;
-            height: 32px;
-            font-size: 12px;
-        }
-        .table td, .table th {
-            font-size: 0.8rem;
-        }
-    }
-</style>
+<!-- Change Role Modal -->
+<div class="um-modal-overlay" id="roleModalOverlay">
+    <div class="um-modal">
+        <div class="um-modal-header">
+            <div class="um-modal-title-wrap">
+                <div class="um-modal-icon role"><i class="fas fa-user-tag"></i></div>
+                <div>
+                    <h3>Đổi vai trò</h3>
+                    <p id="roleModalSubtitle">—</p>
+                </div>
+            </div>
+            <button type="button" class="um-modal-close" onclick="closeModal('roleModalOverlay')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="um-modal-body">
+            <label>Vai trò mới</label>
+            <select id="roleSelect">
+                <option value="Candidate">Ứng viên</option>
+                <option value="Employer">Nhà tuyển dụng</option>
+                <option value="Admin">Admin</option>
+            </select>
+        </div>
+        <div class="um-modal-footer">
+            <button type="button" class="um-btn-cancel" onclick="closeModal('roleModalOverlay')">Hủy</button>
+            <button type="button" class="um-btn-confirm blue" id="roleConfirmBtn">
+                <i class="fas fa-save"></i> Lưu thay đổi
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Lock / Unlock Modal -->
+<div class="um-modal-overlay" id="lockModalOverlay">
+    <div class="um-modal">
+        <div class="um-modal-header">
+            <div class="um-modal-title-wrap">
+                <div class="um-modal-icon lock" id="lockModalIcon"><i class="fas fa-lock"></i></div>
+                <div>
+                    <h3 id="lockModalTitle">Khóa tài khoản</h3>
+                    <p id="lockModalSubtitle">—</p>
+                </div>
+            </div>
+            <button type="button" class="um-modal-close" onclick="closeModal('lockModalOverlay')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="um-modal-body">
+            <p id="lockModalDesc"></p>
+        </div>
+        <div class="um-modal-footer">
+            <button type="button" class="um-btn-cancel" onclick="closeModal('lockModalOverlay')">Hủy</button>
+            <button type="button" class="um-btn-confirm amber" id="lockConfirmBtn">
+                <i class="fas fa-lock"></i> Xác nhận
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="um-modal-overlay" id="deleteModalOverlay">
+    <div class="um-modal">
+        <div class="um-modal-header">
+            <div class="um-modal-title-wrap">
+                <div class="um-modal-icon del"><i class="fas fa-trash"></i></div>
+                <div>
+                    <h3>Xóa tài khoản</h3>
+                    <p id="deleteModalSubtitle">—</p>
+                </div>
+            </div>
+            <button type="button" class="um-modal-close" onclick="closeModal('deleteModalOverlay')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="um-modal-body">
+            <p>
+                Tài khoản của <strong id="deleteUserName"></strong> sẽ bị xóa vĩnh viễn
+                khỏi hệ thống. Hành động này <strong>không thể hoàn tác</strong>.
+            </p>
+        </div>
+        <div class="um-modal-footer">
+            <button type="button" class="um-btn-cancel" onclick="closeModal('deleteModalOverlay')">Hủy</button>
+            <button type="button" class="um-btn-confirm red" id="deleteConfirmBtn">
+                <i class="fas fa-trash"></i> Xóa tài khoản
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden form for server POST -->
+<form method="post" id="adminActionForm" style="display:none;">
+    @Html.AntiForgeryToken()
+</form>
 
 @section Scripts {
-    <script>
-        function toggleLock(userId, lockout) {
-            var action = lockout ? 'khóa' : 'mở khóa';
-            if (confirm(`Bạn có chắc muốn ${action} tài khoản này?`)) {
-                const form = document.createElement('form');
-                form.method = 'post';
-                form.action = '?handler=Lockout';
-                const input1 = document.createElement('input');
-                input1.type = 'hidden';
-                input1.name = 'userId';
-                input1.value = userId;
-                const input2 = document.createElement('input');
-                input2.type = 'hidden';
-                input2.name = 'lockout';
-                input2.value = lockout ? 'true' : 'false';
-                form.appendChild(input1);
-                form.appendChild(input2);
-                document.body.appendChild(form);
-                form.submit();
-            }
+<script>
+(function () {
+    var pendingUserId = null;
+
+    function postAction(handler, fields) {
+        var form = document.getElementById('adminActionForm');
+        form.action = '?handler=' + handler;
+        form.querySelectorAll('input[data-dyn]').forEach(function (el) { el.remove(); });
+        fields.forEach(function (f) {
+            var inp = document.createElement('input');
+            inp.type  = 'hidden';
+            inp.name  = f.name;
+            inp.value = f.value;
+            inp.setAttribute('data-dyn', '1');
+            form.appendChild(inp);
+        });
+        form.submit();
+    }
+
+    window.closeModal = function (id) {
+        document.getElementById(id).classList.remove('show');
+        pendingUserId = null;
+    };
+
+    document.querySelectorAll('.um-modal-overlay').forEach(function (el) {
+        el.addEventListener('click', function (e) {
+            if (e.target === el) el.classList.remove('show');
+        });
+    });
+
+    // Role modal
+    window.openRoleModal = function (userId, currentRole, name) {
+        pendingUserId = userId;
+        document.getElementById('roleModalSubtitle').textContent = name;
+        document.getElementById('roleSelect').value = currentRole || 'Candidate';
+        document.getElementById('roleModalOverlay').classList.add('show');
+    };
+
+    document.getElementById('roleConfirmBtn').addEventListener('click', function () {
+        if (!pendingUserId) return;
+        postAction('UpdateRole', [
+            { name: 'userId',  value: pendingUserId },
+            { name: 'newRole', value: document.getElementById('roleSelect').value }
+        ]);
+    });
+
+    // Lock / unlock modal
+    window.openLockModal = function (userId, doLock, name) {
+        pendingUserId = userId;
+        var icon     = document.getElementById('lockModalIcon');
+        var title    = document.getElementById('lockModalTitle');
+        var subtitle = document.getElementById('lockModalSubtitle');
+        var desc     = document.getElementById('lockModalDesc');
+        var btn      = document.getElementById('lockConfirmBtn');
+
+        subtitle.textContent = name;
+
+        if (doLock) {
+            icon.className    = 'um-modal-icon lock';
+            icon.innerHTML    = '<i class="fas fa-lock"></i>';
+            title.textContent = 'Khóa tài khoản';
+            desc.innerHTML    = 'Tài khoản của <strong>' + name + '</strong> sẽ bị khóa và không thể đăng nhập cho đến khi mở khóa.';
+            btn.className     = 'um-btn-confirm amber';
+            btn.innerHTML     = '<i class="fas fa-lock"></i> Khóa tài khoản';
+            btn.onclick = function () {
+                postAction('Lockout', [
+                    { name: 'userId',  value: pendingUserId },
+                    { name: 'lockout', value: 'true' }
+                ]);
+            };
+        } else {
+            icon.className    = 'um-modal-icon unlock';
+            icon.innerHTML    = '<i class="fas fa-unlock-alt"></i>';
+            title.textContent = 'Mở khóa tài khoản';
+            desc.innerHTML    = 'Tài khoản của <strong>' + name + '</strong> sẽ được mở khóa và có thể đăng nhập lại bình thường.';
+            btn.className     = 'um-btn-confirm green';
+            btn.innerHTML     = '<i class="fas fa-unlock-alt"></i> Mở khóa';
+            btn.onclick = function () {
+                postAction('Lockout', [
+                    { name: 'userId',  value: pendingUserId },
+                    { name: 'lockout', value: 'false' }
+                ]);
+            };
         }
 
-        function deleteUser(userId) {
-            if (confirm('Bạn có chắc muốn xóa người dùng này? Hành động này không thể hoàn tác!')) {
-                const form = document.createElement('form');
-                form.method = 'post';
-                form.action = '?handler=Delete';
-                const input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = 'userId';
-                input.value = userId;
-                form.appendChild(input);
-                document.body.appendChild(form);
-                form.submit();
-            }
-        }
-        
-        // Auto submit on page size change
-        document.querySelector('select[name="PageSize"]')?.addEventListener('change', function() {
-            this.closest('form').submit();
-        });
-    </script>
+        document.getElementById('lockModalOverlay').classList.add('show');
+    };
+
+    // Delete modal
+    window.openDeleteModal = function (userId, name) {
+        pendingUserId = userId;
+        document.getElementById('deleteModalSubtitle').textContent = name;
+        document.getElementById('deleteUserName').textContent      = name;
+        document.getElementById('deleteModalOverlay').classList.add('show');
+    };
+
+    document.getElementById('deleteConfirmBtn').addEventListener('click', function () {
+        if (!pendingUserId) return;
+        this.disabled  = true;
+        this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang xóa...';
+        postAction('Delete', [{ name: 'userId', value: pendingUserId }]);
+    });
+
+    // Auto-dismiss alerts
+    ['umAlertOk', 'umAlertErr'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        setTimeout(function () {
+            el.style.transition = 'opacity .4s';
+            el.style.opacity    = '0';
+            setTimeout(function () { el.remove(); }, 400);
+        }, 5000);
+    });
+})();
+</script>
 }

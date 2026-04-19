@@ -26,7 +26,11 @@ builder.Services.AddControllers(options =>
 });
 
 // Add Razor Pages cho Frontend
-builder.Services.AddRazorPages()
+builder.Services.AddRazorPages(options =>
+    {
+        options.Conventions.AuthorizeFolder("/Admin", "AdminOnly");
+        options.Conventions.AddPageRoute("/Admin/Index", "/admin/dashboard");
+    })
     .AddViewOptions(options =>
     {
         options.HtmlHelperOptions.ClientValidationEnabled = false;
@@ -147,6 +151,13 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 
             OnRedirectToAccessDenied = context =>
             {
+                if (context.Request.Path.StartsWithSegments("/Admin") || context.Request.Path.StartsWithSegments("/admin"))
+                {
+                    var returnUrl = Uri.EscapeDataString(context.Request.Path + context.Request.QueryString);
+                    context.Response.Redirect($"/Account/Login?returnUrl={returnUrl}");
+                    return Task.CompletedTask;
+                }
+
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
                 context.Response.ContentType = "application/json";
                 return context.Response.WriteAsJsonAsync(new { message = "Access denied" });
@@ -258,6 +269,16 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         };
     });
 
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("AdminOnly", policy =>
+    {
+        policy.AddAuthenticationSchemes(CookieAuthenticationDefaults.AuthenticationScheme);
+        policy.RequireAuthenticatedUser();
+        policy.RequireRole("Admin");
+    });
+});
+
 // AutoMapper
 builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
 
@@ -270,6 +291,7 @@ builder.Services.AddScoped<IJobService, api.Services.JobService>();
 builder.Services.AddScoped<ICandidateProfileService, CandidateProfileService>();
 builder.Services.AddScoped<IEmployerService, api.Services.EmployerService>();
 builder.Services.AddScoped<IAdminService, api.Services.AdminService>();
+builder.Services.AddScoped<api.Services.NotificationService>();
 // Filters
 builder.Services.AddScoped<FormatResponseFilter>();
 
@@ -293,6 +315,7 @@ builder.Services.AddScoped<api.Services.Frontend.CvService>();
 builder.Services.AddScoped<api.Services.Frontend.AdminFrontendService>();
 builder.Services.AddScoped<api.Services.Frontend.EmployerService>();
 builder.Services.AddScoped<api.Services.Frontend.CandidateService>();
+builder.Services.AddScoped<api.Services.Frontend.NotificationService>();
 // Cookie Policy
 builder.Services.Configure<CookiePolicyOptions>(options =>
 {
@@ -337,10 +360,16 @@ using (var scope = app.Services.CreateScope())
         }
     }
 
-    string adminEmail = "admin@aibe.com";
-    if (await userManager.FindByEmailAsync(adminEmail) == null)
+    const string adminEmail = "admin@smartjob.com";
+    const string adminPassword = "admin123@";
+    const string legacyAdminEmail = "admin@aibe.com";
+
+    var adminUser = await userManager.FindByEmailAsync(adminEmail)
+                   ?? await userManager.FindByEmailAsync(legacyAdminEmail);
+
+    if (adminUser == null)
     {
-        var adminUser = new api.Models.User
+        adminUser = new api.Models.User
         {
             UserName = adminEmail,
             Email = adminEmail,
@@ -349,7 +378,34 @@ using (var scope = app.Services.CreateScope())
             CreatedAt = DateTime.UtcNow
         };
 
-        await userManager.CreateAsync(adminUser, "Admin@123456");
+        await userManager.CreateAsync(adminUser, adminPassword);
+    }
+    else
+    {
+        adminUser.UserName = adminEmail;
+        adminUser.Email = adminEmail;
+        adminUser.NormalizedUserName = adminEmail.ToUpperInvariant();
+        adminUser.NormalizedEmail = adminEmail.ToUpperInvariant();
+        adminUser.EmailConfirmed = true;
+        adminUser.UpdatedAt = DateTime.UtcNow;
+
+        await userManager.UpdateAsync(adminUser);
+
+        var removePasswordResult = await userManager.RemovePasswordAsync(adminUser);
+        if (!removePasswordResult.Succeeded &&
+            removePasswordResult.Errors.All(e => e.Code != "PasswordMismatch"))
+        {
+            var resetToken = await userManager.GeneratePasswordResetTokenAsync(adminUser);
+            await userManager.ResetPasswordAsync(adminUser, resetToken, adminPassword);
+        }
+        else
+        {
+            await userManager.AddPasswordAsync(adminUser, adminPassword);
+        }
+    }
+
+    if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
+    {
         await userManager.AddToRoleAsync(adminUser, "Admin");
     }
 }

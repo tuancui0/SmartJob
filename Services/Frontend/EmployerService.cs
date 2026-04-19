@@ -1,5 +1,6 @@
 using api.DTOs.Employer;
 using api.DTOs.Job;
+using api.DTOs.Paging;
 using api.Helpers;
 using System.Text.Json;
 
@@ -37,6 +38,13 @@ namespace api.Services.Frontend
             }
         }
 
+        private static EmployerDto? NormalizeEmployer(EmployerDto? employer)
+        {
+            if (employer == null) return null;
+            employer.CompanyLogo = MediaPathHelper.Normalize(employer.CompanyLogo);
+            return employer;
+        }
+
        public async Task<ApiResponse<List<EmployerDto>>> GetTopEmployersAsync(int count = 6)
 {
     try
@@ -56,7 +64,11 @@ namespace api.Services.Frontend
             {
                 if (dataArray.ValueKind == JsonValueKind.Array)
                 {
-                    var employers = JsonSerializer.Deserialize<List<EmployerDto>>(dataArray.ToString(), _jsonOptions);
+                    var employers = JsonSerializer.Deserialize<List<EmployerDto>>(dataArray.ToString(), _jsonOptions)
+                        ?.Select(NormalizeEmployer)
+                        .Where(e => e != null)
+                        .Cast<EmployerDto>()
+                        .ToList();
                     return new ApiResponse<List<EmployerDto>>
                     {
                         Success = true,
@@ -90,7 +102,7 @@ namespace api.Services.Frontend
                     if (root.TryGetProperty("data", out var firstData) &&
                         firstData.TryGetProperty("data", out var secondData))
                     {
-                        var employer = JsonSerializer.Deserialize<EmployerDto>(secondData.ToString(), _jsonOptions);
+                        var employer = NormalizeEmployer(JsonSerializer.Deserialize<EmployerDto>(secondData.ToString(), _jsonOptions));
                         return new ApiResponse<EmployerDto>
                         {
                             Success = true,
@@ -124,7 +136,7 @@ namespace api.Services.Frontend
                     if (root.TryGetProperty("data", out var firstData) &&
                         firstData.TryGetProperty("data", out var secondData))
                     {
-                        var employer = JsonSerializer.Deserialize<EmployerDto>(secondData.ToString(), _jsonOptions);
+                        var employer = NormalizeEmployer(JsonSerializer.Deserialize<EmployerDto>(secondData.ToString(), _jsonOptions));
                         return new ApiResponse<EmployerDto>
                         {
                             Success = true,
@@ -159,7 +171,7 @@ namespace api.Services.Frontend
                     if (root.TryGetProperty("data", out var firstData) &&
                         firstData.TryGetProperty("data", out var secondData))
                     {
-                        var employer = JsonSerializer.Deserialize<EmployerDto>(secondData.ToString(), _jsonOptions);
+                        var employer = NormalizeEmployer(JsonSerializer.Deserialize<EmployerDto>(secondData.ToString(), _jsonOptions));
                         return new ApiResponse<EmployerDto>
                         {
                             Success = true,
@@ -178,10 +190,14 @@ namespace api.Services.Frontend
             }
         }
 
-        public async Task<ApiResponse<List<EmployerDto>>> GetAllEmployersAsync(string? search = null, int page = 1, int pageSize = 12)
+        public async Task<ApiResponse<PagedResult<EmployerDto>>> GetAllEmployersAsync(string? search = null, int page = 1, int pageSize = 12)
         {
             try
             {
+                if (page < 1) page = 1;
+                if (pageSize < 1) pageSize = 12;
+                if (pageSize > 100) pageSize = 100;
+
                 var query = $"?search={Uri.EscapeDataString(search ?? "")}&page={page}&pageSize={pageSize}";
                 var response = await _httpClient.GetAsync($"/api/employer{query}");
                 var content = await response.Content.ReadAsStringAsync();
@@ -192,24 +208,32 @@ namespace api.Services.Frontend
                     var root = doc.RootElement;
 
                     if (root.TryGetProperty("data", out var firstData) &&
-                        firstData.TryGetProperty("data", out var secondData) &&
-                        secondData.ValueKind == JsonValueKind.Array)
+                        firstData.TryGetProperty("data", out var secondData))
                     {
-                        var employers = JsonSerializer.Deserialize<List<EmployerDto>>(secondData.ToString(), _jsonOptions);
-                        return new ApiResponse<List<EmployerDto>>
+                        var paged = JsonSerializer.Deserialize<PagedResult<EmployerDto>>(secondData.ToString(), _jsonOptions);
+                        if (paged?.Items != null)
+                        {
+                            paged.Items = paged.Items
+                                .Select(NormalizeEmployer)
+                                .Where(e => e != null)
+                                .Cast<EmployerDto>()
+                                .ToList();
+                        }
+
+                        return new ApiResponse<PagedResult<EmployerDto>>
                         {
                             Success = true,
-                            Data = employers ?? new List<EmployerDto>()
+                            Data = paged ?? new PagedResult<EmployerDto>()
                         };
                     }
                 }
 
-                return new ApiResponse<List<EmployerDto>> { Success = false, Data = new List<EmployerDto>() };
+                return new ApiResponse<PagedResult<EmployerDto>> { Success = false, Data = new PagedResult<EmployerDto>() };
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error in GetAllEmployersAsync");
-                return new ApiResponse<List<EmployerDto>> { Success = false, Message = ex.Message, Data = new List<EmployerDto>() };
+                return new ApiResponse<PagedResult<EmployerDto>> { Success = false, Message = ex.Message, Data = new PagedResult<EmployerDto>() };
             }
         }
         public async Task<ApiResponse<JobApplicationDetailDto>> GetApplicationDetailAsync(int applicationId)

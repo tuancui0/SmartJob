@@ -37,6 +37,10 @@ namespace api.Pages.Employer.Jobs
 
         public async Task<IActionResult> OnGetAsync(string? status = null, int page = 1, int pageSize = 10)
         {
+            // Validate and normalize page parameters
+            if (page < 1) page = 1;
+            if (pageSize < 1) pageSize = 10;
+
             try
             {
                 _logger.LogInformation("Loading employer jobs with status: {Status}, page: {Page}", status, page);
@@ -74,6 +78,11 @@ namespace api.Pages.Employer.Jobs
                 if (response.Success && response.Data != null)
                 {
                     Jobs = response.Data;
+
+                    // Fallback if API returned invalid page data
+                    if (Jobs.Page < 1) Jobs.Page = page;
+                    if (Jobs.PageSize < 1) Jobs.PageSize = pageSize;
+
                     _logger.LogInformation("Loaded {Count} jobs out of {Total}",
                         Jobs.Items?.Count ?? 0, Jobs.TotalCount);
                 }

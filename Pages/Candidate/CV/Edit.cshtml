@@ -5,6 +5,66 @@
     ViewData["Title"] = "Chỉnh sửa CV";
 }
 
+<style>
+    :root {
+        --blue: #2563EB;
+        --blue-light: #EFF6FF;
+        --blue-mid: #BFDBFE;
+        --blue-dark: #1D4ED8;
+        --text-primary: #0F172A;
+        --text-secondary: #475569;
+        --text-muted: #94A3B8;
+        --bg: #F8FAFC;
+        --surface: #FFFFFF;
+        --border: #E2E8F0;
+        --radius-sm: 8px;
+        --radius-md: 12px;
+        --radius-lg: 20px;
+        --shadow-sm: 0 1px 3px rgba(15,23,42,.06),0 1px 2px rgba(15,23,42,.04);
+    }
+
+    .card-header.bg-gradient-primary {
+        background: linear-gradient(145deg, #0F172A 0%, #1E3A5F 55%, #1E1B4B 100%);
+    }
+
+    .preview-frame {
+        background: #fff;
+        border-radius: 0 0 12px 12px;
+    }
+
+    #previewFrame {
+        width: 100%;
+        min-height: 800px;
+        border: none;
+        display: block;
+        background: white;
+        border-radius: 0 0 12px 12px;
+    }
+
+    .btn-outline-primary {
+        border-color: var(--border);
+        color: var(--text-secondary);
+    }
+
+    .btn-outline-primary:hover, .btn-outline-primary.active {
+        background: var(--blue);
+        border-color: var(--blue);
+        color: white;
+    }
+
+    .edit-hint {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        padding: 4px 12px;
+        border-radius: 20px;
+        background: #FEF3C7;
+        color: #D97706;
+        border: 1px solid #FDE68A;
+    }
+</style>
+
 <div class="container-fluid py-4">
     <div class="row">
         <div class="col-12">
@@ -13,10 +73,14 @@
                     <h4 class="mb-0 text-center">
                         <i class="fas fa-edit me-3"></i> Chỉnh sửa CV
                     </h4>
+                    <p class="text-center text-white-50 mt-2 mb-0">
+                        <i class="fas fa-pencil-alt me-1"></i> Bật chế độ chỉnh sửa và click vào nội dung để thay đổi
+                    </p>
                 </div>
 
                 <div class="card-body p-4">
                     @Html.AntiForgeryToken()
+                    
                     @if (TempData["SuccessMessage"] != null)
                     {
                         <div class="alert alert-success alert-dismissible fade show d-flex align-items-center" role="alert">
@@ -37,10 +101,10 @@
 
                     <div class="row">
                         <!-- Cột trái: Form chỉnh sửa -->
-                        <div class="col-md-5">
-                            <div class="card mb-3">
-                                <div class="card-header bg-light">
-                                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i> Thông tin CV</h5>
+                        <div class="col-md-4">
+                            <div class="card mb-3 border-0 shadow-sm">
+                                <div class="card-header bg-light border-0">
+                                    <h5 class="mb-0"><i class="fas fa-info-circle me-2 text-primary"></i> Thông tin CV</h5>
                                 </div>
                                 <div class="card-body">
                                     <div class="mb-3">
@@ -49,11 +113,11 @@
                                     </div>
                                     <div class="mb-3">
                                         <label class="form-label fw-bold">Ngày tạo</label>
-                                        <input type="text" id="createdAt" class="form-control" readonly />
+                                        <input type="text" id="createdAt" class="form-control bg-light" readonly />
                                     </div>
                                     <div class="mb-3">
                                         <label class="form-label fw-bold">Kích thước</label>
-                                        <input type="text" id="fileSize" class="form-control" readonly />
+                                        <input type="text" id="fileSize" class="form-control bg-light" readonly />
                                     </div>
                                     <div class="form-check mb-3">
                                         <input type="checkbox" id="isDefault" class="form-check-input" />
@@ -63,28 +127,25 @@
                             </div>
                         </div>
 
-                        <!-- Cột phải: Nội dung CV có thể chỉnh sửa -->
-                        <div class="col-md-7">
-                            <div class="card">
-                                <div class="card-header bg-light d-flex justify-content-between align-items-center">
-                                    <h5 class="mb-0"><i class="fas fa-edit me-2"></i> Nội dung CV</h5>
+                        <!-- Cột phải: Preview trong iframe -->
+                        <div class="col-md-8">
+                            <div class="card border-0 shadow-sm">
+                                <div class="card-header bg-light border-0 d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0">
+                                        <i class="fas fa-file-alt me-2 text-primary"></i> Nội dung CV
+                                    </h5>
                                     <div>
-                                        <button type="button" class="btn btn-sm btn-outline-primary me-2" onclick="toggleEditMode()">
-                                            <i class="fas fa-pencil-alt"></i> <span id="editModeText">Bật chế độ chỉnh sửa</span>
+                                        <button type="button" class="btn btn-sm btn-outline-primary me-2" id="editToggleBtn" onclick="toggleEditMode()">
+                                            <i class="fas fa-pencil-alt"></i> <span id="editModeText">Chỉnh sửa</span>
                                         </button>
                                         <button type="button" class="btn btn-sm btn-success" onclick="saveCV()">
-                                            <i class="fas fa-save"></i> Lưu thay đổi
+                                            <i class="fas fa-save"></i> Lưu CV
                                         </button>
                                     </div>
                                 </div>
                                 <div class="card-body p-0">
-                                    <div class="preview-frame" style="height: 70vh; overflow-y: auto; background: white;">
-                                        <div id="editablePreview" style="padding: 30px; min-height: 100%;">
-                                            <div class="text-center text-muted py-5">
-                                                <i class="fas fa-spinner fa-spin fa-2x"></i>
-                                                <p class="mt-2">Đang tải nội dung CV...</p>
-                                            </div>
-                                        </div>
+                                    <div class="preview-frame">
+                                        <iframe id="previewFrame" title="CV Preview" scrolling="auto"></iframe>
                                     </div>
                                 </div>
                             </div>
@@ -92,12 +153,9 @@
                     </div>
 
                     <div class="mt-4 d-flex justify-content-between">
-                        <a href="/candidate/cv" class="btn btn-secondary">
+                        <a href="/candidate/cv" class="btn btn-outline-secondary">
                             <i class="fas fa-arrow-left"></i> Quay lại
                         </a>
-                        <button type="button" class="btn btn-primary" onclick="saveCV()">
-                            <i class="fas fa-save"></i> Lưu thay đổi
-                        </button>
                     </div>
                 </div>
             </div>
@@ -105,46 +163,225 @@
     </div>
 </div>
 
-<style>
-    .card-header.bg-gradient-primary {
-        background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
-    }
-    .preview-frame {
-        background: #fff;
-        border-radius: 0 0 8px 8px;
-    }
-    #editablePreview {
-        transition: all 0.2s;
-    }
-    #editablePreview.edit-mode {
-        background-color: #fffef7;
-    }
-    #editablePreview [contenteditable="true"] {
-        outline: 1px dashed #0d6efd;
-        padding: 2px 4px;
-        min-height: 24px;
-        cursor: text;
-        background-color: #fff;
-        border-radius: 4px;
-        transition: all 0.2s;
-    }
-    #editablePreview [contenteditable="true"]:hover {
-        background-color: #89c4ff;
-        outline: 1px solid #0d6efd;
-    }
-    #editablePreview [contenteditable="true"]:focus {
-        outline: 2px solid #0d6efd;
-        background-color: #fff;
-        box-shadow: 0 0 0 3px rgba(13,110,253,0.1);
-    }
-</style>
-
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         let isEditMode = false;
-        let originalHtml = '';
-        let cvId = @(Model.CV?.CvId ?? 0);   // ← Đã sửa khoảng trắng
+        let currentHtmlContent = '';
+        let cvId = @(Model.CV?.CvId ?? 0);
+
+        // Helper lấy iframe document
+        function getIframeDoc() {
+            const frame = document.getElementById('previewFrame');
+            return frame ? frame.contentDocument || frame.contentWindow.document : null;
+        }
+
+        // Build HTML cho iframe (cô lập CSS)
+        function buildIframeHtml(bodyHtml) {
+            return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+    
+    body {
+        font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif;
+        padding: 40px;
+        background: white;
+        color: #0F172A;
+        line-height: 1.5;
+    }
+    
+    /* Editable field styles */
+    .editable-field {
+        display: inline-block;
+        min-width: 50px;
+        cursor: pointer;
+        transition: all .15s;
+        color: #0F172A !important;
+        background: transparent;
+        border: 1px dashed transparent;
+        padding: 2px 6px;
+        border-radius: 6px;
+        position: relative;
+    }
+    
+    .editable-field:empty::before {
+        content: attr(data-placeholder);
+        color: #ADB5BD;
+        font-style: italic;
+        font-weight: normal;
+        opacity: 0.7;
+    }
+    
+    .editable-field:hover {
+        background: #EFF6FF;
+        border-color: #BFDBFE;
+    }
+    
+    .editable-field[contenteditable="true"] {
+        background: #FFFBEB !important;
+        border: 1.5px solid #2563EB !important;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(37,99,235,.1);
+        border-radius: 6px;
+    }
+    
+    .editable-field[contenteditable="true"]:focus {
+        background: #FFFBEB !important;
+    }
+    
+    /* Skill tags */
+    .skill-tag {
+        display: inline-block;
+        padding: 4px 12px;
+        margin: 2px;
+        background: #E9ECEF;
+        border-radius: 20px;
+        font-size: 13px;
+        color: #0F172A !important;
+    }
+    
+    .skill-tag[contenteditable="true"] {
+        background: #FFFBEB !important;
+        border: 1.5px solid #2563EB !important;
+    }
+    
+    .skills-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+    }
+    
+    .experience-item, .education-item, .project-item {
+        margin-bottom: 24px;
+    }
+    
+    .item-title {
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 6px;
+    }
+    
+    .item-subtitle {
+        font-size: 16px;
+        color: #2563EB;
+        margin-bottom: 5px;
+    }
+    
+    .item-date {
+        font-size: 12px;
+        color: #94A3B8;
+        margin-bottom: 8px;
+    }
+    
+    .item-description {
+        font-size: 14px;
+        line-height: 1.5;
+    }
+    
+    h1, h2, h3 {
+        margin-bottom: 16px;
+    }
+    
+    .section-title {
+        font-size: 20px;
+        font-weight: bold;
+        margin: 24px 0 16px 0;
+        padding-bottom: 8px;
+        border-bottom: 2px solid #2563EB;
+    }
+</style>
+</head>
+<body>
+<div id="editablePreview">${bodyHtml}</div>
+</body>
+</html>`;
+        }
+
+        // Render CV vào iframe
+        function renderCV(htmlContent) {
+            const frame = document.getElementById('previewFrame');
+            if (!frame) return;
+            
+            frame.srcdoc = buildIframeHtml(htmlContent);
+            
+            frame.onload = function() {
+                autoResizeIframe();
+                if (isEditMode) applyEditMode(true);
+            };
+        }
+
+        function autoResizeIframe() {
+            try {
+                const doc = getIframeDoc();
+                const h = doc.body.scrollHeight;
+                const frame = document.getElementById('previewFrame');
+                frame.style.height = Math.max(h + 40, 600) + 'px';
+            } catch(e) {}
+        }
+
+        // Áp dụng edit mode trong iframe
+        function applyEditMode(enable) {
+            const doc = getIframeDoc();
+            if (!doc) return;
+            
+            const preview = doc.getElementById('editablePreview');
+            if (!preview) return;
+            
+            if (enable) {
+                preview.classList.add('edit-mode');
+                preview.querySelectorAll('.editable-field').forEach(el => {
+                    el.setAttribute('contenteditable', 'true');
+                    el.setAttribute('spellcheck', 'false');
+                });
+            } else {
+                preview.classList.remove('edit-mode');
+                preview.querySelectorAll('[contenteditable]').forEach(el => {
+                    el.removeAttribute('contenteditable');
+                    el.removeAttribute('spellcheck');
+                });
+            }
+        }
+
+        function enableEditMode() {
+            isEditMode = true;
+            applyEditMode(true);
+            document.getElementById('editModeText').textContent = 'Xem trước';
+            document.getElementById('editToggleBtn').classList.add('active');
+        }
+
+        function disableEditMode() {
+            isEditMode = false;
+            applyEditMode(false);
+            document.getElementById('editModeText').textContent = 'Chỉnh sửa';
+            document.getElementById('editToggleBtn').classList.remove('active');
+        }
+
+        function toggleEditMode() {
+            isEditMode ? disableEditMode() : enableEditMode();
+        }
+
+        // Lấy nội dung từ iframe
+        function getHtmlFromIframe() {
+            const doc = getIframeDoc();
+            const preview = doc ? doc.getElementById('editablePreview') : null;
+            return preview ? preview.innerHTML : '';
+        }
+
+        // Lấy field từ iframe
+        function getField(fieldName) {
+            const doc = getIframeDoc();
+            const el = doc ? doc.querySelector(`[data-field="${fieldName}"]`) : null;
+            return el ? el.innerText.trim() : '';
+        }
 
         // ====================== TẢI CV ======================
         async function loadCVContent() {
@@ -157,74 +394,48 @@
                 const response = await fetch(`/api/cv/${cvId}/content`);
                 const result = await response.json();
 
-                console.log('API Response:', result);
-
                 const realData = result.data?.data || result.data || result;
 
                 if (realData?.htmlContent) {
+                    currentHtmlContent = realData.htmlContent;
+                    
                     document.getElementById('fileName').value = realData.fileName || 'CV của tôi.html';
                     document.getElementById('createdAt').value = realData.createdAt 
                         ? new Date(realData.createdAt).toLocaleString('vi-VN') : '';
                     document.getElementById('fileSize').value = realData.fileSize 
                         ? Math.round(realData.fileSize / 1024) + ' KB' : '0 KB';
                     document.getElementById('isDefault').checked = !!realData.isDefault;
-
-                    document.getElementById('editablePreview').innerHTML = realData.htmlContent;
-                    originalHtml = realData.htmlContent;
+                    
+                    renderCV(currentHtmlContent);
                 } else {
-                    document.getElementById('editablePreview').innerHTML = 
-                        '<div class="alert alert-danger">Không tìm thấy nội dung CV</div>';
+                    renderCV('<div class="alert alert-danger">Không tìm thấy nội dung CV</div>');
                 }
             } catch (error) {
                 console.error(error);
-                document.getElementById('editablePreview').innerHTML = 
-                    `<div class="alert alert-danger">Lỗi tải CV: ${error.message}</div>`;
+                renderCV(`<div class="alert alert-danger">Lỗi tải CV: ${error.message}</div>`);
             }
         }
 
-        // ====================== CHẾ ĐỘ CHỈNH SỬA ======================
-        function enableEditMode() {
-            isEditMode = true;
-            const container = document.getElementById('editablePreview');
-            container.classList.add('edit-mode');
-            document.getElementById('editModeText').innerHTML = 'Tắt chế độ chỉnh sửa';
-
-            const selectors = 'p, h1, h2, h3, h4, h5, h6, span, li, div, .item-title, .item-subtitle, .item-description, .skill-tag';
-            container.querySelectorAll(selectors).forEach(el => {
-                if ((el.children.length === 0 || el.innerText.trim() !== '') && !el.closest('script, style')) {
-                    el.setAttribute('contenteditable', 'true');
-                }
-            });
-        }
-
-        function disableEditMode() {
-            isEditMode = false;
-            const container = document.getElementById('editablePreview');
-            container.classList.remove('edit-mode');
-            document.getElementById('editModeText').innerHTML = 'Bật chế độ chỉnh sửa';
-
-            container.querySelectorAll('[contenteditable="true"]').forEach(el => {
-                el.removeAttribute('contenteditable');
-            });
-        }
-
-        function toggleEditMode() {
-            isEditMode ? disableEditMode() : enableEditMode();
-        }
-
-        // ====================== LƯU ĐÈ FILE CŨ ======================
+        // ====================== LƯU CV ======================
         async function saveCV() {
             const fileName = document.getElementById('fileName').value.trim();
             const isDefault = document.getElementById('isDefault').checked;
-            const htmlContent = document.getElementById('editablePreview').innerHTML;
+            
+            // Lấy HTML từ iframe
+            let htmlContent = getHtmlFromIframe();
 
             if (!fileName) {
                 Swal.fire({ icon: 'warning', title: 'Thiếu tên file', text: 'Vui lòng nhập tên file' });
                 return;
             }
 
+            // Tắt edit mode trước khi lưu
+            if (isEditMode) {
+                disableEditMode();
+            }
+
             Swal.fire({
-                title: 'Đang lưu thay đổi...',
+                title: 'Đang lưu...',
                 allowOutsideClick: false,
                 didOpen: () => Swal.showLoading()
             });
@@ -246,8 +457,6 @@
                 });
 
                 const result = await response.json();
-                console.log('Save response:', result);
-
                 const success = result.success || (result.data && result.data.success);
 
                 if (success) {
@@ -278,7 +487,8 @@
         }
 
         // Khởi tạo
-        document.addEventListener('DOMContentLoaded', loadCVContent);
+        document.addEventListener('DOMContentLoaded', () => {
+            loadCVContent();
+        });
     </script>
-}
 }

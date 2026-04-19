@@ -121,7 +121,7 @@ namespace api.Services
                 Address = dto.Address,
                 CareerObjective = dto.CareerObjective,
                 ExperienceYears = dto.ExperienceYears,
-                AvatarUrl = dto.AvatarUrl,
+                AvatarUrl = MediaPathHelper.Normalize(dto.AvatarUrl),
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -161,7 +161,7 @@ namespace api.Services
             if (dto.Address != null) profile.Address = dto.Address;
             if (dto.CareerObjective != null) profile.CareerObjective = dto.CareerObjective;
             if (dto.ExperienceYears.HasValue) profile.ExperienceYears = dto.ExperienceYears.Value;
-            if (dto.AvatarUrl != null) profile.AvatarUrl = dto.AvatarUrl;
+            if (dto.AvatarUrl != null) profile.AvatarUrl = MediaPathHelper.Normalize(dto.AvatarUrl);
 
             profile.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
@@ -214,7 +214,7 @@ namespace api.Services
                 Address = profile.Address,
                 CareerObjective = profile.CareerObjective,
                 ExperienceYears = profile.ExperienceYears,
-                AvatarUrl = profile.AvatarUrl,
+                AvatarUrl = MediaPathHelper.Normalize(profile.AvatarUrl),
                 CreatedAt = profile.CreatedAt,
                 UpdatedAt = profile.UpdatedAt
             };

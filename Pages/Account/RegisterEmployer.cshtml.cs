@@ -142,113 +142,95 @@ namespace api.Pages.Account
         }
 
         public async Task<IActionResult> OnPostAsync()
+{
+    // Validation
+    if (Password != ConfirmPassword)
+    {
+        ModelState.AddModelError(string.Empty, "Mật khẩu xác nhận không khớp");
+        ErrorMessage = "Mật khẩu xác nhận không khớp";
+        return Page();
+    }
+
+    if (!ModelState.IsValid)
+    {
+        return Page();
+    }
+
+    try
+    {
+        // Lưu logo và lấy URL
+        var logoUrl = await SaveCompanyLogoAsync();
+        
+        var request = new RegisterEmployerRequest
         {
-            // Validation
-            if (Password != ConfirmPassword)
-            {
-                ModelState.AddModelError(string.Empty, "Mật khẩu xác nhận không khớp");
-                return Page();
-            }
+            Email = Email,
+            Password = Password,
+            FullName = FullName,
+            PhoneNumber = PhoneNumber,
+            CompanyName = CompanyName,
+            CompanyAddress = CompanyAddress,
+            Website = Website,
+            Description = Description,
+            TaxCode = TaxCode,
+            CompanyLogo = logoUrl??""
+        };
 
-            if (!ModelState.IsValid)
-            {
-                return Page();
-            }
+        _logger.LogInformation("Attempting to register employer with email: {Email}, company: {Company}", 
+            Email, CompanyName);
 
-            try
+        var response = await _accountService.RegisterEmployerAsync(request);
+
+        if (response?.Success == true && response.Data != null)
+        {
+            _logger.LogInformation("Employer registered successfully: {Email}", Email);
+            
+            // Lưu token vào cookie
+            if (!string.IsNullOrEmpty(response.Data.AccessToken))
             {
-                // Lưu logo và lấy URL
-                var logoUrl = await SaveCompanyLogoAsync();
-                
-                var request = new RegisterEmployerRequest
+                Response.Cookies.Append("AccessToken", response.Data.AccessToken, new CookieOptions
                 {
-                    Email = Email,
-                    Password = Password,
-                    FullName = FullName,
-                    PhoneNumber = PhoneNumber,
-                    CompanyName = CompanyName,
-                    CompanyAddress = CompanyAddress,
-                    Website = Website,
-                    Description = Description,
-                    TaxCode = TaxCode,
-                    CompanyLogo = logoUrl  // THÊM DÒNG NÀY - GỬI LOGO LÊN BACKEND
-                };
-
-                _logger.LogInformation("Attempting to register employer with email: {Email}, company: {Company}, logo: {Logo}", 
-                    Email, CompanyName, logoUrl);
-
-                var response = await _accountService.RegisterEmployerAsync(request);
-
-                if (response?.Success == true && response.Data != null)
-                {
-                    _logger.LogInformation("Employer registered successfully: {Email}", Email);
-                    
-                    // Lưu thông tin user vào session
-                    if (response.Data.User != null)
-                    {
-                        try
-                        {
-                            var userJson = JsonSerializer.Serialize(response.Data.User);
-                            var convertedUser = JsonSerializer.Deserialize<UserResponse>(userJson);
-                            if (convertedUser != null)
-                            {
-                                HttpContext.Session.SetString("CurrentUser", userJson);
-                                _logger.LogInformation("User saved to session");
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogWarning(ex, "Error converting user data");
-                        }
-                    }
-                    
-                    // Lưu token vào cookie
-                    if (!string.IsNullOrEmpty(response.Data.AccessToken))
-                    {
-                        Response.Cookies.Append("AccessToken", response.Data.AccessToken, new CookieOptions
-                        {
-                            HttpOnly = true,
-                            Secure = true,
-                            SameSite = SameSiteMode.Lax,
-                            Expires = DateTime.UtcNow.AddDays(7)
-                        });
-                    }
-                    
-                    if (!string.IsNullOrEmpty(response.Data.RefreshToken))
-                    {
-                        Response.Cookies.Append("RefreshToken", response.Data.RefreshToken, new CookieOptions
-                        {
-                            HttpOnly = true,
-                            Secure = true,
-                            SameSite = SameSiteMode.Lax,
-                            Expires = DateTime.UtcNow.AddDays(7)
-                        });
-                    }
-                    
-                    TempData["SuccessMessage"] = "Đăng ký tài khoản nhà tuyển dụng thành công!";
-                    return RedirectToPage("/Index");
-                }
-                else
-                {
-                    ErrorMessage = response?.Message ?? "Đăng ký thất bại";
-                    _logger.LogWarning("Registration failed: {Message}", ErrorMessage);
-                    
-                    if (response?.Errors != null)
-                    {
-                        foreach (var error in response.Errors)
-                        {
-                            ModelState.AddModelError(string.Empty, error);
-                        }
-                    }
-                    return Page();
-                }
+                    HttpOnly = true,
+                    Secure = true,
+                    SameSite = SameSiteMode.Lax,
+                    Expires = DateTime.UtcNow.AddDays(7)
+                });
             }
-            catch (Exception ex)
+            
+            if (!string.IsNullOrEmpty(response.Data.RefreshToken))
             {
-                _logger.LogError(ex, "Error registering employer with email: {Email}", Email);
-                ErrorMessage = "Có lỗi xảy ra, vui lòng thử lại sau";
-                return Page();
+                Response.Cookies.Append("RefreshToken", response.Data.RefreshToken, new CookieOptions
+                {
+                    HttpOnly = true,
+                    Secure = true,
+                    SameSite = SameSiteMode.Lax,
+                    Expires = DateTime.UtcNow.AddDays(7)
+                });
             }
+            
+            // Lưu thông tin user vào session
+            if (response.Data.User != null)
+            {
+                var userJson = JsonSerializer.Serialize(response.Data.User);
+                HttpContext.Session.SetString("CurrentUser", userJson);
+                // _logger.LogInformation("User saved to session: {UserId}", response.Data.User.Id);
+            }
+            
+            TempData["SuccessMessage"] = "Đăng ký tài khoản nhà tuyển dụng thành công!";
+            return RedirectToPage("/Index");
         }
+        else
+        {
+            ErrorMessage = response?.Message ?? "Đăng ký thất bại";
+            _logger.LogWarning("Registration failed: {Message}", ErrorMessage);
+            return Page();
+        }
+    }
+    catch (Exception ex)
+    {
+        _logger.LogError(ex, "Error registering employer with email: {Email}", Email);
+        ErrorMessage = "Có lỗi xảy ra, vui lòng thử lại sau";
+        return Page();
+    }
+}
     }
 }

@@ -1,14 +1,14 @@
 using api.DTOs.Admin;
 using api.Helpers;
 using api.Services.Frontend;  // ← Dùng Frontend Service
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace api.Pages.Admin
 {
-    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme, Roles = "Admin")]
+    [Authorize(AuthenticationSchemes = CookieAuthenticationDefaults.AuthenticationScheme, Roles = "Admin")]
     public class IndexModel : PageModel
     {
         private readonly AdminFrontendService _adminService;  // ← Frontend AdminService

@@ -217,69 +217,122 @@ namespace api.Services.Frontend
 
         public async Task<ApiResponse<LoginResponse>> RegisterCandidateAsync(RegisterCandidateRequest request)
         {
-            _logger.LogInformation("========== START RegisterCandidateAsync ==========");
+            _logger.LogInformation("========== START AccountService.RegisterCandidateAsync ==========");
+            _logger.LogInformation("Registering candidate with email: {Email}", request.Email);
 
             try
             {
                 var url = "/api/account/register/candidate";
-                _logger.LogInformation("Calling API: POST {Url} with email: {Email}", url, request.Email);
+
+                _logger.LogInformation("Calling API: POST {Url}", url);
+                _logger.LogInformation("BaseAddress: {BaseAddress}", _httpClient.BaseAddress);
 
                 var response = await _httpClient.PostAsJsonAsync(url, request);
                 var content = await response.Content.ReadAsStringAsync();
-                _logger.LogDebug("Response: {Content}", content);
 
-                if (response.IsSuccessStatusCode)
+                _logger.LogInformation("Response Status Code: {StatusCode}", response.StatusCode);
+                _logger.LogInformation("Response Content: {Content}", content);
+
+                if (!response.IsSuccessStatusCode)
                 {
-                    var result = JsonSerializer.Deserialize<ApiResponse<LoginResponse>>(content, _jsonOptions);
-
-                    if (result?.Success == true && result.Data != null)
-                    {
-                        if (!string.IsNullOrEmpty(result.Data.AccessToken))
-                        {
-                            _httpContextAccessor.HttpContext?.Response.Cookies.Append("AccessToken", result.Data.AccessToken, new CookieOptions
-                            {
-                                HttpOnly = true,
-                                Secure = true,
-                                SameSite = SameSiteMode.Lax,
-                                Expires = DateTime.UtcNow.AddDays(7)
-                            });
-                        }
-
-                        if (!string.IsNullOrEmpty(result.Data.RefreshToken))
-                        {
-                            _httpContextAccessor.HttpContext?.Response.Cookies.Append("RefreshToken", result.Data.RefreshToken, new CookieOptions
-                            {
-                                HttpOnly = true,
-                                Secure = true,
-                                SameSite = SameSiteMode.Lax,
-                                Expires = DateTime.UtcNow.AddDays(7)
-                            });
-                        }
-
-                        _logger.LogInformation("Candidate registration successful for: {Email}", request.Email);
-                    }
-
-                    return result ?? new ApiResponse<LoginResponse> { Success = false, Message = "Registration failed" };
-                }
-                else
-                {
-                    var errorResponse = JsonSerializer.Deserialize<ApiResponse<LoginResponse>>(content, _jsonOptions);
-                    return errorResponse ?? new ApiResponse<LoginResponse>
+                    return new ApiResponse<LoginResponse>
                     {
                         Success = false,
-                        Message = $"HTTP Error: {response.StatusCode}"
+                        Message = $"API returned error: {response.StatusCode}"
                     };
                 }
+
+                var options = new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                };
+
+                // Parse lớp 1
+                var outerDoc = JsonDocument.Parse(content);
+                var outerRoot = outerDoc.RootElement;
+
+                var result = new ApiResponse<LoginResponse>
+                {
+                    StatusCode = outerRoot.GetProperty("statusCode").GetInt32(),
+                    Success = outerRoot.GetProperty("success").GetBoolean(),
+                    Message = outerRoot.GetProperty("message").GetString() ?? "",
+                    Errors = new List<string>()
+                };
+
+                // Lấy data từ lớp 1 (chính là lớp 2)
+                if (outerRoot.TryGetProperty("data", out var middleData) && middleData.ValueKind != JsonValueKind.Null)
+                {
+                    // Lấy data từ lớp 2 (chính là dữ liệu thật)
+                    if (middleData.TryGetProperty("data", out var realData) && realData.ValueKind != JsonValueKind.Null)
+                    {
+                        // Deserialize dữ liệu thật vào LoginResponse
+                        var loginData = JsonSerializer.Deserialize<LoginResponseData>(realData.GetRawText(), options);
+
+                        if (loginData != null)
+                        {
+                            result.Data = new LoginResponse
+                            {
+                                AccessToken = loginData.AccessToken,
+                                RefreshToken = loginData.RefreshToken,
+                                User = new UserResponse
+                                {
+                                    Id = loginData.User?.baseInfo?.Id ?? "",
+                                    Email = loginData.User?.baseInfo?.Email ?? "",
+                                    UserName = loginData.User?.baseInfo?.UserName ?? "",
+                                    FullName = loginData.User?.baseInfo?.FullName ?? "",
+                                    PhoneNumber = loginData.User?.baseInfo?.PhoneNumber ?? "",
+                                    EmailConfirmed = loginData.User?.baseInfo?.EmailConfirmed ?? false,
+                                    Roles = loginData.User?.baseInfo?.Roles ?? new List<string>(),
+                                    PrimaryRole = loginData.User?.baseInfo?.PrimaryRole ?? "",
+                                    CreatedAt = loginData.User?.baseInfo?.CreatedAt ?? DateTime.MinValue,
+                                    UpdatedAt = loginData.User?.baseInfo?.UpdatedAt
+                                }
+                            };
+
+                            _logger.LogInformation("Successfully parsed login data for user: {Email}", loginData.User?.baseInfo?.Email);
+                        }
+                    }
+                }
+
+                return result;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error in RegisterCandidateAsync for email: {Email}", request.Email);
-                return new ApiResponse<LoginResponse> { Success = false, Message = ex.Message };
+                _logger.LogError(ex, "Error in RegisterCandidateAsync");
+                return new ApiResponse<LoginResponse>
+                {
+                    Success = false,
+                    Message = $"Error: {ex.Message}"
+                };
             }
-            finally
-            {
-                _logger.LogInformation("========== END RegisterCandidateAsync ==========");
-            }
+        }
+
+        // Class để nhận dữ liệu từ API (thêm vào cuối file)
+        public class LoginResponseData
+        {
+            public string AccessToken { get; set; } = string.Empty;
+            public string RefreshToken { get; set; } = string.Empty;
+            public UserData User { get; set; } = new();
+        }
+
+        public class UserData
+        {
+            public BaseInfo baseInfo { get; set; } = new();
+            public object? profile { get; set; }
+        }
+
+        public class BaseInfo
+        {
+            public string Id { get; set; } = string.Empty;
+            public string Email { get; set; } = string.Empty;
+            public string UserName { get; set; } = string.Empty;
+            public string FullName { get; set; } = string.Empty;
+            public string PhoneNumber { get; set; } = string.Empty;
+            public bool EmailConfirmed { get; set; }
+            public List<string> Roles { get; set; } = new();
+            public string PrimaryRole { get; set; } = string.Empty;
+            public DateTime CreatedAt { get; set; }
+            public DateTime? UpdatedAt { get; set; }
         }
 
         // Trong Services/Frontend/AccountService.cs
@@ -292,86 +345,220 @@ namespace api.Services.Frontend
             try
             {
                 var url = "/api/account/register/employer";
+
+                _logger.LogInformation("Calling API: POST {Url}", url);
+                _logger.LogInformation("BaseAddress: {BaseAddress}", _httpClient.BaseAddress);
+
                 var response = await _httpClient.PostAsJsonAsync(url, request);
                 var content = await response.Content.ReadAsStringAsync();
 
-                _logger.LogInformation("Raw Response: {Content}", content);
+                _logger.LogInformation("Response Status Code: {StatusCode}", response.StatusCode);
+                _logger.LogInformation("Response Content: {Content}", content);
 
-                if (response.IsSuccessStatusCode)
+                // Xử lý BadRequest - lấy chi tiết lỗi từ API
+                if (response.StatusCode == System.Net.HttpStatusCode.BadRequest)
                 {
-                    // Deserialize lớp 1
-                    var outerResponse = JsonSerializer.Deserialize<ApiResponse<JsonElement>>(content, _jsonOptions);
-
-                    if (outerResponse?.Success == true && outerResponse.Data.ValueKind != JsonValueKind.Null)
+                    try
                     {
-                        // Lấy data từ lớp 1 (lớp 2)
-                        var secondLayerJson = outerResponse.Data.ToString();
-                        _logger.LogInformation("Second layer: {SecondLayer}", secondLayerJson);
+                        using var errorDoc = JsonDocument.Parse(content);
+                        var errorRoot = errorDoc.RootElement;
 
-                        // Deserialize lớp 2
-                        var secondResponse = JsonSerializer.Deserialize<ApiResponse<JsonElement>>(secondLayerJson, _jsonOptions);
+                        string errorMessage = "Dữ liệu không hợp lệ";
 
-                        if (secondResponse?.Success == true && secondResponse.Data.ValueKind != JsonValueKind.Null)
+                        if (errorRoot.TryGetProperty("message", out var msgProp))
                         {
-                            // Lấy data thật (lớp 3)
-                            var realDataJson = secondResponse.Data.ToString();
-                            _logger.LogInformation("Real data: {RealData}", realDataJson);
+                            errorMessage = msgProp.GetString() ?? errorMessage;
+                        }
 
-                            // Deserialize data thật
-                            var realData = JsonSerializer.Deserialize<RegisterEmployerResponseData>(realDataJson, _jsonOptions);
-
-                            if (realData != null)
+                        // Lấy chi tiết errors
+                        if (errorRoot.TryGetProperty("errors", out var errorsProp))
+                        {
+                            if (errorsProp.ValueKind == JsonValueKind.Object)
                             {
-                                _logger.LogInformation("Registration successful for email: {Email}", request.Email);
-
-                                // Tạo LoginResponse để trả về
-                                var loginResponse = new LoginResponse
+                                foreach (var prop in errorsProp.EnumerateObject())
                                 {
-                                    AccessToken = realData.AccessToken,
-                                    RefreshToken = realData.RefreshToken,
-                                    User = new UserResponse
-                                    {
-                                        Id = realData.User?.baseInfo?.Id ?? "",
-                                        Email = realData.User?.baseInfo?.Email ?? "",
-                                        UserName = realData.User?.baseInfo?.UserName ?? "",
-                                        FullName = realData.User?.baseInfo?.FullName ?? "",
-                                        PhoneNumber = realData.User?.baseInfo?.PhoneNumber ?? "",
-                                        EmailConfirmed = realData.User?.baseInfo?.EmailConfirmed ?? false,
-                                        Roles = realData.User?.baseInfo?.Roles ?? new List<string>(),
-                                        PrimaryRole = realData.User?.baseInfo?.PrimaryRole ?? "",
-                                        CreatedAt = realData.User?.baseInfo?.CreatedAt ?? DateTime.MinValue,
-                                        UpdatedAt = realData.User?.baseInfo?.UpdatedAt
-                                    }
-                                };
-
-                                // Forward cookies
-                                if (response.Headers.TryGetValues("Set-Cookie", out var cookies))
-                                {
-                                    foreach (var cookie in cookies)
-                                    {
-                                        _httpContextAccessor.HttpContext?.Response.Headers.Append("Set-Cookie", cookie);
-                                        _logger.LogInformation("Cookie forwarded: {Cookie}", cookie);
-                                    }
+                                    var errorValues = prop.Value.EnumerateArray().Select(x => x.GetString());
+                                    errorMessage += $"\n- {prop.Name}: {string.Join(", ", errorValues)}";
                                 }
-
-                                return new ApiResponse<LoginResponse>
-                                {
-                                    Success = true,
-                                    Data = loginResponse
-                                };
                             }
+                            else if (errorsProp.ValueKind == JsonValueKind.Array)
+                            {
+                                var errors = errorsProp.EnumerateArray().Select(x => x.GetString());
+                                errorMessage += $"\n- {string.Join("\n- ", errors)}";
+                            }
+                            else if (errorsProp.ValueKind == JsonValueKind.String)
+                            {
+                                errorMessage += $"\n- {errorsProp.GetString()}";
+                            }
+                        }
+
+                        return new ApiResponse<LoginResponse>
+                        {
+                            Success = false,
+                            Message = errorMessage,
+                            StatusCode = (int)response.StatusCode
+                        };
+                    }
+                    catch (JsonException)
+                    {
+                        return new ApiResponse<LoginResponse>
+                        {
+                            Success = false,
+                            Message = $"Bad Request: {content}",
+                            StatusCode = (int)response.StatusCode
+                        };
+                    }
+                }
+
+                // Xử lý lỗi khác (Unauthorized, NotFound, etc.)
+                if (!response.IsSuccessStatusCode)
+                {
+                    return new ApiResponse<LoginResponse>
+                    {
+                        Success = false,
+                        Message = $"API returned error: {response.StatusCode}",
+                        StatusCode = (int)response.StatusCode
+                    };
+                }
+
+                // ========== PARSE JSON THÀNH CÔNG ==========
+                // Cấu trúc JSON trả về:
+                // {
+                //   "statusCode": 200,
+                //   "success": true,
+                //   "message": "Success",
+                //   "data": {
+                //     "statusCode": 200,
+                //     "success": true,
+                //     "message": "Success",
+                //     "data": {
+                //       "accessToken": "...",
+                //       "refreshToken": "...",
+                //       "user": { ... }
+                //     },
+                //     "errors": []
+                //   },
+                //   "errors": []
+                // }
+
+                using var doc = JsonDocument.Parse(content);
+                var root = doc.RootElement;
+
+                // Lấy thông tin từ lớp JSON thứ nhất
+                var statusCode = root.GetProperty("statusCode").GetInt32();
+                var success = root.GetProperty("success").GetBoolean();
+                var message = root.GetProperty("message").GetString() ?? "";
+
+                if (!success)
+                {
+                    return new ApiResponse<LoginResponse>
+                    {
+                        Success = false,
+                        Message = message,
+                        StatusCode = statusCode
+                    };
+                }
+
+                // Lấy data từ lớp thứ nhất (chứa lớp thứ hai)
+                var firstData = root.GetProperty("data");
+
+                // Lấy data từ lớp thứ hai (chứa dữ liệu thật)
+                var secondData = firstData.GetProperty("data");
+
+                // Lấy AccessToken và RefreshToken
+                var accessToken = secondData.GetProperty("accessToken").GetString() ?? "";
+                var refreshToken = secondData.GetProperty("refreshToken").GetString() ?? "";
+
+                // Lấy thông tin User
+                var userElement = secondData.GetProperty("user");
+                var baseInfoElement = userElement.GetProperty("baseInfo");
+
+                // Tạo UserResponse
+                var user = new UserResponse
+                {
+                    Id = baseInfoElement.GetProperty("id").GetString() ?? "",
+                    Email = baseInfoElement.GetProperty("email").GetString() ?? "",
+                    UserName = baseInfoElement.GetProperty("userName").GetString() ?? "",
+                    FullName = baseInfoElement.GetProperty("fullName").GetString() ?? "",
+                    PhoneNumber = baseInfoElement.GetProperty("phoneNumber").GetString() ?? "",
+                    EmailConfirmed = baseInfoElement.GetProperty("emailConfirmed").GetBoolean(),
+                    PrimaryRole = baseInfoElement.GetProperty("primaryRole").GetString() ?? "",
+                    CreatedAt = baseInfoElement.GetProperty("createdAt").GetDateTime(),
+                    UpdatedAt = baseInfoElement.TryGetProperty("updatedAt", out var updatedAtProp) && updatedAtProp.ValueKind != JsonValueKind.Null
+                        ? updatedAtProp.GetDateTime()
+                        : null,
+                    Roles = new List<string>()
+                };
+
+                // Lấy danh sách Roles
+                if (baseInfoElement.TryGetProperty("roles", out var rolesArray) && rolesArray.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var role in rolesArray.EnumerateArray())
+                    {
+                        var roleValue = role.GetString();
+                        if (!string.IsNullOrEmpty(roleValue))
+                        {
+                            user.Roles.Add(roleValue);
                         }
                     }
                 }
 
-                // Nếu có lỗi, trả về response lỗi
-                var errorResponse = JsonSerializer.Deserialize<ApiResponse<LoginResponse>>(content, _jsonOptions);
-                return errorResponse ?? new ApiResponse<LoginResponse> { Success = false, Message = "Đăng ký thất bại" };
+                // (Tùy chọn) Lấy thông tin Profile của Employer
+                if (userElement.TryGetProperty("profile", out var profileElement) && profileElement.ValueKind != JsonValueKind.Null)
+                {
+                    // Có thể parse thêm thông tin profile nếu cần
+                    _logger.LogInformation("Employer profile found for user: {UserId}", user.Id);
+                }
+
+                // Tạo LoginResponse để trả về
+                var loginResponse = new LoginResponse
+                {
+                    AccessToken = accessToken,
+                    RefreshToken = refreshToken,
+                    User = user
+                };
+
+                _logger.LogInformation("Successfully registered employer: {Email}, UserId: {UserId}",
+                    request.Email, user.Id);
+
+                return new ApiResponse<LoginResponse>
+                {
+                    Success = true,
+                    Data = loginResponse,
+                    Message = "Đăng ký nhà tuyển dụng thành công",
+                    StatusCode = statusCode,
+                    Errors = new List<string>()
+                };
+            }
+            catch (HttpRequestException httpEx)
+            {
+                _logger.LogError(httpEx, "HTTP request failed for RegisterEmployerAsync");
+                return new ApiResponse<LoginResponse>
+                {
+                    Success = false,
+                    Message = $"Không thể kết nối đến server: {httpEx.Message}",
+                    StatusCode = 500
+                };
+            }
+            catch (JsonException jsonEx)
+            {
+                _logger.LogError(jsonEx, "JSON parse error in RegisterEmployerAsync");
+                return new ApiResponse<LoginResponse>
+                {
+                    Success = false,
+                    Message = $"Lỗi parse dữ liệu từ server: {jsonEx.Message}",
+                    StatusCode = 500
+                };
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error in RegisterEmployerAsync for email: {Email}", request.Email);
-                return new ApiResponse<LoginResponse> { Success = false, Message = ex.Message };
+                return new ApiResponse<LoginResponse>
+                {
+                    Success = false,
+                    Message = $"Lỗi: {ex.Message}",
+                    StatusCode = 500
+                };
             }
             finally
             {
