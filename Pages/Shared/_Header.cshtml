@@ -10,28 +10,80 @@
 @inject CandidateService CandidateService
 @inject NotificationService NotificationService
 
-
 @{
-    // Lấy thông tin user từ Session
-    var userJson = HttpContextAccessor.HttpContext?.Session.GetString("CurrentUser");
+    // ƯU TIÊN LẤY TỪ CLAIMS TRƯỚC, SAU ĐÓ MỚI ĐẾN SESSION
+    var httpContext = HttpContextAccessor.HttpContext;
     UserResponse? currentUser = null;
-    if (!string.IsNullOrEmpty(userJson))
+    var isAuthenticated = false;
+    var userRole = "";
+    var userEmail = "";
+    var userId = "";
+    var userName = "";
+    var userFullName = "";
+
+    // Cách 1: Lấy từ Claims (sau khi đăng nhập thành công)
+    if (httpContext?.User?.Identity?.IsAuthenticated == true)
     {
-        currentUser = JsonSerializer.Deserialize<UserResponse>(userJson);
+        isAuthenticated = true;
+        userId = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "";
+        userEmail = httpContext.User.FindFirst(ClaimTypes.Email)?.Value ?? "";
+        userName = httpContext.User.FindFirst("UserName")?.Value ?? httpContext.User.Identity.Name ?? "";
+        userFullName = httpContext.User.FindFirst("FullName")?.Value ?? userName;
+        userRole = httpContext.User.FindFirst(ClaimTypes.Role)?.Value ?? "";
+        
+        // Nếu có nhiều roles, lấy role đầu tiên
+        if (string.IsNullOrEmpty(userRole))
+        {
+            var roles = httpContext.User.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList();
+            if (roles.Contains("Admin")) userRole = "Admin";
+            else if (roles.Contains("Employer")) userRole = "Employer";
+            else if (roles.Contains("Candidate")) userRole = "Candidate";
+        }
+        
+        // Tạo đối tượng UserResponse từ Claims
+        currentUser = new UserResponse
+        {
+            Id = userId,
+            Email = userEmail,
+            UserName = userName,
+            FullName = userFullName,
+            PrimaryRole = userRole
+        };
+    }
+    
+    // Cách 2: Fallback lấy từ Session nếu Claims không có
+    if (!isAuthenticated)
+    {
+        var userJson = httpContext?.Session.GetString("CurrentUser");
+        if (!string.IsNullOrEmpty(userJson))
+        {
+            currentUser = JsonSerializer.Deserialize<UserResponse>(userJson);
+            if (currentUser != null)
+            {
+                isAuthenticated = true;
+                userRole = currentUser.PrimaryRole ?? "";
+                userEmail = currentUser.Email ?? "";
+                userId = currentUser.Id ?? "";
+                userName = currentUser.UserName ?? "";
+                userFullName = currentUser.FullName ?? "";
+            }
+        }
+    }
+    
+    // Đảm bảo userName không bị null
+    if (string.IsNullOrEmpty(userName) && !string.IsNullOrEmpty(userEmail))
+    {
+        userName = userEmail.Split('@')[0];
     }
 
-    var isAuthenticated = currentUser != null;
-    var userRole = currentUser?.PrimaryRole ?? "";
-    var userEmail = currentUser?.Email ?? "";
-    var unreadNotifications = 0;
-    var notificationPreview = new List<NotificationDto>();
-    
     // Biến lưu tên hiển thị và logo
     var displayName = "";
     var employerName = "";
     var employerLogo = "";
     var candidateAvatar = "";
     var candidateName = "";
+    var unreadNotifications = 0;
+    var notificationPreview = new List<NotificationDto>();
     
     if (isAuthenticated && userRole == "Employer")
     {
@@ -44,16 +96,16 @@
                 employerLogo = MediaPathHelper.Normalize(employerResponse.Data.CompanyLogo) ?? "";
                 displayName = !string.IsNullOrEmpty(employerName) && employerName != "string"
                     ? employerName
-                    : currentUser?.FullName ?? currentUser?.Email?.Split('@')[0] ?? "Employer";
+                    : (!string.IsNullOrEmpty(userFullName) ? userFullName : userName);
             }
             else
             {
-                displayName = currentUser?.FullName ?? currentUser?.Email?.Split('@')[0] ?? "Employer";
+                displayName = !string.IsNullOrEmpty(userFullName) ? userFullName : userName;
             }
         }
         catch
         {
-            displayName = currentUser?.FullName ?? currentUser?.Email?.Split('@')[0] ?? "Employer";
+            displayName = !string.IsNullOrEmpty(userFullName) ? userFullName : userName;
         }
     }
     else if (isAuthenticated && userRole == "Candidate")
@@ -67,23 +119,24 @@
                 candidateAvatar = MediaPathHelper.Normalize(candidateResponse.Data.AvatarUrl) ?? "";
                 displayName = !string.IsNullOrEmpty(candidateName) && candidateName != "string"
                     ? candidateName
-                    : currentUser?.FullName ?? currentUser?.Email?.Split('@')[0] ?? "Candidate";
+                    : (!string.IsNullOrEmpty(userFullName) ? userFullName : userName);
             }
             else
             {
-                displayName = currentUser?.FullName ?? currentUser?.Email?.Split('@')[0] ?? "Candidate";
+                displayName = !string.IsNullOrEmpty(userFullName) ? userFullName : userName;
             }
         }
         catch
         {
-            displayName = currentUser?.FullName ?? currentUser?.Email?.Split('@')[0] ?? "Candidate";
+            displayName = !string.IsNullOrEmpty(userFullName) ? userFullName : userName;
         }
     }
-    else
+    else if (isAuthenticated)
     {
-        displayName = currentUser?.FullName ?? currentUser?.Email?.Split('@')[0] ?? "User";
+        displayName = !string.IsNullOrEmpty(userFullName) ? userFullName : userName;
     }
 
+    // Lấy thông báo nếu đã đăng nhập
     if (isAuthenticated)
     {
         try
@@ -107,6 +160,7 @@
         }
     }
 }
+
 
 <!-- SweetAlert2 CSS & JS -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">

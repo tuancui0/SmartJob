@@ -16,7 +16,8 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
-
+using Microsoft.AspNetCore.Authentication.Google;
+using System.Text.Json;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -93,6 +94,7 @@ builder.Services.AddIdentity<api.Models.User, IdentityRole>(options =>
     options.Lockout.AllowedForNewUsers = true;
 
     options.User.RequireUniqueEmail = true;
+    options.SignIn.RequireConfirmedEmail = false; // Tạm thời tắt để test
 })
 .AddEntityFrameworkStores<ApplicationDBContext>()
 .AddDefaultTokenProviders();
@@ -110,9 +112,9 @@ builder.Services.AddDataProtection()
     .SetApplicationName("SmartJob")
     .SetDefaultKeyLifetime(TimeSpan.FromDays(90));
 
-// Authentication - Tách biệt Cookie và JWT
+// Authentication - KHÔNG đăng ký IdentityConstants.ExternalScheme thủ công
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    // Cookie cho Razor Pages
+    // Cookie chính cho Razor Pages
     .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options =>
     {
         options.LoginPath = "/Account/Login";
@@ -148,7 +150,6 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
                 context.Response.Redirect(context.RedirectUri);
                 return Task.CompletedTask;
             },
-
             OnRedirectToAccessDenied = context =>
             {
                 if (context.Request.Path.StartsWithSegments("/Admin") || context.Request.Path.StartsWithSegments("/admin"))
@@ -162,10 +163,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
                 context.Response.ContentType = "application/json";
                 return context.Response.WriteAsJsonAsync(new { message = "Access denied" });
             },
-
             OnValidatePrincipal = async context =>
             {
-                // Kiểm tra và refresh token nếu cần
                 if (context.Principal?.Identity?.IsAuthenticated == true)
                 {
                     var tokenExp = context.Properties.ExpiresUtc;
@@ -175,8 +174,6 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
                     }
                 }
             },
-
-            // THÊM EVENTS ĐỂ DEBUG
             OnSigningIn = context =>
             {
                 Console.WriteLine($"Signing in: {context.Principal?.Identity?.Name}");
@@ -189,7 +186,6 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             }
         };
     })
-
     // JWT cho API
     .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
     {
@@ -211,16 +207,13 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         {
             OnMessageReceived = context =>
             {
-                // Thử lấy token từ Authorization header trước
                 var token = context.Request.Headers["Authorization"].FirstOrDefault()?.Split(" ").Last();
 
-                // Nếu không có, thử lấy từ cookie
                 if (string.IsNullOrEmpty(token))
                 {
                     token = context.Request.Cookies["AccessToken"];
                 }
 
-                // Nếu vẫn không có, thử lấy từ User claims (nếu đã authenticated)
                 if (string.IsNullOrEmpty(token) && context.HttpContext.User.Identity?.IsAuthenticated == true)
                 {
                     token = context.HttpContext.User.FindFirst("AccessToken")?.Value;
@@ -233,7 +226,6 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 
                 return Task.CompletedTask;
             },
-
             OnChallenge = context =>
             {
                 context.HandleResponse();
@@ -246,7 +238,6 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
                     detail = "Valid JWT token is required (Bearer token)"
                 });
             },
-
             OnForbidden = context =>
             {
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -258,15 +249,24 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
                     detail = "Insufficient permissions (e.g. missing required role)"
                 });
             },
-
             OnTokenValidated = context =>
             {
-                // Log token validation success
                 var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
                 logger.LogDebug("Token validated for user: {UserName}", context.Principal?.Identity?.Name);
                 return Task.CompletedTask;
             }
         };
+    })
+    // Google OAuth - KHÔNG set SignInScheme
+    .AddGoogle(options =>
+    {
+        // ĐỌC TỪ CẤU HÌNH ĐÚNG CÁCH
+        options.ClientId = builder.Configuration["Authentication:Google:ClientId"] 
+            ?? throw new InvalidOperationException("Google ClientId not configured. Please add Authentication:Google:ClientId to appsettings.json");
+        options.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"]
+            ?? throw new InvalidOperationException("Google ClientSecret not configured. Please add Authentication:Google:ClientSecret to appsettings.json");
+        options.CallbackPath = "/signin-google";
+        // Không set SignInScheme - mặc định sẽ dùng IdentityConstants.ExternalScheme đã được Identity đăng ký
     });
 
 builder.Services.AddAuthorization(options =>
@@ -305,7 +305,7 @@ builder.Services.AddHttpClient("ApiClient", client =>
 {
     UseCookies = true,
     CookieContainer = new System.Net.CookieContainer(),
-    AllowAutoRedirect = false // Tự xử lý redirect
+    AllowAutoRedirect = false
 });
 
 // Đăng ký Services cho Frontend
@@ -316,6 +316,7 @@ builder.Services.AddScoped<api.Services.Frontend.AdminFrontendService>();
 builder.Services.AddScoped<api.Services.Frontend.EmployerService>();
 builder.Services.AddScoped<api.Services.Frontend.CandidateService>();
 builder.Services.AddScoped<api.Services.Frontend.NotificationService>();
+
 // Cookie Policy
 builder.Services.Configure<CookiePolicyOptions>(options =>
 {
@@ -335,6 +336,7 @@ builder.Services.AddSession(options =>
     options.Cookie.Name = ".SmartJob.Session";
 });
 
+builder.Services.AddControllersWithViews();
 var app = builder.Build();
 
 // Tạo thư mục Keys nếu chưa có
@@ -361,11 +363,9 @@ using (var scope = app.Services.CreateScope())
     }
 
     const string adminEmail = "admin@smartjob.com";
-    const string adminPassword = "admin123@";
-    const string legacyAdminEmail = "admin@aibe.com";
+    const string adminPassword = "Admin123@";
 
-    var adminUser = await userManager.FindByEmailAsync(adminEmail)
-                   ?? await userManager.FindByEmailAsync(legacyAdminEmail);
+    var adminUser = await userManager.FindByEmailAsync(adminEmail);
 
     if (adminUser == null)
     {
@@ -378,35 +378,22 @@ using (var scope = app.Services.CreateScope())
             CreatedAt = DateTime.UtcNow
         };
 
-        await userManager.CreateAsync(adminUser, adminPassword);
-    }
-    else
-    {
-        adminUser.UserName = adminEmail;
-        adminUser.Email = adminEmail;
-        adminUser.NormalizedUserName = adminEmail.ToUpperInvariant();
-        adminUser.NormalizedEmail = adminEmail.ToUpperInvariant();
-        adminUser.EmailConfirmed = true;
-        adminUser.UpdatedAt = DateTime.UtcNow;
-
-        await userManager.UpdateAsync(adminUser);
-
-        var removePasswordResult = await userManager.RemovePasswordAsync(adminUser);
-        if (!removePasswordResult.Succeeded &&
-            removePasswordResult.Errors.All(e => e.Code != "PasswordMismatch"))
+        var createResult = await userManager.CreateAsync(adminUser, adminPassword);
+        if (createResult.Succeeded)
         {
-            var resetToken = await userManager.GeneratePasswordResetTokenAsync(adminUser);
-            await userManager.ResetPasswordAsync(adminUser, resetToken, adminPassword);
+            await userManager.AddToRoleAsync(adminUser, "Admin");
         }
         else
         {
-            await userManager.AddPasswordAsync(adminUser, adminPassword);
+            Console.WriteLine($"Lỗi tạo Admin: {string.Join(", ", createResult.Errors.Select(e => e.Description))}");
         }
     }
-
-    if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
+    else
     {
-        await userManager.AddToRoleAsync(adminUser, "Admin");
+        if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
+        {
+            await userManager.AddToRoleAsync(adminUser, "Admin");
+        }
     }
 }
 
@@ -430,11 +417,33 @@ app.UseMiddleware<GlobalException>();
 
 app.UseRouting();
 
-
-
 app.UseAuthentication();
+// Thêm middleware này vào Program.cs sau app.UseAuthentication()
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true)
+    {
+        // Kiểm tra session đã có chưa
+        var sessionUser = context.Session.GetString("CurrentUser");
+        if (string.IsNullOrEmpty(sessionUser))
+        {
+            // Tạo từ Claims
+            var user = new
+            {
+                Id = context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "",
+                Email = context.User.FindFirst(ClaimTypes.Email)?.Value ?? "",
+                UserName = context.User.FindFirst("UserName")?.Value ?? context.User.Identity?.Name ?? "",
+                FullName = context.User.FindFirst("FullName")?.Value ?? "",
+                PrimaryRole = context.User.FindFirst(ClaimTypes.Role)?.Value ?? ""
+            };
+            context.Session.SetString("CurrentUser", JsonSerializer.Serialize(user));
+        }
+    }
+    await next();
+});
 app.UseAuthorization();
 app.UseSession();
+
 // FIX: Gán User từ cookie nếu chưa được gán
 app.Use(async (context, next) =>
 {
@@ -450,7 +459,7 @@ app.Use(async (context, next) =>
     await next();
 });
 
-// Middleware debug (chỉ dev) - ĐẶT SAU Authentication
+// Middleware debug (chỉ dev)
 if (app.Environment.IsDevelopment())
 {
     app.Use(async (context, next) =>
@@ -459,7 +468,6 @@ if (app.Environment.IsDevelopment())
         Console.WriteLine($"Path: {context.Request.Path}");
         Console.WriteLine($"Method: {context.Request.Method}");
 
-        // Kiểm tra authentication
         var authResult = await context.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         Console.WriteLine($"Cookie Auth Result: Succeeded={authResult.Succeeded}");
         if (authResult.Succeeded)
@@ -481,18 +489,14 @@ if (app.Environment.IsDevelopment())
         else
         {
             Console.WriteLine("User is NOT authenticated");
-
-            // Thử giải mã cookie thủ công để debug
             var cookieValue = context.Request.Cookies[".SmartJob.Auth"];
             if (!string.IsNullOrEmpty(cookieValue))
             {
                 Console.WriteLine($"Auth cookie exists but not authenticated. Cookie length: {cookieValue.Length}");
-                Console.WriteLine($"Cookie preview: {cookieValue.Substring(0, Math.Min(50, cookieValue.Length))}...");
             }
         }
 
         Console.WriteLine($"=== END AUTH DEBUG ===\n");
-
         await next();
     });
 }
@@ -508,20 +512,13 @@ app.MapGet("/debug-auth", async (HttpContext context) =>
     
     return new
     {
-        // HttpContext.User
         IsAuthenticated = user.Identity?.IsAuthenticated,
         UserName = user.Identity?.Name,
         UserClaims = user.Claims.Select(c => $"{c.Type}={c.Value}").ToList(),
-        
-        // Authenticate Result
         AuthSucceeded = authResult.Succeeded,
         AuthPrincipalName = authResult.Principal?.Identity?.Name,
-        
-        // Cookies
         HasAuthCookie = context.Request.Cookies.ContainsKey(".SmartJob.Auth"),
         HasAccessToken = context.Request.Cookies.ContainsKey("AccessToken"),
-        
-        // Headers
         Authorization = context.Request.Headers["Authorization"].FirstOrDefault()
     };
 });
@@ -530,6 +527,7 @@ app.MapGet("/test-candidate", [Authorize(Roles = "Candidate")] (HttpContext cont
 {
     return "You are a Candidate!";
 });
+
 app.MapGet("/test-auth-only", [Authorize] (HttpContext context) =>
 {
     return new
@@ -538,4 +536,5 @@ app.MapGet("/test-auth-only", [Authorize] (HttpContext context) =>
         User = context.User.Identity?.Name
     };
 });
+
 app.Run();

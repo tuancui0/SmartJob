@@ -29,7 +29,7 @@ namespace api.Services
         private readonly IMapper _mapper;
         private readonly ApplicationDBContext _context;
         private readonly IEmailService _emailService;
-
+private readonly HttpClient _httpClient;
         public AccountService(
             UserManager<User> userManager,
             RoleManager<IdentityRole> roleManager,
@@ -38,7 +38,8 @@ namespace api.Services
             ILogger<AccountService> logger,
             IMapper mapper,
             ApplicationDBContext context,
-            IEmailService emailService)
+            IEmailService emailService,
+            HttpClient httpClient)
         {
             _userManager = userManager;
             _roleManager = roleManager;
@@ -48,6 +49,7 @@ namespace api.Services
             _mapper = mapper;
             _context = context;
             _emailService = emailService;
+            _httpClient = httpClient;
         }
 
         #region Helper Methods
@@ -501,7 +503,94 @@ namespace api.Services
                 return new ServiceResult { Success = false, Message = "Có lỗi xảy ra khi đăng xuất" };
             }
         }
-
+public async Task<AuthResult> LoginExternalAsync(ExternalLoginRequest request)
+{
+    var user = await _userManager.FindByEmailAsync(request.Email);
+    
+    if (user == null)
+    {
+        // Tạo UserName nếu chưa có
+        var userName = request.UserName;
+        if (string.IsNullOrEmpty(userName))
+        {
+            userName = request.Email.Split('@')[0];
+        }
+        
+        // Đảm bảo UserName là duy nhất
+        var uniqueUserName = userName;
+        var counter = 1;
+        while (await _userManager.FindByNameAsync(uniqueUserName) != null)
+        {
+            uniqueUserName = $"{userName}{counter}";
+            counter++;
+        }
+        
+        // Tạo user mới
+        user = new User
+        {
+            UserName = uniqueUserName,
+            Email = request.Email,
+            FullName = request.FullName,
+            EmailConfirmed = true,
+            CreatedAt = DateTime.UtcNow
+        };
+        
+        var createResult = await _userManager.CreateAsync(user);
+        if (!createResult.Succeeded)
+        {
+            return new AuthResult { Success = false, Message = "Tạo user thất bại" };
+        }
+        
+        // Gán role
+        var roleToAssign = request.Role == "Employer" ? "Employer" : "Candidate";
+        await _userManager.AddToRoleAsync(user, roleToAssign);
+        
+        // Tạo profile
+        using var transaction = await _context.Database.BeginTransactionAsync();
+        try
+        {
+            if (roleToAssign == "Candidate")
+            {
+                var profile = new CandidateProfile
+                {
+                    UserId = user.Id,
+                    CreatedAt = DateTime.UtcNow
+                };
+                _context.CandidateProfiles.Add(profile);
+            }
+            else if (roleToAssign == "Employer")
+            {
+                var employer = new Employer
+                {
+                    UserId = user.Id,
+                    CompanyName = request.FullName + "'s Company",
+                    CreatedAt = DateTime.UtcNow
+                };
+                _context.Employers.Add(employer);
+            }
+            
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync();
+            _logger.LogError(ex, "Error creating profile for external login user");
+            return new AuthResult { Success = false, Message = "Tạo profile thất bại" };
+        }
+    }
+    else
+    {
+        // User đã tồn tại - cập nhật thông tin nếu cần
+        if (string.IsNullOrEmpty(user.FullName) && !string.IsNullOrEmpty(request.FullName))
+        {
+            user.FullName = request.FullName;
+            await _userManager.UpdateAsync(user);
+        }
+    }
+    
+    return await GenerateAuthResult(user);
+}
         #endregion
 
         #region Password Management
