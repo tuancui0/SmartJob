@@ -12,7 +12,9 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using System.IdentityModel.Tokens.Jwt;
-
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Google;
+using System.Text.Json;
 namespace api.Controllers
 {
     [Route("api/account")]
@@ -100,7 +102,6 @@ namespace api.Controllers
                 _ => null
             };
 
-
             return new { baseInfo, Profile = profile };
         }
 
@@ -174,6 +175,147 @@ namespace api.Controllers
             });
         }
 
+        // External Login - Google/Facebook
+        // External Login - Thêm tham số role
+[HttpGet("external-login")]
+[AllowAnonymous]
+public IActionResult ExternalLogin(string provider, string? returnUrl = null, string? role = null)
+{
+    // Lưu role và returnUrl vào session hoặc query string
+    var redirectUrl = Url.Action("ExternalLoginCallback", "Account", new { returnUrl, role });
+    var properties = new AuthenticationProperties { RedirectUri = redirectUrl };
+    
+    // Lưu role vào items để truyền qua callback
+    properties.Items["LoginRole"] = role ?? "Candidate";
+    
+    return Challenge(properties, provider);
+}
+
+[HttpGet("external-login-callback")]
+[AllowAnonymous]
+public async Task<IActionResult> ExternalLoginCallback(string? returnUrl = null, string? role = null)
+{
+    var result = await HttpContext.AuthenticateAsync(IdentityConstants.ExternalScheme);
+    
+    if (!result.Succeeded)
+    {
+        _logger.LogError("External authentication failed: {FailureMessage}", result.Failure?.Message);
+        return RedirectToPage("/Account/Login", new { ErrorMessage = "Lỗi xác thực từ Google" });
+    }
+
+    // Lấy role
+    string? selectedRole = role;
+    if (string.IsNullOrEmpty(selectedRole) && result.Properties?.Items != null)
+    {
+        result.Properties.Items.TryGetValue("LoginRole", out selectedRole);
+    }
+    selectedRole ??= "Candidate";
+    
+    // Lấy thông tin từ Google
+    var email = result.Principal.FindFirstValue(ClaimTypes.Email);
+    var fullName = result.Principal.FindFirstValue(ClaimTypes.Name);
+    var googleName = result.Principal.FindFirstValue(ClaimTypes.GivenName);
+    var googleSurname = result.Principal.FindFirstValue(ClaimTypes.Surname);
+    
+    // Tạo UserName từ email (phần trước @)
+    var userName = email?.Split('@')[0] ?? "";
+    
+    _logger.LogInformation("Google user info - Email: {Email}, FullName: {FullName}, GivenName: {GivenName}, Surname: {Surname}", 
+        email, fullName, googleName, googleSurname);
+
+    if (string.IsNullOrEmpty(email))
+    {
+        return RedirectToPage("/Account/Login", new { ErrorMessage = "Không lấy được email từ Google" });
+    }
+
+    // Gọi Service với đầy đủ thông tin
+    var request = new ExternalLoginRequest 
+    { 
+        Email = email, 
+        FullName = fullName ?? $"{googleName} {googleSurname}".Trim() ?? userName,
+        UserName = userName,  // Thêm UserName
+        Role = selectedRole
+    };
+    
+    var authResult = await _accountService.LoginExternalAsync(request);
+
+    if (authResult.Success && authResult.User != null)
+    {
+        // Lưu token vào cookie
+        if (!string.IsNullOrEmpty(authResult.AccessToken))
+        {
+            Response.Cookies.Append("AccessToken", authResult.AccessToken, new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = true,
+                SameSite = SameSiteMode.Lax,
+                Expires = DateTime.UtcNow.AddDays(7),
+                Path = "/"
+            });
+        }
+
+        if (!string.IsNullOrEmpty(authResult.RefreshToken))
+        {
+            Response.Cookies.Append("RefreshToken", authResult.RefreshToken, new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = true,
+                SameSite = SameSiteMode.Lax,
+                Expires = DateTime.UtcNow.AddDays(7),
+                Path = "/"
+            });
+        }
+
+        // Tạo claims - QUAN TRỌNG: Thêm UserName claim
+        var claims = new List<Claim>
+        {
+            new Claim(ClaimTypes.NameIdentifier, authResult.User.Id),
+            new Claim(ClaimTypes.Name, authResult.User.UserName ?? authResult.User.Email ?? email), // UserName để hiển thị
+            new Claim(ClaimTypes.Email, authResult.User.Email ?? email),
+            new Claim("FullName", authResult.User.FullName ?? fullName ?? ""),
+            new Claim("UserName", authResult.User.UserName ?? userName), // Thêm claim UserName riêng
+            new Claim("AccessToken", authResult.AccessToken ?? "")
+        };
+
+        if (authResult.Roles != null)
+        {
+            foreach (var roleClaim in authResult.Roles)
+            {
+                claims.Add(new Claim(ClaimTypes.Role, roleClaim));
+            }
+        }
+
+        var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(claimsIdentity));
+
+        // Lưu thêm vào session để dễ truy xuất
+        var userJson = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            authResult.User.Id,
+            authResult.User.Email,
+            UserName = authResult.User.UserName ?? userName,
+            FullName = authResult.User.FullName ?? fullName,
+            authResult.User.PrimaryRole
+        });
+        HttpContext.Session.SetString("CurrentUser", userJson);
+var sessionUser = new
+{
+    authResult.User.Id,
+    authResult.User.Email,
+    UserName = authResult.User.UserName ?? userName,
+    FullName = authResult.User.FullName ?? fullName,
+    PrimaryRole = authResult.User.PrimaryRole ?? selectedRole
+};
+HttpContext.Session.SetString("CurrentUser", JsonSerializer.Serialize(sessionUser));
+        _logger.LogInformation("External login successful for user: {Email}, UserName: {UserName}, Role: {Role}", 
+            email, authResult.User.UserName ?? userName, selectedRole);
+        
+        return Redirect(returnUrl ?? "/");
+    }
+
+    return RedirectToPage("/Account/Login", new { ErrorMessage = authResult.Message ?? "Đăng nhập thất bại" });
+}
+
         // Refresh Token
         [HttpPost("refresh-token")]
         [AllowAnonymous]
@@ -208,6 +350,7 @@ namespace api.Controllers
 
             await _accountService.LogoutAsync(userId, refreshToken);
             Response.Cookies.Delete("refreshToken");
+            Response.Cookies.Delete("AccessToken");
 
             return Ok(new { Message = "Đăng xuất thành công" });
         }
@@ -362,6 +505,7 @@ namespace api.Controllers
             return Ok(new { Message = "Xóa người dùng thành công" });
         }
 
+        // Verify Email
         [HttpGet("verify-email")]
         [AllowAnonymous]
         public async Task<IActionResult> VerifyEmail([FromQuery] string userId, [FromQuery] string token)
@@ -372,8 +516,7 @@ namespace api.Controllers
             var result = await _accountService.VerifyEmailAsync(userId, token);
             if (!result.Success) return BadRequest(result);
 
-            // Có thể redirect về frontend với thông báo thành công
-            var clientUrl = _configuration["ApiSettings:ClientUrl"];
+            var clientUrl = _configuration["ApiSettings:ClientUrl"] ?? "https://localhost:5001";
             return Redirect($"{clientUrl}/login?verified=true");
         }
 

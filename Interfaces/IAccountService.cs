@@ -18,6 +18,7 @@ namespace api.Interfaces
         Task<AuthResult> LoginAsync(LoginRequest request);
         Task<AuthResult> RefreshTokenAsync(string refreshToken);
         Task<ServiceResult> LogoutAsync(string userId, string refreshToken);
+        Task<AuthResult> LoginExternalAsync(ExternalLoginRequest request);
 
         // Password management
         Task<ServiceResult> ForgotPasswordAsync(string email);

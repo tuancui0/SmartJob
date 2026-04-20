@@ -2686,3 +2686,5 @@ E:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\api.xml
 E:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\api.pdb
 E:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\api.genruntimeconfig.cache
 E:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\ref\api.dll
+E:\DATN\DoAnTotNghiep\api\bin\Debug\net9.0\Microsoft.AspNetCore.Authentication.Google.dll
+E:\DATN\DoAnTotNghiep\api\obj\Debug\net9.0\compressed\7dv94qecwt-qh4nhktqda.gz
