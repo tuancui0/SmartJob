@@ -19,9 +19,9 @@ namespace api.DTOs.CV
         public List<CvProject> Projects { get; set; } = new();
         public List<CvCertificate> Certificates { get; set; } = new();
         public List<string> Languages { get; set; } = new();
-            public string Position { get; set; } = string.Empty;           
-    public string CareerGoal { get; set; } = string.Empty;
-     public List<CvAward> Awards { get; set; } = new();           
-    public List<CvActivity> Activities { get; set; } = new();
+        public string Position { get; set; } = string.Empty;
+        public string CareerGoal { get; set; } = string.Empty;
+        public List<CvAward> Awards { get; set; } = new();
+        public List<CvActivity> Activities { get; set; } = new();
     }
 }

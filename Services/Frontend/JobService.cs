@@ -67,7 +67,7 @@ namespace api.Services.Frontend
             string? experienceLevel = null,
             string? sort = "latest",
             int page = 1,
-            int pageSize = 20,
+            int pageSize = 5,
             int? employerId = null)
         {
             try

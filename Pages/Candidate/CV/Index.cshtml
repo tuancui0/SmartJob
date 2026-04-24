@@ -34,7 +34,6 @@
 
     .cv-page { max-width: 960px; margin: 0 auto; padding: 32px 20px 60px; }
 
-    /* Hero */
     .page-hero {
         display: flex; align-items: flex-end;
         justify-content: space-between;
@@ -58,7 +57,6 @@
     }
     .btn-template:hover { background:#16a34a; color:white; transform:translateY(-1px); box-shadow:0 6px 20px rgba(34,197,94,0.35); }
 
-    /* Alerts */
     .alert-custom {
         display: flex; align-items: center; gap: 12px;
         padding: 14px 18px; border-radius: 10px;
@@ -73,7 +71,6 @@
     }
     .alert-close:hover { opacity:1; }
 
-    /* Upload Panel */
     .upload-panel {
         background:var(--surface); border:1px solid var(--border);
         border-radius:var(--radius); margin-bottom:28px; overflow:hidden;
@@ -93,7 +90,6 @@
     }
     .upload-panel-body { padding:24px; }
 
-    /* Drop Zone */
     .drop-zone {
         border:2px dashed #d1d9ef; border-radius:12px;
         padding:36px 24px; text-align:center;
@@ -118,7 +114,6 @@
         color:var(--accent); font-family:var(--mono);
     }
 
-    /* Options */
     .upload-options { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
     .check-label {
         display:flex; align-items:center; gap:9px; cursor:pointer;
@@ -142,7 +137,6 @@
         border-radius:10px; transition:width 0.4s ease;
     }
 
-    /* List */
     .list-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
     .list-title {
         font-size:14px; font-weight:700; color:var(--text);
@@ -211,7 +205,6 @@
     .action-btn.star { color:var(--faint); }  .action-btn.star:hover  { background:var(--accent-soft); border-color:var(--accent); color:var(--accent); }
     .action-divider  { width:1px; height:20px; background:var(--border); }
 
-    /* Empty */
     .empty-state {
         text-align:center; padding:60px 24px;
         background:white; border:2px dashed #dde2ef; border-radius:var(--radius);
@@ -233,7 +226,6 @@
     }
     .btn-ghost:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
 
-    /* Tooltips */
     [data-tip] { position:relative; }
     [data-tip]:hover::after {
         content:attr(data-tip); position:absolute;
@@ -246,7 +238,6 @@
 
 <div class="cv-page">
 
-    <!-- Hero -->
     <div class="page-hero">
         <div>
             <p class="page-kicker"><i class="fas fa-id-card me-1"></i> Hồ sơ cá nhân</p>
@@ -258,7 +249,6 @@
         </a>
     </div>
 
-    <!-- Alerts -->
     @if (TempData["SuccessMessage"] != null)
     {
         <div class="alert-custom alert-success-c">
@@ -276,7 +266,6 @@
         </div>
     }
 
-    <!-- Upload Panel -->
     <div class="upload-panel">
         <div class="upload-panel-header">
             <div class="upload-panel-title">
@@ -317,7 +306,6 @@
         </div>
     </div>
 
-    <!-- CV List -->
     @if (Model.CVs != null && Model.CVs.Any())
     {
         <div class="list-header">
@@ -332,10 +320,6 @@
             @foreach (var cv in Model.CVs)
             {
                 var ext = cv.FileName.Contains('.') ? cv.FileName.Split('.').Last().ToLower() : "other";
-                var iconCls = ext == "pdf" ? "fa-file-pdf icon-pdf"
-                            : ext is "docx" or "doc" ? "fa-file-word icon-word"
-                            : ext == "html" ? "fa-file-code icon-html"
-                            : "fa-file-alt icon-other";
                 var iconType = ext == "pdf" ? "icon-pdf"
                              : ext is "docx" or "doc" ? "icon-word"
                              : ext == "html" ? "icon-html" : "icon-other";
@@ -366,6 +350,12 @@
                     </div>
 
                     <div class="cv-actions">
+                        <!-- Button tìm việc phù hợp - Gọi API scan-and-match -->
+                        <button class="action-btn" onclick="scanAndMatch(@cv.CvId, '@cv.FileName.Replace("'", "\\'")')" 
+                                style="color:#8B5CF6" data-tip="Tìm việc phù hợp">
+                            <i class="fas fa-magic"></i>
+                        </button>
+                        
                         <a href="@cv.FileUrl" target="_blank" class="action-btn view" data-tip="Xem CV">
                             <i class="fas fa-eye"></i>
                         </a>
@@ -418,8 +408,8 @@
     const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
 
     // Drop zone
-    const dropZone   = document.getElementById('dropZone');
-    const fileInput  = document.getElementById('CvFile');
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('CvFile');
     const dropFilename = document.getElementById('dropFilename');
     const dropFileLabel = document.getElementById('dropFileLabel');
 
@@ -430,11 +420,13 @@
         }
     });
 
-    ['dragenter','dragover'].forEach(e => dropZone.addEventListener(e, ev => {
-        ev.preventDefault(); dropZone.classList.add('drag-over');
+    ['dragenter', 'dragover'].forEach(e => dropZone.addEventListener(e, ev => {
+        ev.preventDefault();
+        dropZone.classList.add('drag-over');
     }));
-    ['dragleave','drop'].forEach(e => dropZone.addEventListener(e, ev => {
-        ev.preventDefault(); dropZone.classList.remove('drag-over');
+    ['dragleave', 'drop'].forEach(e => dropZone.addEventListener(e, ev => {
+        ev.preventDefault();
+        dropZone.classList.remove('drag-over');
         if (ev.type === 'drop' && ev.dataTransfer.files.length) {
             fileInput.files = ev.dataTransfer.files;
             dropFileLabel.textContent = ev.dataTransfer.files[0].name;
@@ -442,41 +434,54 @@
         }
     }));
 
-    // Helpers
     const swalBase = { confirmButtonColor: '#5b7fff', cancelButtonColor: '#94a3b8' };
 
     function setDefaultCv(cvId) {
-        Swal.fire({ ...swalBase, title:'Đặt làm mặc định?', text:'CV này sẽ được dùng khi ứng tuyển.',
-            icon:'question', showCancelButton:true, confirmButtonText:'Xác nhận', cancelButtonText:'Hủy'
+        Swal.fire({
+            ...swalBase,
+            title: 'Đặt làm mặc định?',
+            text: 'CV này sẽ được dùng khi ứng tuyển.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Xác nhận',
+            cancelButtonText: 'Hủy'
         }).then(r => {
             if (!r.isConfirmed) return;
-            Swal.fire({ title:'Đang cập nhật...', allowOutsideClick:false, didOpen:()=>Swal.showLoading() });
+            Swal.fire({ title: 'Đang cập nhật...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
             fetch(`/api/cv/${cvId}/set-default`, {
-                method:'POST', headers:{ 'Content-Type':'application/json', 'RequestVerificationToken':token }
-            }).then(res=>res.json()).then(data => {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token }
+            }).then(res => res.json()).then(data => {
                 if (data.success || data.data?.message)
-                    Swal.fire({...swalBase, icon:'success', title:'Đã cập nhật!', text:'CV mặc định đã được thay đổi.'}).then(()=>location.reload());
+                    Swal.fire({ ...swalBase, icon: 'success', title: 'Đã cập nhật!', text: 'CV mặc định đã được thay đổi.' }).then(() => location.reload());
                 else
-                    Swal.fire({...swalBase, icon:'error', title:'Lỗi', text:data.message||'Không xác định'});
-            }).catch(err=>Swal.fire({...swalBase, icon:'error', title:'Lỗi kết nối', text:err.message}));
+                    Swal.fire({ ...swalBase, icon: 'error', title: 'Lỗi', text: data.message || 'Không xác định' });
+            }).catch(err => Swal.fire({ ...swalBase, icon: 'error', title: 'Lỗi kết nối', text: err.message }));
         });
     }
 
     function deleteCv(cvId) {
-        Swal.fire({ ...swalBase, confirmButtonColor:'#ef4444',
-            title:'Xóa CV này?', text:'Hành động không thể hoàn tác.',
-            icon:'warning', showCancelButton:true, confirmButtonText:'Xóa', cancelButtonText:'Hủy'
+        Swal.fire({
+            ...swalBase,
+            confirmButtonColor: '#ef4444',
+            title: 'Xóa CV này?',
+            text: 'Hành động không thể hoàn tác.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Xóa',
+            cancelButtonText: 'Hủy'
         }).then(r => {
             if (!r.isConfirmed) return;
-            Swal.fire({ title:'Đang xóa...', allowOutsideClick:false, didOpen:()=>Swal.showLoading() });
+            Swal.fire({ title: 'Đang xóa...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
             fetch(`/api/cv/${cvId}`, {
-                method:'DELETE', headers:{ 'Content-Type':'application/json', 'RequestVerificationToken':token }
-            }).then(res=>res.json()).then(data => {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token }
+            }).then(res => res.json()).then(data => {
                 if (data.success || data.data?.message)
-                    Swal.fire({...swalBase, icon:'success', title:'Đã xóa!', text:'CV đã được xóa thành công.'}).then(()=>location.reload());
+                    Swal.fire({ ...swalBase, icon: 'success', title: 'Đã xóa!', text: 'CV đã được xóa thành công.' }).then(() => location.reload());
                 else
-                    Swal.fire({...swalBase, icon:'error', title:'Lỗi', text:data.message||'Không xác định'});
-            }).catch(err=>Swal.fire({...swalBase, icon:'error', title:'Lỗi kết nối', text:err.message}));
+                    Swal.fire({ ...swalBase, icon: 'error', title: 'Lỗi', text: data.message || 'Không xác định' });
+            }).catch(err => Swal.fire({ ...swalBase, icon: 'error', title: 'Lỗi kết nối', text: err.message }));
         });
     }
 
@@ -484,17 +489,144 @@
     document.getElementById('uploadForm').addEventListener('submit', function(e) {
         if (!fileInput.files.length) {
             e.preventDefault();
-            Swal.fire({...swalBase, icon:'warning', title:'Chưa chọn file', text:'Vui lòng chọn hoặc kéo thả file CV.'});
+            Swal.fire({ ...swalBase, icon: 'warning', title: 'Chưa chọn file', text: 'Vui lòng chọn hoặc kéo thả file CV.' });
             return;
         }
         const progress = document.getElementById('uploadProgress');
-        const fill     = document.getElementById('progressFill');
-        const btn      = document.getElementById('uploadBtn');
+        const fill = document.getElementById('progressFill');
+        const btn = document.getElementById('uploadBtn');
         progress.style.display = 'block';
         btn.disabled = true;
         btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang tải lên...';
         let pct = 0;
         setInterval(() => { pct = Math.min(pct + 10, 90); fill.style.width = pct + '%'; }, 350);
     });
+
+    // ==================== QUÉT CV & TÌM VIỆC PHÙ HỢP ====================
+    async function scanAndMatch(cvId, cvName) {
+        Swal.fire({
+            title: 'Đang quét CV...',
+            html: `
+                <div style="text-align: center">
+                    <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p>Đang phân tích CV <strong>${cvName.substring(0, 50)}</strong></p>
+                    <p class="text-muted small">Hệ thống đang tìm kiếm công việc phù hợp nhất...</p>
+                </div>
+            `,
+            allowOutsideClick: false,
+            showConfirmButton: false,
+            didOpen: () => Swal.showLoading()
+        });
+
+        try {
+            const response = await fetch(`/api/cv/scan-and-match?cvId=${cvId}&topK=5`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': token
+                }
+            });
+
+            const result = await response.json();
+
+            if (result.success && result.data && result.data.length > 0) {
+                let html = '<div style="max-height: 500px; overflow-y: auto; text-align: left;">';
+                
+                result.data.forEach((job, index) => {
+                    const score = job.matchScore || 0;
+                    let scoreColor = '#22c55e';
+                    let scoreBg = '#dcfce7';
+                    if (score < 50) {
+                        scoreColor = '#ef4444';
+                        scoreBg = '#fee2e2';
+                    } else if (score < 70) {
+                        scoreColor = '#f59e0b';
+                        scoreBg = '#fed7aa';
+                    }
+                    
+                    const matchLevel = score >= 70 ? '🌟 Rất phù hợp' : (score >= 40 ? '⚠️ Tạm phù hợp' : '❌ Ít phù hợp');
+                    
+                    html += `
+                        <div style="border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; margin-bottom: 12px; background: white;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+                                <div>
+                                    <h4 style="margin: 0; font-size: 16px; font-weight: bold; color: #1f2937;">${index + 1}. ${job.jobTitle || 'Công việc #' + job.jobId}</h4>
+                                    <p style="margin: 4px 0 0; font-size: 12px; color: #6b7280;">${matchLevel}</p>
+                                </div>
+                                <div style="background: ${scoreBg}; padding: 4px 12px; border-radius: 20px;">
+                                    <span style="font-weight: bold; font-size: 18px; color: ${scoreColor};">${Math.round(score)}%</span>
+                                </div>
+                            </div>
+                            
+                            <p style="margin: 8px 0; font-size: 13px; color: #4b5563; line-height: 1.5;">${escapeHtml(job.aiFeedback || 'Đang phân tích...')}</p>
+                            
+                            <div style="margin-top: 12px;">
+                                ${job.matchingSkills && job.matchingSkills.length > 0 ? `
+                                    <div style="margin-bottom: 8px;">
+                                        <span style="font-size: 12px; font-weight: bold; color: #16a34a;">✅ Kỹ năng phù hợp:</span>
+                                        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px;">
+                                            ${job.matchingSkills.map(s => `<span style="background: #dcfce7; padding: 2px 8px; border-radius: 12px; font-size: 11px;">${escapeHtml(s)}</span>`).join('')}
+                                        </div>
+                                    </div>
+                                ` : ''}
+                                
+                                ${job.missingSkills && job.missingSkills.length > 0 ? `
+                                    <div>
+                                        <span style="font-size: 12px; font-weight: bold; color: #ea580c;">⚠️ Kỹ năng còn thiếu:</span>
+                                        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px;">
+                                            ${job.missingSkills.map(s => `<span style="background: #fed7aa; padding: 2px 8px; border-radius: 12px; font-size: 11px;">${escapeHtml(s)}</span>`).join('')}
+                                        </div>
+                                    </div>
+                                ` : ''}
+                            </div>
+                            
+                            <div style="margin-top: 12px; text-align: right;">
+                                <a href="/jobs/details/${job.jobId}" class="btn btn-sm btn-primary" style="background: #2563eb; padding: 6px 12px; border-radius: 6px; color: white; text-decoration: none; font-size: 12px;">
+                                    Xem chi tiết công việc →
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                html += '</div>';
+                
+                Swal.fire({
+                    title: '🎯 Kết quả phân tích CV',
+                    html: html,
+                    width: '750px',
+                    confirmButtonText: 'Đóng',
+                    confirmButtonColor: '#2563eb'
+                });
+            } else {
+                Swal.fire({
+                    icon: 'info',
+                    title: 'Không tìm thấy công việc phù hợp',
+                    text: 'Hiện tại chưa có công việc nào phù hợp với CV của bạn.',
+                    confirmButtonColor: '#2563eb'
+                });
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            Swal.fire({
+                icon: 'error',
+                title: 'Lỗi',
+                text: 'Có lỗi xảy ra khi phân tích CV. Vui lòng thử lại sau.',
+                confirmButtonColor: '#2563eb'
+            });
+        }
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
 </script>
 }

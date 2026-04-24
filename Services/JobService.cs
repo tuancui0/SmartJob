@@ -33,8 +33,6 @@ namespace api.Services
             _notificationService = notificationService;
         }
 
-        // ──────────────────── PUBLIC APIs ────────────────────
-
         public async Task<ApiResponse<PagedResult<JobListDto>>> GetPublicJobsAsync(
             string? keyword = null,
             string? location = null,

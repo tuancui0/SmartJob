@@ -4,6 +4,11 @@
         <name>api</name>
     </assembly>
     <members>
+        <member name="M:api.Controllers.CVController.ScanAndMatch(System.Int32,System.Int32)">
+            <summary>
+            Tự động tìm công việc phù hợp nhất với CV trong toàn bộ database
+            </summary>
+        </member>
         <member name="P:api.DTOs.CV.CreateCvFromTemplateRequest.HtmlContent">
             <summary>
             HTML content đã được render và chỉnh sửa trực tiếp từ trình duyệt.

@@ -43,7 +43,6 @@
                 </svg>
                 <input type="text" name="location" value="@Model.Location" placeholder="Hà Nội, TP.HCM, Đà Nẵng...">
             </div>
-            @* Giữ lại các filter hiện tại khi search nhanh *@
             <input type="hidden" name="jobType" value="@Model.JobType" />
             <input type="hidden" name="experienceLevel" value="@Model.ExperienceLevel" />
             <input type="hidden" name="salaryMin" value="@Model.SalaryMin" />
@@ -79,7 +78,6 @@
                 <input type="hidden" name="keyword" value="@Model.Keyword" />
                 <input type="hidden" name="location" value="@Model.Location" />
                 <input type="hidden" name="sort" value="@Model.Sort" />
-                @* FIX: thêm pageSize để không bị mất khi submit filter *@
                 <input type="hidden" name="pageSize" value="@Model.PageSize" />
                 <input type="hidden" name="page" value="1" />
 
@@ -141,7 +139,7 @@
             <!-- Results Header -->
             <div class="results-header">
                 <div class="results-count">
-                    Tìm thấy <strong>@Model.Jobs.TotalCount</strong> việc làm phù hợp
+                    Tìm thấy <strong>@(Model.Jobs?.TotalCount ?? 0)</strong> việc làm phù hợp
                 </div>
                 <div class="sort-wrap">
                     <span class="sort-label">Sắp xếp:</span>
@@ -156,14 +154,13 @@
 
             @if (!string.IsNullOrEmpty(Model.ErrorMessage))
             {
-                <div
-                    style="background:#FEF2F2;border:1px solid #FECACA;border-radius:var(--radius-sm);padding:14px 18px;color:#DC2626;font-size:14px;margin-bottom:16px;">
+                <div class="error-message">
                     @Model.ErrorMessage
                 </div>
             }
 
             <!-- Job List -->
-            @if (Model.Jobs.Items != null && Model.Jobs.Items.Any())
+            @if (Model.Jobs?.Items != null && Model.Jobs.Items.Any())
             {
                 <div class="job-list">
                     @foreach (var job in Model.Jobs.Items)
@@ -202,7 +199,7 @@
                                         @(string.IsNullOrEmpty(job.Location) ? "Đang cập nhật" : job.Location)
                                     </span>
                                     @if (job.SalaryFrom.HasValue && job.SalaryTo.HasValue && job.SalaryFrom > 0 && job.SalaryTo
-                                                                > 0)
+                                                                                                    > 0)
                                     {
                                         <span class="job-row-meta-item meta-salary">
                                             <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
@@ -256,85 +253,82 @@
                 </div>
 
                 <!-- Pagination -->
-                @if (Model.Jobs.TotalPages > 1)
                 {
-                    @* FIX: dùng Model.Page (từ PageModel) thay vì Model.Jobs.Page vì Jobs.Page có thể = 0 nếu API không trả về
-            *@
-                    var currentPage = Model.Jobs.Page > 0 ? Model.Jobs.Page : Model.Page;
+                    var totalPages = Model.Jobs.TotalPages;
+                    var currentPage =  Model.Page;
+                    var hasPrevious = currentPage > 1;
+                    var hasNext = currentPage < totalPages;
+                    int pgStart = Math.Max(1, currentPage - 2);
+                    int pgEnd = Math.Min(totalPages, pgStart + 4);
+                    if (pgEnd - pgStart < 4) pgStart = Math.Max(1, pgEnd - 4);
 
-                    <div class="pagination-wrap">
-                        @if (currentPage > 1)
-                        {
-                            <a class="pag-btn pag-arrow" asp-page="./Index" asp-route-keyword="@Model.Keyword"
-                                   asp-route-location="@Model.Location" asp-route-jobType="@Model.JobType"
-                                   asp-route-experienceLevel="@Model.ExperienceLevel" asp-route-salaryMin="@Model.SalaryMin"
-                                   asp-route-salaryMax="@Model.SalaryMax" asp-route-sort="@Model.Sort"
-                                   asp-route-pageSize="@Model.PageSize" asp-route-page="@(currentPage - 1)">
-                                <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
-                                    <path d="M12 4l-6 6 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
-                                          stroke-linejoin="round" />
-                                </svg>
-                            </a>
-                        }
-
-                        @{
-                            int start = Math.Max(1, currentPage - 2);
-                            int end = Math.Min(Model.Jobs.TotalPages, start + 4);
-                            // điều chỉnh start nếu end bị cắt để luôn hiển thị đủ 5 trang khi có thể
-                            if (end - start < 4)
-                                start = Math.Max(1, end - 4);
-                        }
-
-                        @if (start > 1)
-                        {
-                            <a class="pag-btn" asp-page="./Index" asp-route-keyword="@Model.Keyword"
-                               asp-route-location="@Model.Location" asp-route-jobType="@Model.JobType"
-                               asp-route-experienceLevel="@Model.ExperienceLevel" asp-route-salaryMin="@Model.SalaryMin"
-                               asp-route-salaryMax="@Model.SalaryMax" asp-route-sort="@Model.Sort"
-                               asp-route-pageSize="@Model.PageSize" asp-route-page="1">1</a>
-                            if (start > 2)
+                    if (totalPages > 1)
+                    {
+                        <div class="pagination-wrap">
+                            <!-- Nút Previous -->
+                            @if (hasPrevious)
                             {
-                                <span style="color:var(--text-muted);font-size:14px;padding:0 4px">…</span>
+                                <a class="pag-btn pag-arrow" href="@PageUrl(currentPage - 1)">
+                                    <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+                                        <path d="M12 4l-6 6 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                                              stroke-linejoin="round" />
+                                    </svg>
+                                </a>
                             }
-                        }
-
-                        @for (int i = start; i <= end; i++)
-                        {
-                            <a class="pag-btn @(i == currentPage ? "active" : "")" asp-page="./Index"
-                               asp-route-keyword="@Model.Keyword" asp-route-location="@Model.Location"
-                               asp-route-jobType="@Model.JobType" asp-route-experienceLevel="@Model.ExperienceLevel"
-                               asp-route-salaryMin="@Model.SalaryMin" asp-route-salaryMax="@Model.SalaryMax"
-                               asp-route-sort="@Model.Sort" asp-route-pageSize="@Model.PageSize" asp-route-page="@i">@i</a>
-                        }
-
-                        @if (end < Model.Jobs.TotalPages)
-                        {
-                            if (end < Model.Jobs.TotalPages - 1)
+                            else
                             {
-                                <span style="color:var(--text-muted);font-size:14px;padding:0 4px">…</span>
+                                <span class="pag-btn pag-arrow disabled" style="opacity: 0.5; cursor: not-allowed;">
+                                    <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+                                        <path d="M12 4l-6 6 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                                              stroke-linejoin="round" />
+                                    </svg>
+                                </span>
                             }
-                            <a class="pag-btn" asp-page="./Index" asp-route-keyword="@Model.Keyword"
-                               asp-route-location="@Model.Location" asp-route-jobType="@Model.JobType"
-                               asp-route-experienceLevel="@Model.ExperienceLevel" asp-route-salaryMin="@Model.SalaryMin"
-                               asp-route-salaryMax="@Model.SalaryMax" asp-route-sort="@Model.Sort"
-                               asp-route-pageSize="@Model.PageSize"
-                               asp-route-page="@Model.Jobs.TotalPages">@Model.Jobs.TotalPages</a>
-                        }
 
-                        @if (currentPage < Model.Jobs.TotalPages)
-                        {
-                            <a class="pag-btn pag-arrow" asp-page="./Index" asp-route-keyword="@Model.Keyword"
-                                   asp-route-location="@Model.Location" asp-route-jobType="@Model.JobType"
-                                   asp-route-experienceLevel="@Model.ExperienceLevel" asp-route-salaryMin="@Model.SalaryMin"
-                                   asp-route-salaryMax="@Model.SalaryMax" asp-route-sort="@Model.Sort"
-                                   asp-route-pageSize="@Model.PageSize" asp-route-page="@(currentPage + 1)">
-                                <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
-                                    <path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
-                                          stroke-linejoin="round" />
-                                </svg>
-                            </a>
-                        }
-                    </div>
+                            @if (pgStart > 1)
+                            {
+                                <a class="pag-btn" href="@PageUrl(1)">1</a>
+                                @if (pgStart > 2)
+                                {
+                                    <span class="pagination-dots">…</span>
+                                }
+                            }
+
+                            @for (int i = pgStart; i <= pgEnd; i++)
+                            {
+                                <a class="pag-btn @(i == currentPage ? "active" : "")" href="@PageUrl(i)">@i</a>
+                            }
+
+                            @if (pgEnd < totalPages)
+                            {
+                                @if (pgEnd < totalPages - 1)
+                                {
+                                    <span class="pagination-dots">…</span>
+                                }
+                                <a class="pag-btn" href="@PageUrl(totalPages)">@totalPages</a>
+                            }
+
+                            <!-- Nút Next -->
+                            @if (hasNext)
+                            {
+                                <a class="pag-btn pag-arrow" href="@PageUrl(currentPage + 1)">
+                                    <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+                                        <path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                                              stroke-linejoin="round" />
+                                    </svg>
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="pag-btn pag-arrow disabled" style="opacity: 0.5; cursor: not-allowed;">
+                                    <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+                                        <path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                                              stroke-linejoin="round" />
+                                    </svg>
+                                </span>
+                            }
+                        </div>
+                    }
                 }
             }
             else
@@ -370,4 +364,24 @@
             return url.toString();
         }
     </script>
+}
+@functions {
+    string PageUrl(int p)
+    {
+        // Sử dụng pageSize từ Jobs (API trả về) thay vì từ Model (query string)
+        var pageSize = Model.Jobs?.PageSize > 0 ? Model.Jobs.PageSize : Model.PageSize;
+        
+        var qs = new System.Text.StringBuilder("/jobs?page=").Append(p);
+        if (!string.IsNullOrEmpty(Model.Keyword)) qs.Append("&keyword=").Append(Uri.EscapeDataString(Model.Keyword));
+        if (!string.IsNullOrEmpty(Model.Location)) qs.Append("&location=").Append(Uri.EscapeDataString(Model.Location));
+        if (!string.IsNullOrEmpty(Model.JobType)) qs.Append("&jobType=").Append(Uri.EscapeDataString(Model.JobType));
+        if (!string.IsNullOrEmpty(Model.ExperienceLevel))
+            qs.Append("&experienceLevel=").Append(Uri.EscapeDataString(Model.ExperienceLevel));
+        if (Model.SalaryMin.HasValue) qs.Append("&salaryMin=").Append(Model.SalaryMin.Value);
+        if (Model.SalaryMax.HasValue) qs.Append("&salaryMax=").Append(Model.SalaryMax.Value);
+        if (!string.IsNullOrEmpty(Model.Sort)) qs.Append("&sort=").Append(Uri.EscapeDataString(Model.Sort));
+        qs.Append("&pageSize=").Append(pageSize);
+        if (Model.EmployerId.HasValue) qs.Append("&employerId=").Append(Model.EmployerId.Value);
+        return qs.ToString();
+    }
 }

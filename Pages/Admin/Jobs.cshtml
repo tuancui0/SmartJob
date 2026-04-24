@@ -362,7 +362,7 @@
         <input type="text" name="search" placeholder="Tìm kiếm theo tiêu đề hoặc công ty..." value="@Model.SearchQuery"
                style="flex: 1;" />
         <select name="status" style="min-width: 150px;">
-            <option value="">-- Tất cả trạng thái --</option>
+            <option value="All" @(string.IsNullOrEmpty(Model.StatusFilter) ? "selected" : "")>-- Tất cả trạng thái --</option>
             <option value="Pending" @(Model.StatusFilter == "Pending" ? "selected" : "")>Chờ phê duyệt</option>
             <option value="Approved" @(Model.StatusFilter == "Approved" ? "selected" : "")>Đã phê duyệt</option>
             <option value="Rejected" @(Model.StatusFilter == "Rejected" ? "selected" : "")>Đã từ chối</option>

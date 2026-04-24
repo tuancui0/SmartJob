@@ -116,7 +116,7 @@ namespace api.Controllers
             [FromQuery] string? experienceLevel = null,
             [FromQuery] string? sort = "latest",
             [FromQuery] int page = 1,
-            [FromQuery] int pageSize = 20,
+            [FromQuery] int pageSize = 5,
             [FromQuery] int? employerId = null)
         {
             var response = await _jobService.GetPublicJobsAsync(

@@ -48,7 +48,8 @@ namespace api.Pages.Jobs
 
         [BindProperty]
         public ApplyJobModel ApplyModel { get; set; } = new();
-
+        public List<CvUploadedResponse> CVs { get; set; } = new();
+        public int JobId { get; set; }
         public class ApplyJobModel
         {
             public int? CvId { get; set; }
@@ -60,7 +61,7 @@ namespace api.Pages.Jobs
             try
             {
                 _logger.LogInformation("Loading job detail for ID: {JobId}", id);
-
+JobId = id;
                 var response = await _jobService.GetJobDetailAsync(id);
 
                 if (response.Success && response.Data != null)
@@ -114,6 +115,7 @@ namespace api.Pages.Jobs
                         }
 
                         await LoadCandidateCVs();
+                        CVs = CVList;
                     }
 
                     return Page();
