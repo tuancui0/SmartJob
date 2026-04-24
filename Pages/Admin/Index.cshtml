@@ -295,10 +295,10 @@
         <h1 class="dash-title">Bảng điều khiển</h1>
         <p class="dash-subtitle">Tổng quan toàn bộ hoạt động hệ thống SmartJob</p>
     </div>
-    <div class="dash-live">
+    @* <div class="dash-live">
         <span class="live-dot"></span>
         Trực tiếp · @DateTime.Now.ToString("HH:mm")
-    </div>
+    </div> *@
 </div>
 
 <!-- Error -->
@@ -324,9 +324,9 @@
             </div>
         </div>
         <div class="stat-number">@(Model.Stats?.TotalUsers ?? 0)</div>
-        <div class="stat-trend trend-up">
+        @* <div class="stat-trend trend-up">
             <i class="fas fa-arrow-up"></i> +12% tháng trước
-        </div>
+        </div> *@
     </div>
 
     <div class="stat-card" style="--card-accent:#34d399">
@@ -337,9 +337,9 @@
             </div>
         </div>
         <div class="stat-number">@(Model.Stats?.TotalCandidates ?? 0)</div>
-        <div class="stat-trend trend-up">
+        @* <div class="stat-trend trend-up">
             <i class="fas fa-arrow-up"></i> +8% tháng trước
-        </div>
+        </div> *@
     </div>
 
     <div class="stat-card" style="--card-accent:#38bdf8">
@@ -350,9 +350,9 @@
             </div>
         </div>
         <div class="stat-number">@(Model.Stats?.TotalEmployers ?? 0)</div>
-        <div class="stat-trend trend-up">
+        @* <div class="stat-trend trend-up">
             <i class="fas fa-arrow-up"></i> +5% tháng trước
-        </div>
+        </div> *@
     </div>
 
     <div class="stat-card" style="--card-accent:#fbbf24">
@@ -363,9 +363,9 @@
             </div>
         </div>
         <div class="stat-number">@(Model.Stats?.TotalJobs ?? 0)</div>
-        <div class="stat-trend trend-up">
+        @* <div class="stat-trend trend-up">
             <i class="fas fa-arrow-up"></i> +15% tháng trước
-        </div>
+        </div> *@
     </div>
 </div>
 

@@ -999,6 +999,34 @@ img{display:block;}
                     Gửi báo cáo
                 </button>
             </div>
+            <!-- Thêm vào trang chi tiết công việc -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h5><i class="fas fa-robot me-2"></i> AI đánh giá CV của bạn</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            @foreach (var cv in Model.CVs)
+            {
+                <div class="col-md-6 mb-3">
+                    <div class="card" id="cvMatchCard-@cv.CvId">
+                        <div class="card-body">
+                            <h6>@cv.FileName</h6>
+                            <div class="match-score-container">
+                                <span class="badge bg-secondary">Chưa phân tích</span>
+                            </div>
+                            <button class="btn btn-sm btn-primary mt-2" 
+                                    onclick="analyzeMatch(@cv.CvId, @Model.JobId)">
+                                <i class="fas fa-chart-line"></i> Phân tích
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
         </div>
     </div>
 }
@@ -1127,6 +1155,38 @@ function submitReport(jobId) {
         btn.innerHTML = 'Gửi báo cáo';
         alert('Có lỗi xảy ra: ' + e.message);
     });
+}
+async function analyzeMatch(cvId, jobId) {
+    const card = document.getElementById(`cvMatchCard-${cvId}`);
+    const resultDiv = card.querySelector('.match-score-container');
+    resultDiv.innerHTML = '<span class="badge bg-warning">Đang phân tích...</span>';
+    
+    try {
+        const response = await fetch(`/api/cv/${cvId}/match-with-job/${jobId}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+        const result = await response.json();
+        const data = result.data;
+        
+        const scoreColor = data.matchScore >= 70 ? 'success' : 
+                          (data.matchScore >= 40 ? 'warning' : 'danger');
+        
+        resultDiv.innerHTML = `
+            <div class="mt-2">
+                <div class="progress mb-2" style="height: 8px;">
+                    <div class="progress-bar bg-${scoreColor}" 
+                         style="width: ${data.matchScore}%"></div>
+                </div>
+                <span class="badge bg-${scoreColor}">${data.matchScore}% - ${data.matchLevel}</span>
+                <p class="small mt-2"><strong>✅ Phù hợp:</strong> ${data.matchingSkills.join(', ') || '...'}</p>
+                <p class="small"><strong>⚠️ Còn thiếu:</strong> ${data.missingSkills.join(', ') || 'Không'}</p>
+                <p class="small text-muted">${data.aiFeedback}</p>
+            </div>
+        `;
+    } catch (error) {
+        resultDiv.innerHTML = '<span class="badge bg-danger">Lỗi phân tích</span>';
+    }
 }
 </script>
 <style>@@keyframes spin{to{transform:rotate(360deg)}}</style>

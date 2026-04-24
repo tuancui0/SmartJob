@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Claims;
+using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -16,6 +18,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using api.Data;
 using api.Helpers;
+using api.Services;
 
 namespace api.Controllers
 {
@@ -31,13 +34,111 @@ namespace api.Controllers
         private readonly ICvService _cvService;
         private readonly ILogger<CVController> _logger;
         private readonly ApplicationDBContext _context;
+        private readonly CvAIMatchingService _aiMatchingService;
 
-        public CVController(ICvService cvService, ILogger<CVController> logger, ApplicationDBContext context)
+        public CVController(
+            ICvService cvService,
+            ILogger<CVController> logger,
+            ApplicationDBContext context,
+            CvAIMatchingService aiMatchingService)
         {
             _cvService = cvService ?? throw new ArgumentNullException(nameof(cvService));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-            _context = context;
+            _context = context ?? throw new ArgumentNullException(nameof(context));
+            _aiMatchingService = aiMatchingService ?? throw new ArgumentNullException(nameof(aiMatchingService));
         }
+
+        // ==================== AI MATCHING ENDPOINTS ====================
+
+        [HttpPost("{cvId}/match-with-job/{jobId}")]
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}", Roles = "Candidate")]
+        public async Task<ActionResult<ApiResponse<CvMatchResponse>>> MatchCvWithJob(int cvId, int jobId)
+        {
+            try
+            {
+                string? profileIdStr = User.FindFirst("ProfileId")?.Value
+                                    ?? User.FindFirst("CandidateProfileId")?.Value
+                                    ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                                    ?? User.FindFirst("sub")?.Value;
+
+                if (string.IsNullOrWhiteSpace(profileIdStr) || !int.TryParse(profileIdStr, out int profileId))
+                {
+                    return Unauthorized(new ApiResponse<object> { Success = false, Message = "Không tìm thấy thông tin profile" });
+                }
+
+                var result = await _aiMatchingService.MatchCvWithJobAsync(cvId, jobId, profileId);
+                return Ok(new ApiResponse<CvMatchResponse>
+                {
+                    Success = true,
+                    Data = result,
+                    Message = "Phân tích thành công"
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error matching CV {CvId} with Job {JobId}", cvId, jobId);
+                return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Có lỗi xảy ra khi phân tích: {ex.Message}" });
+            }
+        }
+
+        [HttpPost("batch-match")]
+        [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}", Roles = "Candidate")]
+        public async Task<ActionResult<ApiResponse<List<CvMatchResponse>>>> BatchMatch([FromBody] BatchMatchRequest request)
+        {
+            try
+            {
+                if (request == null || request.JobId <= 0)
+                {
+                    return BadRequest(new ApiResponse<object> { Success = false, Message = "JobId không hợp lệ" });
+                }
+
+                string? profileIdStr = User.FindFirst("ProfileId")?.Value
+                                    ?? User.FindFirst("CandidateProfileId")?.Value
+                                    ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                                    ?? User.FindFirst("sub")?.Value;
+
+                if (string.IsNullOrWhiteSpace(profileIdStr) || !int.TryParse(profileIdStr, out int profileId))
+                {
+                    return Unauthorized(new ApiResponse<object> { Success = false, Message = "Không tìm thấy thông tin profile" });
+                }
+
+                var results = await _aiMatchingService.BatchMatchCvsWithJobAsync(request.JobId, request.CvIds, profileId);
+                return Ok(new ApiResponse<List<CvMatchResponse>>
+                {
+                    Success = true,
+                    Data = results,
+                    Message = $"Đã phân tích {results.Count} CV"
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in batch match");
+                return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Có lỗi xảy ra: {ex.Message}" });
+            }
+        }
+
+        [HttpPost("test-ai")]
+        [AllowAnonymous]
+        public async Task<IActionResult> TestAi([FromBody] TestAiRequest request)
+        {
+            try
+            {
+                if (request == null || string.IsNullOrWhiteSpace(request.CvContent) || string.IsNullOrWhiteSpace(request.JobDescription))
+                {
+                    return BadRequest(new { success = false, error = "Vui lòng nhập đầy đủ CV content và Job description" });
+                }
+
+                var result = await _aiMatchingService.TestAiAsync(request.CvContent, request.JobDescription);
+                return Ok(new { success = true, result });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Test AI error");
+                return BadRequest(new { success = false, error = ex.Message });
+            }
+        }
+
+        // ==================== CV CRUD ENDPOINTS ====================
 
         [HttpPost("upload")]
         [Consumes("multipart/form-data")]
@@ -142,7 +243,6 @@ namespace api.Controllers
                     return NotFound(new { Message = "Không tìm thấy CV" });
                 }
 
-                // Đọc nội dung file HTML
                 var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", cv.FileUrl.TrimStart('/'));
                 if (!System.IO.File.Exists(filePath))
                 {
@@ -154,12 +254,13 @@ namespace api.Controllers
                 return Ok(new ApiResponse<object>
                 {
                     Success = true,
-                    Data = new { 
-                        htmlContent, 
-                        cv.FileName, 
-                        cv.IsDefault, 
-                        cv.FileSize, 
-                        cv.CreatedAt 
+                    Data = new
+                    {
+                        htmlContent,
+                        cv.FileName,
+                        cv.IsDefault,
+                        cv.FileSize,
+                        cv.CreatedAt
                     }
                 });
             }
@@ -268,20 +369,17 @@ namespace api.Controllers
                     return NotFound(new { Message = "Không tìm thấy CV" });
                 }
 
-                // Cập nhật tên file
                 if (!string.IsNullOrEmpty(request.FileName))
                 {
                     cv.FileName = request.FileName;
                 }
 
-                // Cập nhật nội dung file HTML
                 if (!string.IsNullOrEmpty(request.HtmlContent))
                 {
                     var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", cv.FileUrl.TrimStart('/'));
                     await System.IO.File.WriteAllTextAsync(filePath, request.HtmlContent);
                 }
 
-                // Cập nhật trạng thái mặc định
                 if (request.IsDefault.HasValue && request.IsDefault.Value)
                 {
                     var defaultCvs = await _context.CVs
@@ -347,5 +445,86 @@ namespace api.Controllers
                 return StatusCode(500, new { Message = "Có lỗi xảy ra" });
             }
         }
+        // Thêm vào cuối class CVController
+
+        /// <summary>
+        /// Tự động tìm công việc phù hợp nhất với CV trong toàn bộ database
+        /// </summary>
+        // [HttpPost("{cvId}/auto-match")]
+        // [Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}", Roles = "Candidate")]
+        // public async Task<ActionResult<ApiResponse<List<CvMatchResponse>>>> AutoMatchCvWithAllJobs(
+        //     int cvId,
+        //     [FromQuery] int topK = 5,
+        //     [FromQuery] bool useOptimized = true)
+        // {
+        //     try
+        //     {
+        //         string? profileIdStr = User.FindFirst("ProfileId")?.Value
+        //                             ?? User.FindFirst("CandidateProfileId")?.Value
+        //                             ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+        //                             ?? User.FindFirst("sub")?.Value;
+
+        //         if (string.IsNullOrWhiteSpace(profileIdStr) || !int.TryParse(profileIdStr, out int profileId))
+        //         {
+        //             return Unauthorized(new ApiResponse<object> { Success = false, Message = "Không tìm thấy thông tin profile" });
+        //         }
+
+        //         List<CvMatchResponse> results;
+
+        //         if (useOptimized)
+        //         {
+        //             results = await _aiMatchingService.MatchCvWithAllJobsOptimizedAsync(cvId, profileId, topK);
+        //         }
+        //         else
+        //         {
+        //             results = await _aiMatchingService.MatchCvWithAllJobsAsync(cvId, profileId, topK);
+        //         }
+
+        //         return Ok(new ApiResponse<List<CvMatchResponse>>
+        //         {
+        //             Success = true,
+        //             Data = results,
+        //             Message = $"Đã tìm thấy {results.Count} công việc phù hợp"
+        //         });
+        //     }
+        //     catch (Exception ex)
+        //     {
+        //         _logger.LogError(ex, "Error auto-matching CV {CvId}", cvId);
+        //         return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Có lỗi xảy ra: {ex.Message}" });
+        //     }
+        // }
+        [HttpPost("scan-and-match")]
+[Authorize(AuthenticationSchemes = $"{JwtBearerDefaults.AuthenticationScheme},{CookieAuthenticationDefaults.AuthenticationScheme}", Roles = "Candidate")]
+public async Task<ActionResult<ApiResponse<List<CvMatchResponse>>>> ScanAndMatch(
+    int cvId, 
+    [FromQuery] int topK = 5)
+{
+    try
+    {
+        string? profileIdStr = User.FindFirst("ProfileId")?.Value
+                            ?? User.FindFirst("CandidateProfileId")?.Value
+                            ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                            ?? User.FindFirst("sub")?.Value;
+
+        if (string.IsNullOrWhiteSpace(profileIdStr) || !int.TryParse(profileIdStr, out int profileId))
+        {
+            return Unauthorized(new ApiResponse<object> { Success = false, Message = "Không tìm thấy thông tin profile" });
+        }
+
+        var results = await _aiMatchingService.ScanAndMatchWithAllJobsAsync(cvId, profileId, topK);
+
+        return Ok(new ApiResponse<List<CvMatchResponse>>
+        {
+            Success = true,
+            Data = results,
+            Message = $"Đã tìm thấy {results.Count} công việc phù hợp"
+        });
     }
+    catch (Exception ex)
+    {
+        _logger.LogError(ex, "Error scanning CV {CvId}", cvId);
+          return StatusCode(500, new ApiResponse<object> { Success = false, Message = $"Có lỗi xảy ra: {ex.Message}" });
+    }}
+    }
+
 }

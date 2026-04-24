@@ -18,8 +18,33 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.Google;
 using System.Text.Json;
-var builder = WebApplication.CreateBuilder(args);
+using Azure.Messaging.ServiceBus;
+using Azure.Storage.Blobs; 
 
+var builder = WebApplication.CreateBuilder(args);
+// 1. Đăng ký Service Bus Client (Singleton - dùng chung cho cả app)
+builder.Services.AddSingleton(serviceProvider =>
+{
+    var connectionString = builder.Configuration["Azure:ServiceBus:ConnectionString"];
+    return new ServiceBusClient(connectionString);
+});
+
+// 2. Đăng ký Service Bus Sender (Scoped - mỗi request một instance)
+builder.Services.AddScoped(serviceProvider =>
+{
+    var serviceBusClient = serviceProvider.GetRequiredService<ServiceBusClient>();
+    var queueName = builder.Configuration["Azure:ServiceBus:QueueName"];
+    return serviceBusClient.CreateSender(queueName);
+});
+
+// 3. Đăng ký Blob Container Clients
+builder.Services.AddScoped(serviceProvider =>
+{
+    var connectionString = builder.Configuration["Azure:BlobStorage:ConnectionString"];
+    var containerName = builder.Configuration["Azure:BlobStorage:ResumesContainer"];
+    var blobServiceClient = new BlobContainerClient(connectionString, containerName);
+    return blobServiceClient;
+});
 // Add services to the container.
 builder.Services.AddControllers(options =>
 {
@@ -292,6 +317,8 @@ builder.Services.AddScoped<ICandidateProfileService, CandidateProfileService>();
 builder.Services.AddScoped<IEmployerService, api.Services.EmployerService>();
 builder.Services.AddScoped<IAdminService, api.Services.AdminService>();
 builder.Services.AddScoped<api.Services.NotificationService>();
+builder.Services.AddScoped<CvAIMatchingService>();
+builder.Services.AddScoped<GemmaLocalService>();
 // Filters
 builder.Services.AddScoped<FormatResponseFilter>();
 
@@ -307,7 +334,8 @@ builder.Services.AddHttpClient("ApiClient", client =>
     CookieContainer = new System.Net.CookieContainer(),
     AllowAutoRedirect = false
 });
-
+var geminiApiKey = builder.Configuration["Google:GeminiApiKey"];
+builder.Services.AddSingleton(geminiApiKey);
 // Đăng ký Services cho Frontend
 builder.Services.AddScoped<api.Services.Frontend.AccountService>();
 builder.Services.AddScoped<api.Services.Frontend.JobService>();

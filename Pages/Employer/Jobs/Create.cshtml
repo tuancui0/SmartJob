@@ -420,7 +420,7 @@
                             <div class="jf-salary-wrap">
                                 <input asp-for="Job.SalaryFrom" name="Job.SalaryFrom" id="Job_SalaryFrom"
                                        type="number" min="0" step="10" placeholder="0" />
-                                <span class="jf-salary-suffix">VNĐ</span>
+                                <span class="jf-salary-suffix">Triệu</span>
                             </div>
                             <span asp-validation-for="Job.SalaryFrom" class="jf-validation"></span>
                         </div>
@@ -429,7 +429,7 @@
                             <div class="jf-salary-wrap">
                                 <input asp-for="Job.SalaryTo" name="Job.SalaryTo" id="Job_SalaryTo"
                                        type="number" min="0" step="10" placeholder="0" />
-                                <span class="jf-salary-suffix">VNĐ</span>
+                                <span class="jf-salary-suffix">Triệu</span>
                             </div>
                             <span asp-validation-for="Job.SalaryTo" class="jf-validation"></span>
                         </div>
@@ -506,7 +506,7 @@
         var preview = document.getElementById('salaryPreview');
 
         function fmt(n) {
-            return n ? n.toLocaleString('vi-VN') + ' đ' : null;
+            return n ? n.toLocaleString('vi-VN') + ' Triệu' : null;
         }
 
         function updateSalaryPreview() {

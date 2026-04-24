@@ -114,54 +114,146 @@
 
     .sj-alert-close:hover { opacity: 1; }
 
-    /* Role Selector Styles */
+    /* ── Role Selector ── */
     .sj-role-selector {
-        display: flex;
-        gap: 16px;
         margin-bottom: 24px;
-        background: #f8fafc;
-        padding: 12px;
-        border-radius: 16px;
     }
-    
-    .sj-role-option {
-        flex: 1;
+
+    .sj-role-label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #9ca3af;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .sj-role-cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .sj-role-card {
+        position: relative;
+        cursor: pointer;
+    }
+
+    .sj-role-card input[type="radio"] {
+        position: absolute;
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .sj-role-card-inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 16px 12px 14px;
+        border-radius: 14px;
+        border: 2px solid #e5e7eb;
+        background: #f9fafb;
+        transition: all 0.2s ease;
+        text-align: center;
+    }
+
+    .sj-role-card:hover .sj-role-card-inner {
+        border-color: #93c5fd;
+        background: #eff6ff;
+    }
+
+    .sj-role-card input:checked + .sj-role-card-inner {
+        border-color: #2563eb;
+        background: #eff6ff;
+        box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+    }
+
+    .sj-role-card-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 10px;
-        padding: 12px;
-        border-radius: 12px;
-        cursor: pointer;
-        transition: all 0.2s;
-        border: 2px solid transparent;
-    }
-    
-    .sj-role-option input {
-        display: none;
-    }
-    
-    .sj-role-option.selected {
-        background: #2563eb;
-        color: white;
-        border-color: #2563eb;
-    }
-    
-    .sj-role-option:not(.selected) {
-        background: white;
-        border-color: #e5e7eb;
-        color: #374151;
-    }
-    
-    .sj-role-option:not(.selected):hover {
-        border-color: #2563eb;
-        background: #eff6ff;
-    }
-    
-    .sj-role-icon {
-        font-size: 20px;
+        font-size: 18px;
+        transition: all 0.2s ease;
     }
 
+    /* Candidate */
+    .sj-role-card[data-role="Candidate"] .sj-role-card-icon {
+        background: #dbeafe;
+        color: #2563eb;
+    }
+
+    .sj-role-card[data-role="Candidate"] input:checked + .sj-role-card-inner .sj-role-card-icon {
+        background: #2563eb;
+        color: #fff;
+    }
+
+    /* Employer */
+    .sj-role-card[data-role="Employer"] .sj-role-card-icon {
+        background: #d1fae5;
+        color: #059669;
+    }
+
+    .sj-role-card[data-role="Employer"] input:checked + .sj-role-card-inner .sj-role-card-icon {
+        background: #059669;
+        color: #fff;
+    }
+
+    .sj-role-card-title {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #374151;
+        line-height: 1.2;
+    }
+
+    .sj-role-card-desc {
+        font-size: 0.72rem;
+        color: #9ca3af;
+        line-height: 1.4;
+    }
+
+    .sj-role-card input:checked + .sj-role-card-inner .sj-role-card-title {
+        color: #1e40af;
+    }
+
+    .sj-role-card-check {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #2563eb;
+        color: white;
+        font-size: 9px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .sj-role-card input:checked ~ .sj-role-card-check {
+        display: flex;
+    }
+
+    .sj-role-note {
+        font-size: 0.72rem;
+        color: #9ca3af;
+        text-align: center;
+        margin-top: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+    }
+
+    /* ── Fields ── */
     .sj-field { margin-bottom: 18px; }
 
     .sj-field label {
@@ -286,7 +378,6 @@
         align-items: center;
         gap: 14px;
         margin: 26px 0;
-        color: #d1d5db;
         font-size: 0.8rem;
         color: #9ca3af;
     }
@@ -348,18 +439,10 @@
 
     .sj-footer a:hover { text-decoration: underline; }
 
-    .sj-role-note {
-        font-size: 0.7rem;
-        color: #9ca3af;
-        text-align: center;
-        margin-top: 12px;
-        margin-bottom: 0;
-    }
-
     @@media (max-width: 480px) {
         .sj-auth-header, .sj-auth-body { padding-left: 24px; padding-right: 24px; }
-        .sj-role-selector { gap: 10px; }
-        .sj-role-option { padding: 8px; font-size: 0.8rem; }
+        .sj-role-card-inner { padding: 12px 8px; }
+        .sj-role-card-icon { width: 38px; height: 38px; font-size: 16px; }
     }
 </style>
 
@@ -386,19 +469,7 @@
                 </div>
             }
 
-            <!-- Role Selector for External Login -->
-            <div class="sj-role-selector" id="roleSelector">
-                <label class="sj-role-option selected" data-role="Candidate">
-                    <input type="radio" name="externalRole" value="Candidate" checked>
-                    <i class="fas fa-user-graduate sj-role-icon"></i>
-                    <span>Ứng viên</span>
-                </label>
-                <label class="sj-role-option" data-role="Employer">
-                    <input type="radio" name="externalRole" value="Employer">
-                    <i class="fas fa-building sj-role-icon"></i>
-                    <span>Nhà tuyển dụng</span>
-                </label>
-            </div>
+            
 
             <form method="post">
                 @Html.AntiForgeryToken()
@@ -441,7 +512,42 @@
             </form>
 
             <div class="sj-divider">Hoặc đăng nhập với</div>
+<!-- Role Selector for External Login -->
+            <div class="sj-role-selector" id="roleSelector">
+                <p class="sj-role-label">
+                    <i class="fas fa-user-circle"></i>
+                    Bạn đăng nhập với tư cách
+                </p>
+                <div class="sj-role-cards">
+                    <label class="sj-role-card" data-role="Candidate">
+                        <input type="radio" name="externalRole" value="Candidate" checked>
+                        <div class="sj-role-card-inner">
+                            <div class="sj-role-card-icon">
+                                <i class="fas fa-user-graduate"></i>
+                            </div>
+                            <span class="sj-role-card-title">Ứng viên</span>
+                            <span class="sj-role-card-desc">Tìm việc làm<br>phù hợp</span>
+                        </div>
+                        <span class="sj-role-card-check"><i class="fas fa-check"></i></span>
+                    </label>
 
+                    <label class="sj-role-card" data-role="Employer">
+                        <input type="radio" name="externalRole" value="Employer">
+                        <div class="sj-role-card-inner">
+                            <div class="sj-role-card-icon">
+                                <i class="fas fa-building"></i>
+                            </div>
+                            <span class="sj-role-card-title">Nhà tuyển dụng</span>
+                            <span class="sj-role-card-desc">Đăng tin &amp;<br>tuyển dụng</span>
+                        </div>
+                        <span class="sj-role-card-check"><i class="fas fa-check"></i></span>
+                    </label>
+                </div>
+                <p class="sj-role-note">
+                    <i class="fas fa-info-circle"></i>
+                    Chọn vai trò trước khi đăng nhập bằng Google / Facebook
+                </p>
+            </div>
             <div class="sj-social-row">
                 <a href="#" id="googleLoginBtn" class="sj-btn-social">
                     <i class="fab fa-google g-icon"></i> Google
@@ -455,9 +561,6 @@
                 Chưa có tài khoản?
                 <a href="/Account/Register">Đăng ký ngay</a>
             </div>
-            <p class="sj-role-note">
-                <i class="fas fa-info-circle"></i> Vui lòng chọn vai trò trước khi đăng nhập bằng Google/Facebook
-            </p>
         </div>
     </div>
 </div>
@@ -480,17 +583,6 @@
                     input.type = 'password';
                     icon.classList.replace('fa-eye-slash', 'fa-eye');
                 }
-            });
-        });
-
-        // Role selector UI
-        const roleOptions = document.querySelectorAll('.sj-role-option');
-        roleOptions.forEach(option => {
-            option.addEventListener('click', function() {
-                roleOptions.forEach(opt => opt.classList.remove('selected'));
-                this.classList.add('selected');
-                const radio = this.querySelector('input');
-                if (radio) radio.checked = true;
             });
         });
 

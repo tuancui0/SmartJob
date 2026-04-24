@@ -48,7 +48,7 @@ namespace api.Pages.Jobs
         public int Page { get; set; } = 1;
 
         [BindProperty(SupportsGet = true)]
-        public int PageSize { get; set; } = 6;
+        public int PageSize { get; set; } = 5;
 
         [BindProperty(SupportsGet = true)]
         public int? EmployerId { get; set; }

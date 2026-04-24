@@ -22,7 +22,7 @@ namespace api.Pages.Admin
 
         public PagedResult<AdminJobDto>? Jobs { get; set; }
         public string SearchQuery { get; set; } = string.Empty;
-        public string StatusFilter { get; set; } = "Approved";
+        public string StatusFilter { get; set; } = string.Empty; 
         public string SuccessMessage { get; set; } = string.Empty;
         public string ErrorMessage { get; set; } = string.Empty;
         public int CurrentPage { get; set; } = 1;
@@ -33,14 +33,15 @@ namespace api.Pages.Admin
             {
                 CurrentPage = page;
                 SearchQuery = search ?? string.Empty;
-                StatusFilter = status ?? "Approved";
+                // Nếu status là null hoặc rỗng hoặc "All" thì để rỗng (không lọc)
+                StatusFilter = (string.IsNullOrEmpty(status) || status == "All") ? string.Empty : status;
 
                 var query = new AdminJobQueryParams
                 {
                     Page = page,
                     PageSize = 10,
                     Search = SearchQuery,
-                    Status = StatusFilter
+                    Status = string.IsNullOrEmpty(StatusFilter) ? null : StatusFilter // Truyền null nếu không lọc
                 };
 
                 var response = await _adminService.GetAllJobsAsync(query);
